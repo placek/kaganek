@@ -196,6 +196,8 @@ static int spot(int where,int d){
 static void scatter(int k,int n,int where){ while(n-->0){ int i=spot(where,-1); if(i>=0) item(i,k); } }
 static int round_(float v){ int n=(int)v; return n+(rf()<v-n); }
 
+static int heapable(int i){ return (T[i]==FLOOR||T[i]==RUBBLE)&&!G[i]&&!O[i]&&!crack[i]; }
+static int narrow(int i){ return (ROCK(T[i-1])&&ROCK(T[i+1]))||(ROCK(T[i-W])&&ROCK(T[i+W])); }
 static int roof(const int*way,int n,int branch){
   int L_=ri(3,5); if(n<L_+24||nzone>=ZONES-1) return 0; int r=ri(branch?4:12,n-L_-(branch?4:12));
   for(int k=-6;k<L_+6;k++){ if(r+k<0||r+k>=n) continue; int i=way[r+k]; if(T[i]==THICKET||T[i]==OIL||T[i]==TALL||depth(i)||crack[i]) return 0; for(int q=0;q<4;q++) if(T[i+N4[q]]==THICKET||T[i+N4[q]]==DOOR) return 0;
@@ -290,6 +292,10 @@ static int build(int K,int L_,int*home){
   for(int w=round_(.35f+realLen/300.f),t=0;w>0&&t<200;t++) w-=roof(route,nroute,0);
   for(int i=nk+1;i<nn;i++) if(nd[i].ok&&nd[nd[i].up].main&&yes(.14f)){ static int way[N]; int m=0; for(int k=0;k<ng;k++) T[gate[k]]=FLOOR; bfs(AT(nd[i].cx,nd[i].cy),0,0); for(int k=0;k<ng;k++) T[gate[k]]=THICKET;
     int to=AT(nd[nd[i].up].cx,nd[nd[i].up].cy); if(dist[to]<0) continue; for(int j=to;j>=0;j=prv[j]) way[m++]=j; for(int t=0;t<12;t++) if(roof(way,m,1)) break; }
+  // przejścia zawalone czyjąś ręką: przewężenia zasypane głazami, jedno na trasie głównej, kilka przed odnogami. Odgarnia się je jak każdy zawał.
+  { int lo=nroute/4,hi=nroute*3/4;
+    for(int t=0;t<80&&hi>lo+2;t++){ int r=lo+rnd()%(hi-lo); int i=route[r],j=route[r+1]; if(!heapable(i)||(t<40&&!narrow(i))) continue; T[i]=CAVE; if(heapable(j)&&narrow(j)) T[j]=CAVE; break; }
+    for(int w=round_(.5f+realLen/400.f),t=0;w>0&&t<600&&ncell;t++){ int i=cells_[rnd()%ncell]; if(own[i]<=OWN_BRANCH||!heapable(i)||(t<400&&!narrow(i))||dist[i]<9) continue; T[i]=CAVE; w--; } }
   // sprawdzian: spalone przejścia = Artefakt osiągalny
   for(int k=0;k<ng;k++) T[gate[k]]=FLOOR; bfs(*home,0,0); int ok=dist[goal]>=0&&wayBack(goal,*home);
   // oliwa na drogę nie może zależeć od znalezienia tajemnych przejść: ile flakoników zostało za nimi, tyle dokładamy gdzie indziej

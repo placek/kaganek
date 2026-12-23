@@ -67,7 +67,7 @@ function layout(){
   cv.width=w;cv.height=h;uiH=ch;atlas(0,cw,ch);X.resize(w,h,cw,ch);zoom(0);img=new ImageData(new Uint8ClampedArray(mem.buffer,X.fb_ptr(),w*h*4),w,h)}
 
 const DIR={ArrowUp:0,ArrowLeft:1,ArrowDown:2,ArrowRight:3,Space:4,Escape:11,Enter:12,NumpadEnter:12};
-const KEY={...DIR,KeyW:0,KeyA:1,KeyS:2,KeyD:3,KeyE:5,KeyR:6,KeyQ:7,KeyF:8,KeyG:9,KeyC:10,KeyM:53,KeyK:14,PageUp:50,PageDown:51};
+const KEY={...DIR,KeyW:0,KeyA:1,KeyS:2,KeyD:3,KeyE:5,KeyR:6,KeyQ:7,KeyF:8,KeyG:9,KeyC:10,KeyM:53,KeyK:14,KeyZ:57,PageUp:50,PageDown:51};
 for(let i=1;i<10;i++)KEY['Digit'+i]=KEY['Numpad'+i]=20+i;
 const held=new Map(),inp=$('inp');            // przytrzymany kierunek lub czekanie powtarza się w stałym tempie
 const putSeed=s=>{const b=new Uint8Array(mem.buffer,X.seed_ptr(),16);b.fill(0);[...s.toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,12)].forEach((c,i)=>b[i]=c.charCodeAt(0))};
@@ -80,6 +80,7 @@ function after(p){                            // po każdej czynności: zapis te
   if(p!==q){held.clear();walking=false;inp.blur();if(q===1)try{location.hash=str(X.seed_ptr())+'-'+X.get(14)}catch{}}
   if(X.get(23)!==hurt||X.get(24)>4||X.get(28)!==alarm)held.clear();hurt=X.get(23);alarm=X.get(28);
   if(X.get(32))store('kaganek.slownik',X.get(33));                      // poznane znaki przechodzą do następnych wypraw
+  if(X.get(39))store('kaganek.trofea',JSON.stringify([...new Int32Array(mem.buffer,X.trophy_ptr(),289)]));
   if(X.get(27))store('kaganek.poprzednik',JSON.stringify([...new Int32Array(mem.buffer,X.grave_ptr(),12)]));   // kto zginął ostatnio i co miał przy sobie
   // ogień, brak tchu i trzask stropu przerywają marsz na przytrzymanym klawiszu
   const s=str(X.last());if($('sr').textContent!==s)$('sr').textContent=s}
@@ -159,6 +160,7 @@ await document.fonts.load('20px Iosevka','aż⊙').catch(()=>{});
 const own=store('kaganek.wlasny');if(own)SCHEMES['własny']=own;const z=parseInt(store('kaganek.zoom'));if(z>=0&&z<ZOOM.length)zi=z;
 const from=location.hash.match(/^#([a-z0-9]{1,12})-(\d{2,4})$/);putSeed(from?from[1]:'');if(from)X.set_len(+from[2]);   // #ziarno-długość w adresie odtwarza jaskinię
 X.set_mem(+(store('kaganek.pamiec')==='1'));try{const g=JSON.parse(store('kaganek.poprzednik'));if(Array.isArray(g)&&g.length===12&&g.every(Number.isInteger))new Int32Array(mem.buffer,X.grave_ptr(),12).set(g)}catch{}
+try{const t=JSON.parse(store('kaganek.trofea'));if(Array.isArray(t)&&t.length===289&&t.every(Number.isInteger))new Int32Array(mem.buffer,X.trophy_ptr(),289).set(t)}catch{}
 X.set_lex(+store('kaganek.slownik')||0);X.recolor();X.init(calm,(Math.random()*2**32)>>>0);layout();const was=store('kaganek.barwy');paint(SCHEMES[was]?was:'gruvbox');
 addEventListener('resize',layout);requestAnimationFrame(loop);
 window.kaganek=Object.assign(Object.create(X),{scheme,SCHEMES});   // do podglądania z konsoli

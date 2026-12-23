@@ -7,5 +7,6 @@ TOUCH=1 node walk-test.mjs
 node touch-test.mjs
 node return-test.mjs
 node risk-test.mjs
+node extras-test.mjs
 node story-test.mjs
 ./build.sh   # wraca do wersji bez funkcji testowych

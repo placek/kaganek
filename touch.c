@@ -115,17 +115,20 @@ static void touchScreen(void){
     int k=ci(rows/4,3,5); int q=X-8; key(0,0,q,k,"?","",16,0); key(q,0,8,k,"Knot",wick?"podkręć":"skręć",10,0);
     if(arrows_){ key(0,k,X,k,"Plecak","",56,0); dpad(0,rows-2*k,X-1,2*k); } else key(0,rows-2*k,X,2*k,"Plecak","",56,0);
     Act o[3]; actions(o); if(o[0].code==4) ctx(R,0,cols-R,rows,1); else { key(R,0,cols-R,k,"Czekaj","turę",4,0); ctx(R,k+1,cols-R,rows-k-1,1); } }
-  if(logOpen){ fill(X,0,Wd,Y+Ht,sc(P[B0],.8f)); nbtn=0; rule(X,0,Wd,"Dziennik"); logPane(X+1,1,Wd-2,Y+Ht-4); int h_=lastRead&&phase==1?Wd/2:0; if(h_) key(X,Y+Ht-3,h_,3,accused==lastRead?"Cofnij":"Kłamie!","ostatnia kartka",14,0); key(X+h_,Y+Ht-3,Wd-h_,3,"Zamknij","",58,0); }
+  if(logOpen){ fill(X,0,Wd,Y+Ht,sc(P[B0],.8f)); nbtn=0; rule(X,0,Wd,"Dziennik"); logPane(X+1,1,Wd-2,Y+Ht-4); int c_=lastRead&&phase==1?Wd/3:0,d_=c_?c_:Wd/2; if(c_) key(X,Y+Ht-3,c_,3,accused==lastRead?"Cofnij":"Kłamie!","ostatnia kartka",14,0); key(X+c_,Y+Ht-3,d_,3,"Zagadka","",57,0); key(X+c_+d_,Y+Ht-3,Wd-c_-d_,3,"Zamknij","",58,0); }
   if(bagOpen){ nbtn=0; sheet(); } }
 static void bigField(int x,int y,int w,const char*s,int on,int a){ fill(x,y,w,3,mix(P[B1],P[B2],on?.9f:.25f)); int e=text(x+1,y+1,s,on?P[B7]:P[B5]); if(on&&(calm||vn(now*2.2f,60)>.35f)) setc(e,y+1,0x258F,P[YELLOW]); hot(x,y,w,3,a); }
 static void startTouch(void){
   char b[8]; digits(length_,b); nbtn=0; int two=touchUI==2,cwid=36,ty=two?0:ci((rows-34)/2,0,6),y0=ty+(two?8:9),x0=two?ci((cols-2*cwid-3)/2,0,40):ci((cols-cwid)/2,0,40); titleScene(ty);
+  int sp=two&&rows<24?3:4;
   static const char*const NM[5]={"Ziarno","Długość","Barwy","Pamięć mapy","Ruch"};
-  for(int i=0;i<6;i++){ int x=x0+(two&&i>2?cwid+3:0),y=y0+(two?i%3:i)*4; if(y+3>rows) break; if(i<5) text(x,y+1,NM[i],P[B4]); int c=x+12;
+  for(int i=0;i<6;i++){ int x=x0+(two&&i>2?cwid+3:0),y=y0+(two?i%3:i)*sp; if(y+3>rows) break; if(i<5) text(x,y+1,NM[i],P[B4]); int c=x+12;
     if(i==0){ bigField(c,y,15,seedS,focus==F_SEED,70); key(c+16,y,8,3,"losuj","",71,0); }
     else if(i==1){ key(c,y,6,3,"−","",72,0); bigField(c+6,y,12,b,focus==F_LEN,75); key(c+18,y,6,3,"+","",73,0); }
     else if(i==2){ key(c,y,6,3,"◄","",76,0); key(c+6,y,12,3,palName,"",77,0); key(c+18,y,6,3,"►","",77,0); }
-    else if(i==3) key(c,y,24,3,remember?"tak":"nie","",78,0); else if(i==4) key(c,y,24,3,arrows_?"strzałki i gesty":"gesty","",79,0); else key(two?c:x,y,two?24:cwid,3,"WEJDŹ","",74,1); } }
+    else if(i==3) key(c,y,24,3,remember?"tak":"nie","",78,0); else if(i==4) key(c,y,24,3,arrows_?"strzałki i gesty":"gesty","",79,0); else key(two?c:x,y,two?24:cwid,3,"WEJDŹ","",74,1); }
+  { int y=y0+(two?3:6)*sp,W_=two?2*cwid+3:cwid; char s[40],t[40]; signsLabel(s); trophLabel(t);
+    if(y+3<=rows){ key(x0,y,W_/2,3,"Znaki",s,91,forgetArm); key(x0+W_/2+1,y,W_-W_/2-1,3,"Trofea",t,90,0); } } }
 static void helpTouch(void){
   static const char*Q[][2]={{"przesuń","krok, przytrzymaj: idź"},{"stuknij pole","idź tam"},{"stuknij @","czekaj turę"},{"przytrzymaj","opis pola"},{"dwa palce","powiększ, rozejrzyj się"},{"stuknij wpis","cały dziennik"}};
   int w=ci(cols-2,36,66),x=(cols-w)/2,kn=__builtin_popcount(lex),per=w>=56?3:2,dr=kn?(kn+per-1)/per:1,h=1+6+1+1+dr+1+3+1; int y=ci((rows-h)/2,0,99);

@@ -1,10 +1,10 @@
-// Kilof geologa i odłamek kryształu, oznaczanie kłamliwej notatki, ognik prowadzący po ciemku.
+// Kilof geologa i odłamek kryształu, oznaczanie kłamliwej notatki, ognik prowadzący po ciemku, arkusz zagadki, Trofea, zapominanie znaków.
 import fs from 'fs';
 const X=(await WebAssembly.instantiate(fs.readFileSync('core.wasm'))).instance.exports,W=288,N=W*220,mem=()=>X.memory.buffer,dec=new TextDecoder();
 const str=p=>{const b=new Uint8Array(mem(),p);return dec.decode(b.subarray(0,b.indexOf(0)))},u8=k=>new Uint8Array(mem(),X.t_ptr(k),N),me=()=>X.get(9)*W+X.get(8);
 X.init(0,3);X.recolor();X.charset();X.resize(1280,800,11,20);X.zoom(11,20);
 const start=(s,l)=>{if(X.get(5)==1){X.act(16);X.act(20)}else if(X.get(5)>1)X.act(12);const b=new Uint8Array(mem(),X.seed_ptr(),16);b.fill(0);[...s].forEach((c,i)=>b[i]=c.charCodeAt(0));X.set_len(l);X.act(74)};
-const PICK=10,SHARD=11,NOTE=12,bag=()=>[...Array(X.get(1)).keys()].map(e=>X.bag_at(e)&15),use=e=>{X.act(6);X.act(21+e)},bad=[];
+const ALL_=(1<<17)-1,PICK=10,SHARD=11,NOTE=12,bag=()=>[...Array(X.get(1)).keys()].map(e=>X.bag_at(e)&15),use=e=>{X.act(6);X.act(21+e)},bad=[];
 const log=()=>[0,1,2,3].map(n=>str(X.t_log(n))).join(' | ');
 // 1. w każdej jaskini leży geolog z kilofem i jest choć jeden kryształ; kilof → kryształ → odłamek, raz
 {let caves=0,noGeo=0,noCrystal=0,took=0,mined=0,dark=0;for(let s=0;s<120;s++){start('g'+s,[60,150,300,900][s%4]);caves++;
@@ -38,4 +38,25 @@ const log=()=>[0,1,2,3].map(n=>str(X.t_log(n))).join(' | ');
    if(X.get(5)==1){X.t_set(0,300);X.t_set(3,1);X.act(4);if(X.t_wisp(0)>=0)lit++}}
  console.log('ogniki: szukały',tried,'podpłynęły',met,'doprowadziły',arrived,'(nad wodę',water,') | prowadzi przy lampce',lit);
  if(met<tried*.8||arrived<met*.7||!water||water==arrived||lit)bad.push('ogniki nie prowadzą jak trzeba')}
+// 5. arkusz zagadki, Trofea i zapominanie znaków: tylko przez czynności, które ma gracz
+{const trof=()=>[...new Int32Array(mem(),X.trophy_ptr(),289)];new Int32Array(mem(),X.trophy_ptr(),289).fill(0);
+  const outside=()=>{const T=u8(0),x=T.indexOf(9),[d,a]=[[W,0],[-W,2],[1,1],[-1,3]].find(([d])=>T[x+d]==1||T[x+d]==5||T[x+d]==2||T[x+d]==11);X.t_set(1,x+d);X.act(a)};
+  const run=(seed,right)=>{start(seed,150);X.t_set(4,0);
+    // przeczytaj wszystkie kartki, żeby poznać imiona
+    const G=u8(2),gl=new Int16Array(mem(),X.t_ptr(10),N),at=[];for(let i=0;i<N;i++)if(G[i]==NOTE)at.push([gl[i],i]);
+    for(const[id,i]of at){if(!(X.t_claim(id)>>16))continue;X.t_set(4,0);X.t_set(0,300);X.t_set(3,1);X.t_set(6,0);if(u8(0)[i]==12)u8(0)[i]=2;X.t_set(1,i);X.act(5);X.t_set(3,1);use(0);if(X.get(5)!=1)return 0}
+    X.t_set(4,0);X.t_set(2,6);const want=[0,1,2,3,X.t_tale(1)].map(n=>str(X.t_name(n)));
+    X.act(57);if(!X.get(40))bad.push(seed+': arkusz się nie otwiera');const turns=X.get(3);
+    // każdy wiersz: klikaj dalej, aż stanie właściwe imię (−1 → pierwsze poznane)
+    for(let r=0;r<5;r++){const order=[0,1,2,3].map(n=>str(X.t_name(n)));const names='Halina Irena Zofia Wanda Marta Agata Natalia Dorota Róża Lena Celina Janina Tadeusz Jakub Emil Bronisław Kazimierz Ludwik Stefan Oskar Henryk Roman Feliks Gustaw'.split(' ');
+      const sorted=[...order].sort((a,b)=>names.indexOf(a)-names.indexOf(b)),target=right?want[r]:want[r<4?(r+1)%4:(X.t_tale(1)+1)%4];for(let k=0;k<=sorted.indexOf(target);k++)X.act(80+r)}
+    X.act(11);if(X.get(40)||X.get(3)!=turns)bad.push(seed+': arkusz nie zamyka się albo kosztuje turę');
+    X.t_set(6,0);X.t_set(3,1);X.t_set(0,300);outside();return X.get(5)==2?1:0};
+  let n=0,last='';for(let s=0;s<30&&n<3;s++){const right=n!=1;if(!run('t'+s,right))continue;n++;const L=[0,1,2,3,4].map(k=>str(X.t_log(k))).join(' | ');
+    if(!L.includes('trafnych odpowiedzi '+(right?5:0)+' z 5'))bad.push('zagadka: '+L);if(!L.includes('W świetle dnia Artefakt to '))bad.push('brak opisu Artefaktu: '+L);
+    const t=trof();if(t[0]!=n||(t[6]&15)!=(right?5:0)||t[4]!=150)bad.push('trofeum: '+t.slice(0,7));last='t'+s}
+  const before=trof()[0];run(last,true);if(trof()[0]!=before)bad.push('ta sama wyprawa dała drugie trofeum');
+  console.log('trofea',trof()[0],'po 3 wyprawach; powtórka nie dubluje');if(n<3)bad.push('za mało wypraw z Artefaktem: '+n);
+  X.act(12);X.act(90);X.frame(.016);X.act(2);X.act(2);X.act(0);X.frame(.016);X.act(11);X.frame(.016);if(X.get(5)!=0)bad.push('Trofea wypuściły z ekranu startowego');
+  X.set_lex(ALL_);X.act(91);if(X.get(33)!=ALL_||!X.get(41))bad.push('zapomina bez potwierdzenia');X.act(70);X.act(91);if(X.get(33)!=ALL_)bad.push('potwierdzenie nie gaśnie po innej czynności');X.act(91);if(X.get(33)!=0||!X.get(32))bad.push('nie zapomniał znaków');console.log('zapominanie znaków: po potwierdzeniu 0')}
 if(bad.length){console.log(bad.slice(0,15).join('\n'));process.exit(1)}
