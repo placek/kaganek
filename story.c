@@ -187,7 +187,6 @@ static void fillStory(void){                       // po wygenerowaniu jaskini i
 }
 static void readNote(int id){
   if(id<1||id>nnote) return; char b[320]; int k=cat(b,0,"„"); k=cat(b,k,paper[id].s); cat(b,k,"”"); say(b,3);
-  if(id==entId) say("Papier jest pożółkły, atrament zbladł. Ta kartka leży tu od roku.",0);
   learn(paper[id].learn); paper[id].read=1; }
 static void readMap(int id){
   if(id<1||id>nchart) return; int c=chart[id].at,f=chart[id].flip,cx=c%W,cy=c/W; anySketch=1;

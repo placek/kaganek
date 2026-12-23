@@ -424,11 +424,11 @@ static void meetBody(void){
 // Koniec wyprawy: świat staje, zostaje dziennik i mapa. 2 z Artefaktem, 3 bez niego, 4 ogień, 5 woda, 6 zawał.
 static void finish(int ph){
   static const char*const TX[]={
-    "Wyniosłeś Artefakt. Dzień razi po takiej ciemności. Oglądasz się: skała za tobą wygląda, jakby nigdy nie było w niej wejścia.",
-    "Stoisz na świetle z pustymi rękami. Artefakt został tam, gdzie był. Masz wrażenie, że tego właśnie chciał.",
-    "Ogień był szybszy. Płomienie gasną jeden po drugim i znów jest ciemno. Ktoś kiedyś znajdzie tu lampkę i nie będzie wiedział, czyja była.",
-    "Zabrakło powietrza. Ostatni bąbel idzie w górę i pęka gdzieś, gdzie nikt tego nie słyszy. Woda się wygładza.",
-    "Strop był szybszy. Pył opada długo. Ktoś może kiedyś odgarnie te głazy i zdziwi się, że lampka jest jeszcze ciepła."};
+    "Wyniosłeś Artefakt na światło dzienne.",
+    "Stoisz na świetle z pustymi rękami. Artefakt został w jaskini.",
+    "Spłonąłeś. Płomienie gasną jeden po drugim i robi się ciemno.",
+    "Zabrakło ci powietrza. Ostatni bąbel idzie w górę i pęka. Woda się wygładza.",
+    "Strop runął na ciebie. Pył opada długo."};
   if(ph>3) bury(ph); mode=bagOpen=logOpen=0; say(TX[ph-2],ph==2?3:2); say(stamp(),0); phase=ph;
 }
 static void startZone(int z,int t){ if(!z||zoneT[z]) return; zoneT[z]=t; alarm_++; }
@@ -485,7 +485,7 @@ static void step(int dx,int dy){
   else if(d1==1&&!d0&&dark) say("Zimna woda sięga kostek.",0);
   endTurn(); if(phase!=1) return;
   noticeGap();
-  if(T[i]==PAVE&&own[i]<=OWN_BRANCH){ int k=own[i]/2; if(k<256&&!hall[k]){ hall[k]=1; say(k==nk?"Cisza jest tu gęstsza. Wszystko stoi w równych odstępach, jakby na coś czekało.":dark?"Pod stopami masz równe płyty. Ktoś je tu ułożył.":k&1?"Ściany są tu zbyt równe. Ktoś wykuł tę komnatę.":"Płyty pod stopami leżą równo. Ktoś tu kiedyś mieszkał albo czegoś pilnował.",3); } }
+  if(T[i]==PAVE&&own[i]<=OWN_BRANCH){ int k=own[i]/2; if(k<256&&!hall[k]){ hall[k]=1; say(k==nk?"Cisza jest tu gęstsza. Wszystko stoi w równych odstępach.":dark?"Pod stopami masz równe płyty.":k&1?"Ściany są tu zbyt równe jak na skałę.":"Płyty pod stopami leżą równo.",3); } }
   if(O[i]==O_BODY&&d1<2) meetBody();
   if(G[i]&&d1>1) say("Trącasz nogą coś, co leży na dnie.",0);
   else if(G[i]){ const char*u,*n=name(G[i],i,0,&u); say3("Pod stopami: ",n,sees()==1&&G[i]!=I_SHROOM?"?":".",G[i]==I_SEAL&&sees()?3:0); }
@@ -501,7 +501,7 @@ static void take(void){
   const char*u,*n=name(k,i,1,&u); int r=stow(k,k==I_SHROOM&&!glife[i]?SHROOM_TURNS:glife[i]);
   if(r<1){ say3(sees()==2?K[k].nom:feel(k),r?": tego już nie da się upakować.":": nie wchodzi przy takim ułożeniu.",r?" Upuść coś (Q).":" Przełóż rzeczy (G).",1); return; }
   G[i]=0;glife[i]=0;known[i]=0;
-  if(k==I_SEAL&&sees()) say("Masz Artefakt. Jest cięższy, niż powinien, i jeszcze ciepły. Teraz trzeba wynieść go na światło dzienne.",3); else say3(depth(i)>1?"Wyławiasz ":"Podnosisz ",n,sees()==1&&k!=I_SHROOM?"… chyba.":".",3);
+  if(k==I_SEAL&&sees()) say("Masz Artefakt. Jest cięższy, niż wygląda, i ciepły. Wyjście jest tam, skąd przyszedłeś.",3); else say3(depth(i)>1?"Wyławiasz ":"Podnosisz ",n,sees()==1&&k!=I_SHROOM?"… chyba.":".",3);
   endTurn();
 }
 static void leave(int e){
@@ -586,7 +586,6 @@ static void begin(int ph){
   length_=ci(length_,LEN_MIN,LEN_MAX); seedHash=h; for(int z=0;z<ZONES;z++) zoneT[z]=0; wick=wickN=artShift=hideMem=bagOpen=logOpen=0; warnR=-1; int home=generate(h,length_); px=home%W; py=home/W; nbag=0; placeBody(); fillStory();
   nbag=0;fuel=FUEL_MAX;turns=used=0;lampOn=1;warned=warnW=warnF=fuelStage=burns=air=0;felt=-1;mode=sel=help=0;lampLvl=0;lgn=0;flash=0; for(int i=0;i<MARKS;i++) seen[i]=0; for(int i=0;i<256;i++) hall[i]=0;
   logUp=0;camx=px-mw/2;camy=py-mh/2;dirty=1;phase=ph;
-  if(ph==1) say("Za plecami masz ostatnie dzienne światło. Przed sobą ciemność, która pachnie wodą.",0);
   observe();
 }
 // Przesuwa mapę po zakończonej wyprawie, w granicach tego, co gracz widział.
