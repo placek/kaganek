@@ -385,7 +385,7 @@ static void observe(void){     // po każdej turze: co widać, co rozpoznano, il
   view(); if(dirty) fov(); if(artShift!=hasSeal()){ int sees_=0; for(int i=0;i<N;i++) if(mark[i]&&vis[i]) sees_=1; if(!sees_) artShift=hasSeal(); }
   still=1; lights(); still=0; see=lum(L[AT(px,py)]);
   for(int y=vy0;y<=vy1;y++)for(int x=vx0;x<=vx1;x++){ int i=AT(x,y); if(!vis[i]) continue; float l=lum(L[i]),q=clarity(x,y,l); doorLit[i]=l>.015f; if(l>.035f) mem[i]=1;
-    odd[i]=q<.97f&&T[i]!=EXIT&&!burn[i]&&!onfire[i]&&hf(x,y,900+turns/3)<.05f+.85f*(1-q/.97f);          // w słabym świetle pole bywa „nie wiadomo czym”
+    odd[i]=q<.97f&&(G[i]||O[i]||mark[i]||crack[i]||T[i]==WATER||T[i]==DEEP||T[i]==WAIST||T[i]==GRASS||T[i]==TALL||T[i]==THICKET||T[i]==OIL||T[i]==CAVE)&&!burn[i]&&!onfire[i]&&hf(x,y,900+turns/3)<.05f+.85f*(1-q/.97f);          // w słabym świetle pole bywa „nie wiadomo czym”
     if(!odd[i]) sure[i]=1;                              // raz rozpoznane pole w pamięci już nie jest zagadką
     if(mark[i]&&!known[i]&&clarity(x,y,l)>.62f){ known[i]=1; if(!seen[mark[i]]){ seen[mark[i]]=1; say("Na skale coś widnieje. To nie jest dzieło wody.",3); } }
     if((O[i]||(G[i]&&depth(i)<2&&T[i]!=TALL))&&(clarity(x,y,l)>.5f||(i==AT(px,py)&&sees()==2))) known[i]=1; }
@@ -417,18 +417,20 @@ static void meetBody(void){
   if(sees()<2){ say("Ktoś tu leży. Za ciemno, żeby zobaczyć więcej.",1); return; } if(bodyRead) return; bodyRead=1;
   if(!bodyWho){ say(bodyDesc(),3); say(bodyNote,3); return; }
   if(bodyWho==1) say("Leży tu ktoś obcy. Ma taką samą lampkę jak ty, plecak też ułożył po twojemu.",3);
-  else say(bodyHow==4?"Ktoś tu spłonął. Miał taką samą lampkę jak ty. Plecak też ułożył po twojemu.":bodyHow==5?"Ktoś tu utonął. Miał taką samą lampkę jak ty. Plecak też ułożył po twojemu.":"Spod głazów wystaje ręka i lampka, taka sama jak twoja. Plecak też jest ułożony po twojemu.",3);
+  else say(bodyHow==4?"Ktoś tu spłonął. Miał taką samą lampkę jak ty. Plecak też ułożył po twojemu.":bodyHow==5?"Ktoś tu utonął. Miał taką samą lampkę jak ty. Plecak też ułożył po twojemu.":bodyHow==7?"Ktoś tu leży z rozbitą głową, obok kamień. Miał taką samą lampkę jak ty. Plecak też ułożył po twojemu.":bodyHow==8?"Ktoś tu leży z wykręconą szyją, obok kamień. Miał taką samą lampkę jak ty. Plecak też ułożył po twojemu.":"Spod głazów wystaje ręka i lampka, taka sama jak twoja. Plecak też jest ułożony po twojemu.",3);
 }
 
 #include "story.c"
-// Koniec wyprawy: świat staje, zostaje dziennik i mapa. 2 z Artefaktem, 3 bez niego, 4 ogień, 5 woda, 6 zawał.
+// Koniec wyprawy: świat staje, zostaje dziennik i mapa. 2 z Artefaktem, 3 bez niego, 4 ogień, 5 woda, 6 zawał, 7 rozbita głowa, 8 skręcony kark (kamień po ciemku).
 static void finish(int ph){
   static const char*const TX[]={
     "Wyniosłeś Artefakt na światło dzienne.",
     "Stoisz na świetle z pustymi rękami. Artefakt został w jaskini.",
     "Spłonąłeś. Płomienie gasną jeden po drugim i robi się ciemno.",
     "Zabrakło ci powietrza. Ostatni bąbel idzie w górę i pęka. Woda się wygładza.",
-    "Strop runął na ciebie. Pył opada długo."};
+    "Strop runął na ciebie. Pył opada długo.",
+    "Potknąłeś się o kamień w ciemności i uderzyłeś głową o skałę.",
+    "Potknąłeś się o kamień w ciemności i upadłeś na kark. Coś w nim chrupnęło."};
   if(ph>3) bury(ph); mode=bagOpen=logOpen=0; say(TX[ph-2],ph==2?3:2); say(stamp(),0); phase=ph;
 }
 static void startZone(int z,int t){ if(!z||zoneT[z]) return; zoneT[z]=t; alarm_++; }
@@ -454,6 +456,8 @@ static void endTurn(void){
   int me=AT(px,py),dead=0;
   if(burn[me]||(onfire[me]&&O[me]==O_PIT)){ static const char*const M[]={"Ogień parzy dłonie.","Ubranie tli się na rękawach.","Skóra piecze przy każdym ruchu.","Ledwie trzymasz się na nogach. Następnego płomienia nie przetrzymasz."};
     if(++burns>=BURN_MAX) dead=4; else say(M[ci(burns-1+(burns==BURN_MAX-1?9:0),0,3)],burns>=BURN_MAX-2?2:1); }
+  if(lampOn&&!burn[me]){ float pr=T[me]==OIL?.22f:T[me]==TALL?.09f:T[me]==GRASS?.05f:0; if(wick) pr*=.3f;           // iskra z lampki: rozlany olej i sucha trawa pod stopami; krótki knot iskrzy rzadziej, ale nie wcale
+    if(pr>0&&rf()<pr){ ignite(me); say(T[me]==OIL?"Iskra z lampki wpada w rozlany olej. Zajmuje się ogniem.":"Iskra z lampki zajmuje trawę pod stopami.",2); } }
   if(T[me]==DEEP){ if(++air>=AIR_MAX) dead=5; else if(air==AIR_MAX/2) say("W piersi zaczyna brakować powietrza.",1); else if(air==AIR_MAX-2) say("Musisz się wynurzyć. Teraz.",2); }
   else { if(air>=AIR_MAX/2) say("Łapiesz oddech.",0); air=0; }
   if(roofTurn(me)&&!dead) dead=6;
@@ -478,7 +482,10 @@ static void step(int dx,int dy){
   if(crack[i]&&crack[i]!=crack[AT(px,py)]&&zoneT[crack[i]]>0&&zoneT[crack[i]]<=4&&warnR!=turns){ warnR=turns; say("Strop przed tobą zaraz runie. Jeszcze krok i wejdziesz pod niego.",2); return; }
   int d0=depth(AT(px,py)),d1=depth(i);
   if(d1>1&&lampOn&&!warnW){ warnW=1; say(dark?"Dalej dno opada. Woda po pas zgasi lampkę. Jeszcze krok i wejdziesz.":"Dalej woda sięga pasa i zgasi lampkę. Jeszcze krok i wejdziesz.",2); return; }
-  px=x;py=y;warned=0;dirty=1; int tall=T[i]==TALL; if(tall){ T[i]=GRASS; if(dark) say("Wysokie źdźbła kładą się pod stopami.",0); }   // zdeptana już nie zasłania
+  int trip=0; if(G[i]==I_STONE&&d1<2&&T[i]!=TALL&&!known[i]&&clarity(x,y,lum(L[i]))<.5f){ float r=rf(); trip=r<.10f?2:r<.40f?1:0; }       // nieznany kamień po ciemku: potknięcie, czasem ostatnie
+  px=x;py=y;warned=0;dirty=1; int tall=T[i]==TALL;
+  if(trip==2){ observe(); finish(7+(int)((rnd()>>9)&1)); return; }
+  if(trip==1) say("Potykasz się o kamień. Ledwie utrzymujesz równowagę.",1); if(tall){ T[i]=GRASS; if(dark) say("Wysokie źdźbła kładą się pod stopami.",0); }   // zdeptana już nie zasłania
   if(d1>1&&lampOn){ lampOn=0; say("Woda zalewa lampkę. Płomień gaśnie z sykiem.",2); }
   else if(d1!=d0&&d1==3) say("Grunt ucieka spod nóg. Woda zamyka się nad głową.",1);
   else if(d1!=d0&&d1==2) say(d0==3?"Znów czujesz dno. Woda sięga pasa.":"Woda sięga pasa.",0);
@@ -644,7 +651,7 @@ EXPORT(act) void act(int a){
     case 4:endTurn();break; case 5:take();break;
     case 6: case 7: if(!nbag) say("Plecak jest pusty.",0); else { mode=a==6?1:2; if(sel>=nbag) sel=0; } break;
     case 8:fireKey();break;
-    case 10: if(!lampOn) say("Lampka się nie pali.",0); else { wick=!wick; observe(); say(wick?"Skręcasz knot. Światła jest o połowę mniej, ale oliwy starczy na dłużej.":"Podkręcasz knot. Płomień rośnie.",0); } break;
+    case 10: if(!lampOn) say("Lampka się nie pali.",0); else { wick=!wick; observe(); say(wick?"Skręcasz knot. Światła jest o połowę mniej, oliwy starczy na dłużej, a lampka iskrzy rzadziej.":"Podkręcasz knot. Płomień rośnie.",0); } break;
     case 9: if(!nbag) say("Plecak jest pusty.",0); else { mode=3; if(sel>=nbag) sel=0; if(nbag==1) grab(0); } break;
   }
 }

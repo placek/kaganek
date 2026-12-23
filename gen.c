@@ -59,11 +59,13 @@ ok: nk=nn-1;
 
 // ── komnaty ──
 static int code(Node*n){ return n->main?2*n->m+1:OWN_BRANCH+n->m+1; }
-static void wild(Node*n){
-  float rx=3.2f+rf()*4,ry=2.4f+rf()*2.8f,a[4],p[4]; for(int i=0;i<4;i++){a[i]=(.05f+.13f*rf())/(1+i*.3f);p[i]=rf();} n->hw=rx+1;n->hh=ry+1;
+static void wild(Node*n){      // dzika jaskinia: nierówna gwiazda (6 harmonicznych, głębokie zatoki) plus 1-2 zatoki-odnogi; wszystko wokół środka, więc zawsze spójne
+  float rx=3+rf()*3.4f,ry=2.2f+rf()*2.4f,a[6],p[6]; for(int i=0;i<6;i++){a[i]=(.10f+.26f*rf())/(1+i*.3f);p[i]=rf();} n->hw=rx+1;n->hh=ry+1;
+  int nl=ri(1,2); float lx[2],ly[2],lw[2],lh[2]; for(int l=0;l<nl;l++){ lh[l]=1.3f+rf()*1.7f; lw[l]=lh[l]*1.6f; lx[l]=cl((rf()*2-1)*.55f*rx,-(7.6f-lw[l]),7.6f-lw[l]); ly[l]=cl((rf()*2-1)*.55f*ry,-(5.6f-lh[l]),5.6f-lh[l]); }
   for(int y=-6;y<=6;y++)for(int x=-8;x<=8;x++){ float u=x/rx,v=y/ry,d=sq(u*u+v*v),w=0; // szum po kątach, bez funkcji trygonometrycznych
-    float t=ab(u)+ab(v)>0?(u/(ab(u)+ab(v))):0; t=v<0?3-t:1+t; for(int i=0;i<4;i++) w+=a[i]*(1-4*ab((t*(i+1)*.25f+p[i])-fl(t*(i+1)*.25f+p[i])-.5f));
-    if(d<1+w) carve(AT(n->cx+x,n->cy+y),code(n),FLOOR); }
+    float t=ab(u)+ab(v)>0?(u/(ab(u)+ab(v))):0; t=v<0?3-t:1+t; for(int i=0;i<6;i++) w+=a[i]*(1-4*ab((t*(i+1)*.25f+p[i])-fl(t*(i+1)*.25f+p[i])-.5f)); if(w<-.7f) w=-.7f;
+    int in=d<1+w; for(int l=0;l<nl&&!in;l++){ float q=(x-lx[l])/lw[l],r=(y-ly[l])/lh[l]; in=q*q+r*r<1; }
+    if(in) carve(AT(n->cx+x,n->cy+y),code(n),FLOOR); }
   carve(AT(n->cx,n->cy),code(n),FLOOR);
 }
 static int inShape(int s,int x,int y,int hw,int hh){ int a=x<0?-x:x,b=y<0?-y:y; if(a>hw||b>hh) return 0;
