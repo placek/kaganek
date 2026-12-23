@@ -12,7 +12,7 @@ static void label(Act*o,const char*a,const char*b,int code){ o->a=a; cat(o->b,0,
 static int actions(Act*o){
   int n=0,me=AT(px,py),dead; if(phase>1){ label(o,"Zacznij kolejną","przygodę",20); return 1; }
   const char*u; if(G[me]&&!onfire[me]&&!burn[me]){ const char*s=depth(me)>1?"z dna":name(G[me],me,1,&u); label(&o[n++],"Podnieś",s,5); }
-  else if(O[me]==O_BODY&&bodyN) label(&o[n++],"Przeszukaj","",5);
+  else if(O[me]==O_BODY&&loot(me)) label(&o[n++],"Przeszukaj","",5);
   const int D[4]={-W,-1,W,1}; for(int k=0;k<4&&n<2;k++) if(gap(me+D[k])){ label(&o[n++],"Przesuń","kamień",8); break; }
   if((!n||o[0].code!=8)&&n<2&&!lampOn&&fuel>0&&depth(me)<2) for(int k=0;k<5;k++){ int i=k<4?me+D[k]:me; if(burn[i]||onfire[i]){ label(&o[n++],"Odpal","lampkę",8); break; } }
   for(int k=0;k<4&&n<2;k++) if(T[me+D[k]]==CAVE&&(lum(L[me+D[k]])>.02f||felt==me+D[k])){ label(&o[n++],"Odgarnij","głazy",k); break; }
@@ -115,7 +115,7 @@ static void touchScreen(void){
     int k=ci(rows/4,3,5); int q=X-8; key(0,0,q,k,"?","",16,0); key(q,0,8,k,"Knot",wick?"podkręć":"skręć",10,0);
     if(arrows_){ key(0,k,X,k,"Plecak","",56,0); dpad(0,rows-2*k,X-1,2*k); } else key(0,rows-2*k,X,2*k,"Plecak","",56,0);
     Act o[3]; actions(o); if(o[0].code==4) ctx(R,0,cols-R,rows,1); else { key(R,0,cols-R,k,"Czekaj","turę",4,0); ctx(R,k+1,cols-R,rows-k-1,1); } }
-  if(logOpen){ fill(X,0,Wd,Y+Ht,sc(P[B0],.8f)); nbtn=0; rule(X,0,Wd,"Dziennik"); logPane(X+1,1,Wd-2,Y+Ht-4); key(X,Y+Ht-3,Wd,3,"Zamknij","",58,0); }
+  if(logOpen){ fill(X,0,Wd,Y+Ht,sc(P[B0],.8f)); nbtn=0; rule(X,0,Wd,"Dziennik"); logPane(X+1,1,Wd-2,Y+Ht-4); int h_=lastRead&&phase==1?Wd/2:0; if(h_) key(X,Y+Ht-3,h_,3,accused==lastRead?"Cofnij":"Kłamie!","ostatnia kartka",14,0); key(X+h_,Y+Ht-3,Wd-h_,3,"Zamknij","",58,0); }
   if(bagOpen){ nbtn=0; sheet(); } }
 static void bigField(int x,int y,int w,const char*s,int on,int a){ fill(x,y,w,3,mix(P[B1],P[B2],on?.9f:.25f)); int e=text(x+1,y+1,s,on?P[B7]:P[B5]); if(on&&(calm||vn(now*2.2f,60)>.35f)) setc(e,y+1,0x258F,P[YELLOW]); hot(x,y,w,3,a); }
 static void startTouch(void){

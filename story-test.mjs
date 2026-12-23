@@ -27,7 +27,7 @@ console.log('napisów',ins,'nieprawdziwych',bad,why,'| notatek',notes,'pustych',
   const err=m=>bad.push('f'+s+' '+len+': '+m);
   if(new Set(role.map(n=>n[0])).size<4)err('powtórzony inicjał '+role);
   if(!ent){err('brak notatki przy wejściu');continue}
-  let at=-1;for(let j=0;j<N;j++)if(G[j]==10&&gl[j]==ent){at=j;break}
+  let at=-1;for(let j=0;j<N;j++)if(G[j]==12&&gl[j]==ent){at=j;break}
   const d=Math.max(Math.abs(at%W-home%W),Math.abs((at/W|0)-(home/W|0)));if(at<0||d>5)err('notatka przy wejściu za daleko: '+d);
   const E=str(X.t_note(ent));role.forEach((n,r)=>{if(!E.includes(n))err('wejście bez imienia '+n)});
   const L=X.t_fact(1),Wy=X.t_fact(2),D=X.t_fact(3);lead.add(L);why.add(Wy);firsts.add(X.t_fact(4));

@@ -67,7 +67,7 @@ function layout(){
   cv.width=w;cv.height=h;uiH=ch;atlas(0,cw,ch);X.resize(w,h,cw,ch);zoom(0);img=new ImageData(new Uint8ClampedArray(mem.buffer,X.fb_ptr(),w*h*4),w,h)}
 
 const DIR={ArrowUp:0,ArrowLeft:1,ArrowDown:2,ArrowRight:3,Space:4,Escape:11,Enter:12,NumpadEnter:12};
-const KEY={...DIR,KeyW:0,KeyA:1,KeyS:2,KeyD:3,KeyE:5,KeyR:6,KeyQ:7,KeyF:8,KeyG:9,KeyC:10,KeyM:53,PageUp:50,PageDown:51};
+const KEY={...DIR,KeyW:0,KeyA:1,KeyS:2,KeyD:3,KeyE:5,KeyR:6,KeyQ:7,KeyF:8,KeyG:9,KeyC:10,KeyM:53,KeyK:14,PageUp:50,PageDown:51};
 for(let i=1;i<10;i++)KEY['Digit'+i]=KEY['Numpad'+i]=20+i;
 const held=new Map(),inp=$('inp');            // przytrzymany kierunek lub czekanie powtarza się w stałym tempie
 const putSeed=s=>{const b=new Uint8Array(mem.buffer,X.seed_ptr(),16);b.fill(0);[...s.toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,12)].forEach((c,i)=>b[i]=c.charCodeAt(0))};

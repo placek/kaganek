@@ -273,12 +273,12 @@ static int build(int K,int L_,int*home){
   else if(yes(.5f)) scatter(I_FLINT,1,0);
   scatter(I_FLINT,round_(realLen/900.f),0);
   for(int r=ri(20,60);r<nroute-15;r+=ri(70,130)){ for(int t=0;t<20;t++){ int i=route[r]+ri(-3,3)+ri(-2,2)*W; if(own[i]&&own[i]<=OWN_BRANCH&&bare(i)){ item(i,I_TORCH); break; } } }
-  scatter(I_SHROOM,round_(.6f+realLen/260.f),0); for(int k=round_(realLen/700.f);k>0;k--){ int i=spot(0,-1); if(i>=0){ O[i]=O_CRYSTAL; if(T[i]==TALL) T[i]=GRASS; } }
+  scatter(I_SHROOM,round_(.3f+realLen/520.f),0); for(int k=round_(realLen/700.f)>1?round_(realLen/700.f):1;k>0;k--){ int i=spot(0,-1); if(i>=0){ O[i]=O_CRYSTAL; if(T[i]==TALL) T[i]=GRASS; } }
   scatter(I_BONE,round_(realLen/80.f),0); scatter(I_PEBBLE,round_(realLen/70.f),0); scatter(I_STONE,round_(realLen/110.f),0);
   // notatki i mapy: pierwsza notatka zawsze blisko wejścia, reszta wszędzie, chętnie w ślepych odnogach
   nnote=nchart=0; int wn=ci(round_(1.6f+realLen/105.f),2,NOTES-2); for(int k=0;k<wn;k++){ int i=spot(k?(yes(.55f)?2:1):1,k?(int)(realLen*(k+rf()*.8f)/wn):ri(10,34)); if(i<0) i=spot(0,-1); if(i>=0){ item(i,I_NOTE); glife[i]=++nnote; } }
   int wm=ci(round_(.7f+realLen/340.f),1,6); for(int k=0;k<wm;k++){ int i=spot(yes(.4f)?2:1,(int)(realLen*(k+.25f+.6f*rf())/wm)); if(i<0) continue; item(i,I_MAP); glife[i]=++nchart; chart[nchart].at=i; chart[nchart].flip=dist[i]<realLen*.5f?0:ri(1,3); }
-  for(int k=round_(.4f+realLen/450.f);k>0;k--){ int i=spot(0,-1); if(i>=0) addWisp(i%W,i/W); }
+  for(int k=round_(1.2f+realLen/300.f);k>0;k--){ int i=spot(0,-1); if(i>=0) addWisp(i%W,i/W); }
   static const u8 SUNK[20]={I_STONE,I_STONE,I_STONE,I_STONE,I_STONE,I_STONE,I_STONE,I_BONE,I_BONE,I_BONE,I_BONE,I_BONE,I_PEBBLE,I_PEBBLE,I_PEBBLE,I_STUB,I_STUB,I_FLASK,I_FLASK,I_FLINT};
   for(int i=0;i<N;i++) if(depth(i)>1&&!G[i]&&yes(.075f)) G[i]=SUNK[rnd()%20];     // na dnie: zwykle kamień albo kość, rzadko coś, co się przyda
   for(int k=0;k<ng;k++){ G[gate[k]]=0; T[gate[k]]=THICKET; } for(int k=0;k<ns;k++) if(!G[side[k]]&&!O[side[k]]) T[side[k]]=THICKET;

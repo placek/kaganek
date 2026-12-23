@@ -1,0 +1,41 @@
+// Kilof geologa i odłamek kryształu, oznaczanie kłamliwej notatki, ognik prowadzący po ciemku.
+import fs from 'fs';
+const X=(await WebAssembly.instantiate(fs.readFileSync('core.wasm'))).instance.exports,W=288,N=W*220,mem=()=>X.memory.buffer,dec=new TextDecoder();
+const str=p=>{const b=new Uint8Array(mem(),p);return dec.decode(b.subarray(0,b.indexOf(0)))},u8=k=>new Uint8Array(mem(),X.t_ptr(k),N),me=()=>X.get(9)*W+X.get(8);
+X.init(0,3);X.recolor();X.charset();X.resize(1280,800,11,20);X.zoom(11,20);
+const start=(s,l)=>{if(X.get(5)==1){X.act(16);X.act(20)}else if(X.get(5)>1)X.act(12);const b=new Uint8Array(mem(),X.seed_ptr(),16);b.fill(0);[...s].forEach((c,i)=>b[i]=c.charCodeAt(0));X.set_len(l);X.act(74)};
+const PICK=10,SHARD=11,NOTE=12,bag=()=>[...Array(X.get(1)).keys()].map(e=>X.bag_at(e)&15),use=e=>{X.act(6);X.act(21+e)},bad=[];
+const log=()=>[0,1,2,3].map(n=>str(X.t_log(n))).join(' | ');
+// 1. w każdej jaskini leży geolog z kilofem i jest choć jeden kryształ; kilof → kryształ → odłamek, raz
+{let caves=0,noGeo=0,noCrystal=0,took=0,mined=0,dark=0;for(let s=0;s<120;s++){start('g'+s,[60,150,300,900][s%4]);caves++;
+  const g=X.t_geo(0),O=u8(1);if(g<0||!X.t_geo(1)||O[g]!=3){noGeo++;continue}const c=O.indexOf(2);if(c<0){noCrystal++;continue}
+  X.t_set(4,0);X.t_set(0,300);X.t_set(3,1);X.t_set(1,g);X.act(5);if(bag().join()!=''+PICK){bad.push('g'+s+': nie wziął kilofa: '+bag()+' '+log());continue}took++;
+  X.t_set(1,c);use(0);if(bag().join()!=''+SHARD||u8(1)[c]){bad.push('g'+s+': nie wydobył: '+bag()+' '+log());continue}mined++;
+  X.t_set(3,0);if(X.light_at((c%W)+1,c/W|0)>0||X.light_at((c%W)-1,c/W|0)>0)dark++;
+  if(s<8){for(let k=0;k<1500&&X.get(5)==1;k++){X.t_set(6,0);X.act(4)}if(!bag().includes(SHARD))bad.push('g'+s+': odłamek zgasł')}}
+ console.log('jaskiń',caves,'bez geologa',noGeo,'bez kryształu',noCrystal,'| wzięty kilof',took,'wydobyty kryształ',mined,'świeci po ciemku',dark);
+ if(noGeo||noCrystal||dark<mined*.9)bad.push('geolog/kryształ/światło: '+[noGeo,noCrystal,dark,mined])}
+// 2. odłamek chroni przed potknięciem; kilofa nie da się nieść razem z Artefaktem
+{const run=shard=>{let n=0,d=0;for(let t=0;t<200;t++){start('p'+t,300);const T=u8(0),G=u8(2),r=new Int32Array(mem(),X.t_ptr(5),X.t_n(0));let c=-1;
+   for(let k=r.length>>1;k<r.length-3;k++)if(T[r[k]]==1&&T[r[k]+1]==1&&!G[r[k]]&&!G[r[k]+1]){c=r[k];break}if(c<0)continue;
+   X.t_set(4,0);if(shard)X.t_set(2,SHARD);X.t_set(3,0);G[c+1]=9;X.t_set(1,c);X.act(3);n++;if(X.get(5)>1)d++}return[n,d]};
+ const[a,da]=run(0),[b,db]=run(1);console.log('kamień po ciemku: bez światła zgonów',da,'/',a,'| z odłamkiem',db,'/',b);if(db)bad.push('odłamek nie chroni przed kamieniem')
+ start('art',300);X.t_set(4,0);X.t_set(2,PICK);X.t_set(2,6);if(bag().join()!=''+PICK)bad.push('Artefakt wszedł obok kilofa: '+bag())}
+// 3. oznaczona notatka rozstrzyga się po wyjściu
+{let right=0,wrong=0;for(let s=0;s<80&&(right<10||wrong<10);s++){start('m'+s,[150,300][s%2]);const lie=X.t_lie(),want=right<=wrong?lie:X.t_ent();if(lie<=0||want<=0)continue;
+   const G=u8(2),gl=new Int16Array(mem(),X.t_ptr(10),N);let at=-1;for(let i=0;i<N;i++)if(G[i]==NOTE&&gl[i]==want){at=i;break}
+   X.t_set(4,0);X.t_set(0,300);X.t_set(3,1);X.t_set(6,0);X.t_set(1,at);X.act(5);X.t_set(0,300);X.t_set(3,1);use(0);X.act(14);if(!str(X.t_log(0)).startsWith('Znaczysz')){bad.push('m'+s+': brak znaku: '+log());continue}
+   const T=u8(0),x=T.indexOf(9),side=[[W,0],[-W,2],[1,1],[-1,3]].find(([d])=>T[x+d]==1||T[x+d]==5||T[x+d]==2);if(!side)continue;
+   X.t_set(1,x+side[0]);X.act(side[1]);if(X.get(5)==1)X.act(side[1]);
+   const L=log();if(want==lie&&L.includes('rzeczywiście kłamała'))right++;else if(want!=lie&&L.includes('mówiła prawdę'))wrong++;else bad.push('m'+s+' faza '+X.get(5)+': '+L)}
+ console.log('oznaczenia: trafne',right,'chybione',wrong);if(right<10||wrong<10)bad.push('za mało sprawdzonych oznaczeń')}
+// 4. po ciemku ognik podpływa i prowadzi do celu; przy lampce nie prowadzi
+{let tried=0,met=0,arrived=0,water=0,lit=0;for(let s=0;s<60;s++){start('w'+s,300);if(!X.t_n(4))continue;const T=u8(0),r=new Int32Array(mem(),X.t_ptr(5),X.t_n(0));
+   X.t_set(4,0);X.t_set(3,0);X.t_set(1,r[r.length>>1]);let k=0;for(;k<120&&!X.t_wisp(3)&&X.get(5)==1;k++){X.t_set(6,0);X.act(4)}
+   if(X.t_wisp(0)<0)continue;tried++;if(!X.t_wisp(3))continue;met++;const to=X.t_wisp(2);let stand=me();
+   for(k=0;k<1500&&X.get(5)==1&&X.t_wisp(1)!=to;k++){const w=X.t_wisp(1);if(T[w]!=4&&T[w]!=6)stand=w;X.t_set(6,0);X.t_set(1,stand);X.act(4)}
+   if(X.t_wisp(1)==to){arrived++;water+=T[to]==4}
+   if(X.get(5)==1){X.t_set(0,300);X.t_set(3,1);X.act(4);if(X.t_wisp(0)>=0)lit++}}
+ console.log('ogniki: szukały',tried,'podpłynęły',met,'doprowadziły',arrived,'(nad wodę',water,') | prowadzi przy lampce',lit);
+ if(met<tried*.8||arrived<met*.7||!water||water==arrived||lit)bad.push('ogniki nie prowadzą jak trzeba')}
+if(bad.length){console.log(bad.slice(0,15).join('\n'));process.exit(1)}

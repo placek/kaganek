@@ -89,9 +89,9 @@ static void makeTale(void){                      // po ułożeniu ciała: bodyNa
   for(int k=0;k<4;k++) tale.nm[k]=p[k];
   tale.lead=rnd()%4; tale.why=rnd()%4; tale.days=5+rnd()%5; tale.first=bodyName; tale.wait=tale.first==2?0:2; tale.var=rnd();
   for(int k=0;k<CL_N;k++) tale.fact[k]=-1; tale.fact[CL_LEAD]=tale.lead; tale.fact[CL_WHY]=tale.why; tale.fact[CL_DAYS]=tale.days; tale.fact[CL_FIRST]=tale.first; }
-static const char*bodyDesc(void){               // co widać przy ciele jednego z czwórki
+static const char*bodyDesc(int r){               // co widać przy ciele jednego z czwórki
   static char b[200]; static const char*const AT[4]={"z rylcem w dłoni","z kompasem w dłoni","przy pustych flakonikach","z młotkiem geologa"};
-  int k=cat(b,0,"Leży tu "); k=cat(b,k,fem(bodyName)?"kobieta ":"mężczyzna "); k=cat(b,k,AT[bodyName&3]); k=cat(b,k,". Na lampce wydrapane: "); k=cat(b,k,nameOf(bodyName)); cat(b,k,"."); return b; }
+  int k=cat(b,0,"Leży tu "); k=cat(b,k,fem(r)?"kobieta ":"mężczyzna "); k=cat(b,k,AT[r&3]); k=cat(b,k,". Na lampce wydrapane: "); k=cat(b,k,nameOf(r)); cat(b,k,"."); return b; }
 
 // ── kartka przy ciele: jedno zdanie, prawdziwe albo (gdy to jej kolej na kłamstwo) nie ──
 static void bodyNoteBuild(int lie){
@@ -187,7 +187,11 @@ static void fillStory(void){                       // po wygenerowaniu jaskini i
 }
 static void readNote(int id){
   if(id<1||id>nnote) return; char b[320]; int k=cat(b,0,"„"); k=cat(b,k,paper[id].s); cat(b,k,"”"); say(b,3);
-  learn(paper[id].learn); paper[id].read=1; }
+  lastRead=id; learn(paper[id].learn); paper[id].read=1; }
+static void accuse(void){                          // gracz wskazuje, która z przeczytanych kartek kłamie; rozstrzyga się po wyjściu
+  if(!lastRead){ say("Nie ma czego oznaczyć: najpierw przeczytaj notatkę.",0); return; }
+  if(accused==lastRead){ accused=0; say("Cofasz znak z ostatnio przeczytanej kartki.",0); return; }
+  accused=lastRead; if(lastRead<0) say("Znaczysz jako kłamstwo kartkę przy ciele.",3); else say3("Znaczysz jako kłamstwo: „",paper[lastRead].s,"”",3); }
 static void readMap(int id){
   if(id<1||id>nchart) return; int c=chart[id].at,f=chart[id].flip,cx=c%W,cy=c/W; anySketch=1;
   for(int y=-13;y<=13;y++)for(int x=-24;x<=24;x++){ if(x*x*.3f+y*y>172) continue; int sx=cx+(f&1?-x:x),sy=cy+(f&2?-y:y),X=cx+x,Y=cy+y; if(sx<1||sy<1||sx>=W-1||sy>=H-1||X<1||Y<1||X>=W-1||Y>=H-1) continue;
