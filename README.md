@@ -2,7 +2,7 @@
 
 - `core.c` – rdzeń (C → wasm32, bez libc): tury, ogień, plecak, pole widzenia, światło, interfejs, malowanie pikseli
 - `gen.c` – generator jaskiń, włączany do `core.c`; na górze pliku opis kolejnych kroków
-- `story.c` – słownik znaków (`SG`), notatki (`DOUBT`, `fillStory()`), mapy (`readMap()`), włączany do `core.c`
+- `story.c` – słownik znaków (`SG`), generator fabuły (`makeTale()`, `HIST`, `DOUBT`), notatki (`fillStory()`), mapy (`readMap()`), włączany do `core.c`
 - `page.html` – powłoka: klawisze, atlasy znaków, powiększenie mapy, schematy barw; `build.sh` wkleja do niej wasm i czcionkę i tworzy `index.html`
 - `iosevka.woff2` – podzbiór Iosevki (SIL OFL 1.1, zob. `iosevka-LICENSE.txt`)
 - `gen-test.mjs`, `walk-test.mjs` – testy generatora w Node: `./test.sh`
@@ -32,6 +32,9 @@ Podgląd jaskini jako tekstu: `node gen-test.mjs show <liczba> <długość>` (po
 ### Fabuła
 
 Znaki nigdy nie kłamią: `fact()` szuka czegoś prawdziwego w okolicy napisu, a `story-test.mjs` sprawdza każde zdanie na mapie. Podgląd tekstów jaskini: `node story-test.mjs <ziarno> <długość>`.
+Fabuła jest proceduralna. `makeTale()` losuje z ziarna czwórkę z imionami i płcią (role: znaki, mapy, zapasy, skały), powód wyprawy, prowadzącego, liczbę dni i to, kto zniknął pierwszy (ten leży w jaskini). To jest prawda jaskini (`tale`). Zamiast pierwszego wpisu w dzienniku tuż przy wejściu leży notatka prowadzącego (`ENTRY`) z imionami, powodem i planem. Dalsze notatki opowiadają tę samą historię w kolejności zdarzeń (`HIST`, głębiej = później), a znaczenie znaków tłumaczy ta sama osoba własnym głosem (`SG[].note`/`alt`). Teksty mają znaczniki: `{0}`–`{3}` imię z roli, `{s}` podpis, `[m|f]` i `<k|m|f>` końcówki wg płci.
+Dziennik tylko opisuje zdarzenia i to, co gracz widzi (`say()`); nie prowadzi narracji: opowieść niosą wyłącznie notatki, napisy i ciała, a wnioski wyciąga gracz.
+Dokładnie jedna notatka w jaskini kłamie: albo jeden z kawałków `HIST` (twierdzi coś innego niż notatka przy wejściu lub ciało), albo kartka przy ciele (`bodyNoteBuild()`). Znaki, wskazówki o tajnych przejściach i mapy nie kłamią. `story-test.mjs` liczy twierdzenia (`t_claim`) względem prawdy (`t_fact`) w 160 jaskiniach i wymaga dokładnie jednego kłamstwa.
 Mapy z pierwszej połowy drogi są wierne, z drugiej odbite lub obrócone. Poznane znaki trzyma przeglądarka (`kaganek.slownik`).
 
 ## Barwy

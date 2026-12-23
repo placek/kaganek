@@ -396,13 +396,13 @@ static int catn(char*b,int n,int v){ char t[12]; int k=0; do{t[k++]='0'+v%10;v/=
 static const char*stamp(void);
 // ── Poprzednik ── W jaskini może leżeć ktoś, kto był tu wcześniej: ktoś obcy albo gracz z poprzedniej, przegranej wyprawy.
 // grave: [0] 7 = ważny, [1] rodzaj śmierci, [2] długość, [3] pole, [4] liczba rzeczy, [5..7] rzeczy, [8..10] ich stan, [11] skrót ziarna. JS przechowuje to między wyprawami.
-static int grave[12],graveNew; static int bodyName,bodyAt,bodyWho,bodyN,bodyHow,bodyRead,bodyK[3],bodyL[3]; static char bodyNote[160]; static u32 seedHash; static int length_;
+static int grave[12],graveNew; static int bodyName,bodyAt,bodyWho,bodyN,bodyHow,bodyRead,bodyK[3],bodyL[3]; static char bodyNote[160]; static int bodyCase,bodyQ,bodyCk,bodyCv; static u32 seedHash; static int length_;
 EXPORT(grave_ptr) int*grave_ptr(void){ return grave; }
 static void bury(int how){
   int n=0; for(int i=0;i<nbag&&n<3;i++){ int k=bag[i].k; if(k==I_SEAL||k>=I_NOTE||(how==4&&(k==I_FLASK||k==I_SHROOM))||rf()<.35f) continue; grave[5+n]=k; grave[8+n]=bag[i].life; n++; }   // przepada część rzeczy, a w ogniu wszystko, co się pali
   grave[0]=7;grave[1]=how;grave[2]=length_;grave[3]=AT(px,py);grave[4]=n;grave[11]=(int)seedHash; graveNew=1; }
 static void placeBody(void){
-  int at=-1; bodyAt=-1;bodyRead=0;bodyWho=0;bodyN=0;bodyName=rnd()%4;
+  int at=-1; bodyAt=-1;bodyRead=0;bodyWho=0;bodyN=0;bodyName=1+rnd()%3;
   if(grave[0]==7){ if(grave[11]==(int)seedHash&&grave[2]==length_){ bodyWho=2; int g=grave[3]; for(int q=0;q<81&&at<0;q++){ int d=0,a=0,b=0; for(int rr=0;rr<=4&&at<0;rr++) for(b=-rr;b<=rr&&at<0;b++) for(a=-rr;a<=rr&&at<0;a++){ d=g+b*W+a; if(d>W&&d<N-W&&!opaque(d)&&T[d]!=EXIT&&!O[d]&&G[d]!=I_SEAL) at=d; } break; } }
     else if(rf()<.6f) bodyWho=1; }
   if(at<0){ if(!bodyWho&&rf()<.2f) return; for(int t=0;t<40&&at<0;t++){ int i=spot(0,(int)(realLen*(.25f+.6f*rf()))); if(i>=0&&!crack[i]&&depth(i)<2) at=i; } if(at<0) return; }
@@ -410,18 +410,12 @@ static void placeBody(void){
   if(bodyWho){ bodyN=ci(grave[4],0,3); for(int i=0;i<bodyN;i++){ bodyK[i]=ci(grave[5+i],1,IN_-1); if(bodyK[i]==I_SEAL) bodyK[i]=I_BONE; bodyL[i]=grave[8+i]; } return; }
   static const u8 HAD[10]={I_FLASK,I_FLASK,I_FLASK,I_TORCH,I_TORCH,I_FLINT,I_STUB,I_STUB,I_PEBBLE,I_BONE};
   bodyN=1+rnd()%3; for(int i=0;i<bodyN;i++){ bodyK[i]=HAD[rnd()%10]; bodyL[i]=bodyK[i]==I_TORCH?TORCH_TURNS:bodyK[i]==I_FLINT?(int)(rnd()%2):0; }
-  // kartka: jedno zdanie, zwykle prawdziwe, czasem nie
-  int lie=rf()<.35f,n=cat(bodyNote,0,"Na kartce jest jedno zdanie: „"); int dx=goalAt%W-at%W,dy=goalAt/W-at/W; static const char*const DIR_[4]={"na północ","na wschód","na południe","na zachód"};
-  switch(rnd()%5){
-    case 0: case 1: { int q=ab(dx)>ab(dy)?(dx>0?1:3):(dy>0?2:0); if(lie) q=(q+1+rnd()%3)&3; n=cat(bodyNote,n,"On leży "); n=cat(bodyNote,n,DIR_[q]); n=cat(bodyNote,n," stąd."); break; }
-    case 2: n=cat(bodyNote,n,(crossing!=0)!=lie?"Dalej nie przejdziesz suchą nogą.":"Wody się nie bój, wszędzie da się ją obejść."); break;
-    case 3: { int d=0; for(int i=0;i<N;i++) d|=T[i]==DOOR; n=cat(bodyNote,n,d!=lie?"Jedna ze ścian nie jest ścianą.":"Nie trać oliwy na obmacywanie ścian, nic w nich nie ma."); break; }
-    default: n=cat(bodyNote,n,lie?"Nie idź za znakami, prowadzą donikąd.":"Idź tam, gdzie są znaki."); }
-  cat(bodyNote,n,"”");
+  bodyCase=rnd()%5; bodyQ=rnd()%3;       // kartka przy ciele: jedno zdanie, układa je fillStory (story.c), bo to ono wie, która notatka skłamie
 }
+static const char*bodyDesc(void);
 static void meetBody(void){
   if(sees()<2){ say("Ktoś tu leży. Za ciemno, żeby zobaczyć więcej.",1); return; } if(bodyRead) return; bodyRead=1;
-  if(!bodyWho){ static const char*const A[4]={"Leży tu kobieta. Na lampce wydrapane: Halina.","Leży tu mężczyzna z kompasem w dłoni. Na lampce wydrapane: Tadeusz.","Leży tu mężczyzna przy pustych flaszkach. Na lampce wydrapane: Jakub.","Leży tu mężczyzna z młotkiem geologa. Na lampce wydrapane: Emil."}; say(A[bodyName],3); say(bodyNote,3); return; }
+  if(!bodyWho){ say(bodyDesc(),3); say(bodyNote,3); return; }
   if(bodyWho==1) say("Leży tu ktoś obcy. Ma taką samą lampkę jak ty, plecak też ułożył po twojemu.",3);
   else say(bodyHow==4?"Ktoś tu spłonął. Miał taką samą lampkę jak ty. Plecak też ułożył po twojemu.":bodyHow==5?"Ktoś tu utonął. Miał taką samą lampkę jak ty. Plecak też ułożył po twojemu.":"Spod głazów wystaje ręka i lampka, taka sama jak twoja. Plecak też jest ułożony po twojemu.",3);
 }
@@ -430,11 +424,11 @@ static void meetBody(void){
 // Koniec wyprawy: świat staje, zostaje dziennik i mapa. 2 z Artefaktem, 3 bez niego, 4 ogień, 5 woda, 6 zawał.
 static void finish(int ph){
   static const char*const TX[]={
-    "Wyniosłeś Artefakt. Dzień razi po takiej ciemności. Oglądasz się: skała za tobą wygląda, jakby nigdy nie było w niej wejścia.",
-    "Stoisz na świetle z pustymi rękami. Artefakt został tam, gdzie był. Masz wrażenie, że tego właśnie chciał.",
-    "Ogień był szybszy. Płomienie gasną jeden po drugim i znów jest ciemno. Ktoś kiedyś znajdzie tu lampkę i nie będzie wiedział, czyja była.",
-    "Zabrakło powietrza. Ostatni bąbel idzie w górę i pęka gdzieś, gdzie nikt tego nie słyszy. Woda się wygładza.",
-    "Strop był szybszy. Pył opada długo. Ktoś może kiedyś odgarnie te głazy i zdziwi się, że lampka jest jeszcze ciepła."};
+    "Wyniosłeś Artefakt na światło dzienne.",
+    "Stoisz na świetle z pustymi rękami. Artefakt został w jaskini.",
+    "Spłonąłeś. Płomienie gasną jeden po drugim i robi się ciemno.",
+    "Zabrakło ci powietrza. Ostatni bąbel idzie w górę i pęka. Woda się wygładza.",
+    "Strop runął na ciebie. Pył opada długo."};
   if(ph>3) bury(ph); mode=bagOpen=logOpen=0; say(TX[ph-2],ph==2?3:2); say(stamp(),0); phase=ph;
 }
 static void startZone(int z,int t){ if(!z||zoneT[z]) return; zoneT[z]=t; alarm_++; }
@@ -491,7 +485,7 @@ static void step(int dx,int dy){
   else if(d1==1&&!d0&&dark) say("Zimna woda sięga kostek.",0);
   endTurn(); if(phase!=1) return;
   noticeGap();
-  if(T[i]==PAVE&&own[i]<=OWN_BRANCH){ int k=own[i]/2; if(k<256&&!hall[k]){ hall[k]=1; say(k==nk?"Cisza jest tu gęstsza. Wszystko stoi w równych odstępach, jakby na coś czekało.":dark?"Pod stopami masz równe płyty. Ktoś je tu ułożył.":k&1?"Ściany są tu zbyt równe. Ktoś wykuł tę komnatę.":"Płyty pod stopami leżą równo. Ktoś tu kiedyś mieszkał albo czegoś pilnował.",3); } }
+  if(T[i]==PAVE&&own[i]<=OWN_BRANCH){ int k=own[i]/2; if(k<256&&!hall[k]){ hall[k]=1; say(k==nk?"Cisza jest tu gęstsza. Wszystko stoi w równych odstępach.":dark?"Pod stopami masz równe płyty.":k&1?"Ściany są tu zbyt równe jak na skałę.":"Płyty pod stopami leżą równo.",3); } }
   if(O[i]==O_BODY&&d1<2) meetBody();
   if(G[i]&&d1>1) say("Trącasz nogą coś, co leży na dnie.",0);
   else if(G[i]){ const char*u,*n=name(G[i],i,0,&u); say3("Pod stopami: ",n,sees()==1&&G[i]!=I_SHROOM?"?":".",G[i]==I_SEAL&&sees()?3:0); }
@@ -507,7 +501,7 @@ static void take(void){
   const char*u,*n=name(k,i,1,&u); int r=stow(k,k==I_SHROOM&&!glife[i]?SHROOM_TURNS:glife[i]);
   if(r<1){ say3(sees()==2?K[k].nom:feel(k),r?": tego już nie da się upakować.":": nie wchodzi przy takim ułożeniu.",r?" Upuść coś (Q).":" Przełóż rzeczy (G).",1); return; }
   G[i]=0;glife[i]=0;known[i]=0;
-  if(k==I_SEAL&&sees()) say("Masz Artefakt. Jest cięższy, niż powinien, i jeszcze ciepły. Teraz trzeba wynieść go na światło dzienne.",3); else say3(depth(i)>1?"Wyławiasz ":"Podnosisz ",n,sees()==1&&k!=I_SHROOM?"… chyba.":".",3);
+  if(k==I_SEAL&&sees()) say("Masz Artefakt. Jest cięższy, niż wygląda, i ciepły. Wyjście jest tam, skąd przyszedłeś.",3); else say3(depth(i)>1?"Wyławiasz ":"Podnosisz ",n,sees()==1&&k!=I_SHROOM?"… chyba.":".",3);
   endTurn();
 }
 static void leave(int e){
@@ -592,8 +586,6 @@ static void begin(int ph){
   length_=ci(length_,LEN_MIN,LEN_MAX); seedHash=h; for(int z=0;z<ZONES;z++) zoneT[z]=0; wick=wickN=artShift=hideMem=bagOpen=logOpen=0; warnR=-1; int home=generate(h,length_); px=home%W; py=home/W; nbag=0; placeBody(); fillStory();
   nbag=0;fuel=FUEL_MAX;turns=used=0;lampOn=1;warned=warnW=warnF=fuelStage=burns=air=0;felt=-1;mode=sel=help=0;lampLvl=0;lgn=0;flash=0; for(int i=0;i<MARKS;i++) seen[i]=0; for(int i=0;i<256;i++) hall[i]=0;
   logUp=0;camx=px-mw/2;camy=py-mh/2;dirty=1;phase=ph;
-  if(ph==1) say("Rok temu zeszli tu Halina, Tadeusz, Jakub i Emil. Szukali Artefaktu. Nie wrócił nikt.",3);
-  if(ph==1) say("Za plecami masz ostatnie dzienne światło. Przed sobą ciemność, która pachnie wodą.",0);
   observe();
 }
 // Przesuwa mapę po zakończonej wyprawie, w granicach tego, co gracz widział.
@@ -961,4 +953,12 @@ EXPORT(t_grid) int t_grid(int k){ int w=ci((cols-2)/BAG_W,4,6); return k==0?ox+g
 EXPORT(t_note) const char*t_note(int id){ return paper[id].s; }
 EXPORT(t_ins) const char*t_ins(int id){ return ins[id].n?insText(id,1):""; }
 EXPORT(t_insat) int t_insat(int id){ return ins[id].at; }
+EXPORT(t_claim) int t_claim(int id){ return id?paper[id].ck<<8|paper[id].cv:bodyCk<<8|bodyCv; }   // 0: kartka przy ciele
+EXPORT(t_fact) int t_fact(int k){ return tale.fact[k]; }
+EXPORT(t_lie) int t_lie(void){ return lieId; }
+EXPORT(t_ent) int t_ent(void){ return entId; }
+EXPORT(t_kind) int t_kind(int id){ return paper[id].kind; }
+EXPORT(t_name) const char*t_name(int r){ return nameOf(r); }
+EXPORT(t_body) const char*t_body(void){ return bodyAt>=0&&!bodyWho?bodyNote:""; }
+EXPORT(t_first) int t_first(void){ return tale.first; }
 #endif
