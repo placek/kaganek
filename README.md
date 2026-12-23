@@ -1,34 +1,80 @@
-# kaganek
+# Kaganek
 
-A simple web app: JavaScript on top of a WebAssembly core. The core is C
-compiled to `.wasm` with emscripten; the page in `public/` calls it through
-the generated JS glue.
+- `core.c` – rdzeń (C → wasm32, bez libc): tury, ogień, plecak, pole widzenia, światło, interfejs, malowanie pikseli
+- `gen.c` – generator jaskiń, włączany do `core.c`; na górze pliku opis kolejnych kroków
+- `story.c` – słownik znaków (`SG`), notatki (`DOUBT`, `fillStory()`), mapy (`readMap()`), włączany do `core.c`
+- `page.html` – powłoka: klawisze, atlasy znaków, powiększenie mapy, schematy barw; `build.sh` wkleja do niej wasm i czcionkę i tworzy `index.html`
+- `iosevka.woff2` – podzbiór Iosevki (SIL OFL 1.1, zob. `iosevka-LICENSE.txt`)
+- `gen-test.mjs`, `walk-test.mjs` – testy generatora w Node: `./test.sh`
 
-## Stack
+Budowanie: `./build.sh` (clang, wasm-ld, python3 — wszystkie z `shell.nix`, raz `direnv allow`).
+Testy: `./test.sh`. Pozostałe sposoby użycia projektu wylicza `make help`.
 
-- `node` + `node --test` — JavaScript side and tests
-- `emscripten` (`emcc`) — C → WebAssembly build
-- `python3 -m http.server` — local static server
+Stan świata zmienia wyłącznie `endTurn()`. `frame(dt)` rusza tylko tym, co kosmetyczne.
 
-## Quick start
+## Generator
 
-```sh
-direnv allow
-make          # list the targets
-make check    # build the wasm core + run the test suite
-make run      # serve on http://localhost:5173
-```
+Jaskinię wyznacza para (ziarno, długość). Długość to przybliżona liczba kroków od wejścia do Artefaktu, z tolerancją 12,5%; zakres 60–2000.
+Adres z `#ziarno-długość` (np. `#kaganek-200`) wypełnia ekran początkowy.
 
-## Layout
+Każde wyrzeźbione pole ma właściciela (`own`), a `compat()` pilnuje, by odnogi nie zetknęły się z trasą główną w drugim miejscu.
+Stąd jedna droga do Artefaktu; pętle powstają najwyżej wewnątrz ślepej odnogi albo wokół filarów.
 
-```
-shell.nix      every tool the Makefile invokes
-.envrc         enters the Nix shell (use nix)
-Makefile       every way of using the project
-src/core/      the C core, compiled to WebAssembly
-public/        the web app (index.html, app.js, wasm/ build copy)
-test/          the node test suite
-```
+Podgląd jaskini jako tekstu: `node gen-test.mjs show <liczba> <długość>` (po `./test.sh`).
 
-No secrets yet: there is no `.env`. When the app needs machine-local values,
-add `.env.example`, copy it to `.env` (gitignored) and load it from `.envrc`.
+### Co generator gwarantuje
+
+- Do Artefaktu dochodzi się bez tajemnych przejść; zamykają one tylko ślepe odnogi. Flaszki potrzebne na drogę nie leżą za nimi.
+- Za obowiązkową przeprawą nie ma już korzeni do spalenia, a przed nią leży krzemień.
+- Powrót jest możliwy z pustym plecakiem, bez oliwy i po ciemku: `wayBack()` odrzuca jaskinię, w której trzeba by być pod wodą dłużej niż `AIR_MAX-3` tur z rzędu.
+- `return-test.mjs` sprawdza to prawdziwymi ruchami w silniku, także z losowych miejsc w odnogach.
+
+### Fabuła
+
+Znaki nigdy nie kłamią: `fact()` szuka czegoś prawdziwego w okolicy napisu, a `story-test.mjs` sprawdza każde zdanie na mapie. Podgląd tekstów jaskini: `node story-test.mjs <ziarno> <długość>`.
+Mapy z pierwszej połowy drogi są wierne, z drugiej odbite lub obrócone. Poznane znaki trzyma przeglądarka (`kaganek.slownik`).
+
+## Barwy
+
+Schemat base16 (16 kolorów). Wklej YAML/JSON/Nix na ekranie początkowym przez Ctrl+V, użyj `kaganek.scheme("…")` w konsoli
+albo dopisz wiersz do `SCHEMES` w `page.html`. Wszystkie kolory wyprowadza `recolor()` w `core.c`.
+
+## Strojenie
+
+Paliwo, zasięgi, rozmiar plecaka, progi widoczności: stałe na początku `core.c`. Kształty klocków: `SH`, przedmioty: `K`.
+Częstości w jaskini: `build()` w `gen.c`. Dopiski przy nieodczytanych napisach: `TXT` (trzy poziomy głębokości i komnaty).
+
+Ogień i woda: `BURN_MAX` (tury w ogniu na całą wyprawę), `AIR_MAX` (tury z rzędu pod wodą). Tajemne przejścia (`DOOR`) zamykają tylko ślepe odnogi.
+
+Knot (`C`): połowa zasięgu, 2/3 zużycia. Strop: `roofTurn()` w `core.c`, rozmieszczenie `roof()` w `gen.c`. Poprzednik: `placeBody()`, treść kartek tamże.
+Artefakt niesiony w plecaku wpływa na: kierunek płomienia lampki, blask grzybów (`shy()`), ruch ogników (`wispTurn()`), kolejność znaków (`artShift`), swój opis (`sealLook()`).
+
+## Sterowanie dotykiem (`touch.c`)
+
+Układ włącza się, gdy głównym wskaźnikiem jest palec (`pointer: coarse`): pionowy albo poziomy, zależnie od proporcji ekranu. Komputer korzysta ze starego układu.
+
+- Przesunięcie po mapie to krok, przytrzymanie palca po przesunięciu to dalszy marsz.
+- Stuknięcie w znane pole to marsz tura po turze; staje przy każdym nowym wpisie i przy każdej nowej rzeczy. Stuknięcie w siebie to czekanie.
+- Przytrzymanie opisuje pole pod palcem. Dwa palce powiększają mapę i ją przesuwają.
+- Woda gasząca lampkę, głębia, ogień, spękany strop i wyjście bez Artefaktu wymagają drugiego, osobnego gestu. Marsz sam tam nie wchodzi.
+- Duży przycisk pokazuje to, co da się zrobić w tym miejscu (`actions()`).
+- Plecak: przeciąganie klocków, stuknięcie zaznaczonego obraca. Koszt w turach jak na komputerze.
+- Strzałki na ekranie włącza ustawienie „Ruch” na ekranie startowym.
+
+Test: `touch-test.mjs`, a `TOUCH=1 node walk-test.mjs` przechodzi jaskinie układem dotykowym.
+
+## Wydawanie
+
+Strona to jeden samowystarczalny plik: wasm i czcionka siedzą w `index.html`, nic nie jest dociągane z sieci.
+Działa więc pod dowolnym adresem — w podkatalogu (`/kaganek/`) i z dysku też.
+
+`.github/workflows/pages.yml` na każdy push do `main` wchodzi do powłoki z `shell.nix`, buduje jaskinię ze źródeł,
+przepuszcza ją przez `make check` i publikuje katalog `dist/` na GitHub Pages. Push z nieprzechodzącymi testami
+niczego nie wydaje. Raz, ręcznie w przeglądarce: Settings → Pages → Source = „GitHub Actions”.
+
+`index.html` w repozytorium jest wygodą (otwierasz z dysku, wysyłasz komuś plikiem); na Pages trafia ten zbudowany w CI.
+Podgląd wydania lokalnie: `make site` (do `dist/`) albo `make run`.
+
+## Odłożone pomysły
+
+- Dym: mokre korzenie i trawa przy wodzie nie płoną, tylko dymią i na kilka tur zasłaniają widok.

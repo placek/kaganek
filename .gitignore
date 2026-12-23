@@ -1,6 +1,7 @@
+core.wasm
+test.html
+dist/
 node_modules/
-build/
-public/wasm/
 .env
 .direnv/
 

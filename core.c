@@ -1,0 +1,964 @@
+// KAGANEK — rdzeń gry w WebAssembly (C, bez libc, bez importów).
+// Cały ekran — jaskinia, plecak, paski, dziennik, okna — to jedna siatka znaków rysowana tutaj.
+// JavaScript podaje klawisze, atlas znaków i paletę, a potem kopiuje bufor pikseli na canvas.
+//
+// ZASADA CZASU: stan świata zmienia wyłącznie endTurn() (ruch gracza albo czekanie).
+// frame(dt) rusza tylko tym, co kosmetyczne: migotaniem płomieni, falą na wodzie, płynnym ściemnianiem.
+
+typedef unsigned char u8; typedef unsigned short u16; typedef unsigned int u32;
+#define EXPORT(n) __attribute__((export_name(#n)))
+#define W 288               // plansza, na której generator rzeźbi jaskinię
+#define H 220
+#define N (W*H)
+#define AT(x,y) ((y)*W+(x))
+#define IN(x,y) ((x)>=0&&(y)>=0&&(x)<W&&(y)<H)
+
+// ───────── strojenie ─────────
+#define FUEL_MAX   300     // pełny zbiornik, w turach
+#define FUEL_FLASK 130     // tyle daje jedna flaszka
+#define FUEL_LOW    90     // powyżej jasność jest stała, poniżej lampka przygasa
+#define LAMP_R      9.5f   // zasięg przy pełnej jasności
+#define TORCH_TURNS 260    // jak długo pali się pochodnia od chwili odpalenia
+#define PIT_TURNS  380     // ognisko
+#define FIRE_COST   8      // oliwa zużyta na podpalenie
+#define SHROOM_TURNS (3*FUEL_MAX)  // zerwany grzyb świeci trzy razy dłużej niż pełna lampka
+#define FAINT_R     2.6f   // grzyby i kryształy: światło sięga najwyżej dwóch pól
+#define BAG_W 5            // plecak: szerokość i wysokość; liczbę sztuk ogranicza tylko miejsce
+#define BAG_H 4
+#define BAG_MAX (BAG_W*BAG_H)
+#define FLINT_USES 2       // tyle razy krzemień da iskrę, potem się rozsypuje; gra tego nie zdradza
+#define SUNK_SEEN  .50f   // tyle światła musi paść na wodę po pas i głębszą, żeby było widać, że coś leży na dnie
+#define SUNK_N     11      // ile rzeczy leży w wodzie
+#define WISP_STEP  .5f     // o tyle pól na turę ognik może najwyżej zmienić swój blask
+#define SEE_CLEAR  .95f    // jasność, od której w plecaku widać wyraźnie
+#define SEE_DIM    .045f   // poniżej: tylko dotyk
+
+#define BURN_MAX    5      // tyle tur w ogniu w ciągu całej wyprawy kończy grę; licznik się nie zeruje
+#define AIR_MAX     8      // tyle tur z rzędu pod wodą kończy grę; licznik zeruje się po wynurzeniu
+#define DIG_TURNS   4      // tyle tur trwa odgarnięcie jednego pola zawału
+#define WISPS      12
+#define MARKS      96      // najwięcej napisów w jednej jaskini
+#define LEN_MIN    60      // długość jaskini: tyle mniej więcej kroków od wejścia do Artefaktu
+#define LEN_MAX  2000
+
+// ───────── drobna matematyka ─────────
+static u32 rs=0x9E3779B9;
+static u32 rnd(void){ rs^=rs<<13; rs^=rs>>17; rs^=rs<<5; return rs; }
+static float rf(void){ return (rnd()>>8)*(1.f/16777216.f); }
+static u32 hash(u32 x,u32 y,u32 z){ u32 h=x*374761393u+y*668265263u+z*2147483647u+1274126177u; h=(h^(h>>13))*1274126177u; return h^(h>>16); }
+static float hf(u32 x,u32 y,u32 z){ return (hash(x,y,z)&0xffff)*(1.f/65535.f); }
+static float fl(float v){ return __builtin_floorf(v); }
+static float cl(float v,float a,float b){ return v<a?a:v>b?b:v; }
+static int ci(int v,int a,int b){ return v<a?a:v>b?b:v; }
+static float ab(float v){ return __builtin_fabsf(v); }
+static float sq(float v){ return __builtin_sqrtf(v); }
+static float vn(float t,u32 seed){ float f=fl(t),k=t-f; k=k*k*(3-2*k); u32 i=(u32)(int)f; float a=hf(i,seed,7); return a+(hf(i+1,seed,7)-a)*k; }
+typedef struct {float r,g,b;} C3;
+static C3 rgb(u32 h){ float r=(h>>16&255)/255.f,g=(h>>8&255)/255.f,b=(h&255)/255.f; return (C3){r*r,g*g,b*b}; }   // sRGB → ~liniowe
+static C3 mul(C3 a,C3 b){ return (C3){a.r*b.r,a.g*b.g,a.b*b.b}; }
+static C3 sc(C3 a,float k){ return (C3){a.r*k,a.g*k,a.b*k}; }
+static C3 add(C3 a,C3 b){ return (C3){a.r+b.r,a.g+b.g,a.b+b.b}; }
+static C3 mix(C3 a,C3 b,float k){ return add(sc(a,1-k),sc(b,k)); }
+static float mx3(C3 c){ float m=c.r>c.g?c.r:c.g; return m>c.b?m:c.b; }
+static float lum(C3 c){ return c.r*.3f+c.g*.55f+c.b*.15f; }
+
+// ───────── barwy ─────────
+// Jedyne źródło kolorów: schemat base16. Wszystko niżej to mieszanki tych szesnastu.
+// B0..B7: tło → najjaśniejszy tekst; RED ORANGE YELLOW GREEN AQUA BLUE PURPLE BROWN: akcenty 08–0F.
+enum {B0,B1,B2,B3,B4,B5,B6,B7,RED,ORANGE,YELLOW,GREEN,AQUA,BLUE,PURPLE,BROWN};
+static u32 pal[16]={0x1d2021,0x3c3836,0x504945,0x665c54,0xbdae93,0xd5c4a1,0xebdbb2,0xfbf1c7,
+                    0xfb4934,0xfe8019,0xfabd2f,0xb8bb26,0x8ec07c,0x83a598,0xd3869b,0xd65d0e};
+static C3 P[16],VOID;
+static C3 LT_LAMP,LT_FIRE,LT_TORCH,LT_SHROOM,LT_CRYSTAL,LT_DAY,LT_WISP;   // barwy świateł, znormalizowane do 1
+static C3 sat(C3 c,float k){ float m=lum(c); return (C3){cl(m+(c.r-m)*k,0,1),cl(m+(c.g-m)*k,0,1),cl(m+(c.b-m)*k,0,1)}; }   // odcień nasycony wokół barwy z palety
+static C3 norm(C3 c){ return sc(c,1/(mx3(c)+1e-4f)); }
+enum {WALL,FLOOR,GRASS,WATER,DEEP,RUBBLE,THICKET,OIL,ASH,EXIT,WAIST,PAVE,TALL,DOOR,CAVE,TN};   // CAVE: zawał, można go odgarnąć;   // DOOR: tajemne przejście, z daleka zwykła skała
+#define ROCK(t) ((t)==WALL||(t)==DOOR)   // WATER do kostek, WAIST do pasa, DEEP głęboka
+static C3 BG[TN],FG[TN];
+EXPORT(pal_ptr) u32*pal_ptr(void){ return pal; }
+EXPORT(recolor) void recolor(void){
+  for(int i=0;i<16;i++) P[i]=rgb(pal[i]);
+  VOID=sc(P[B0],.22f);
+  LT_LAMP=norm(mix(P[YELLOW],P[B6],.66f)); LT_TORCH=norm(mix(mix(P[ORANGE],P[YELLOW],.55f),P[B6],.25f)); LT_FIRE=norm(mix(P[ORANGE],P[RED],.25f));
+  LT_SHROOM=norm(P[AQUA]); LT_CRYSTAL=norm(P[PURPLE]); LT_DAY=norm(mix(P[BLUE],P[B7],.2f)); LT_WISP=norm(P[BLUE]);
+  BG[WALL]=P[B3];                      FG[WALL]=mix(P[B3],P[B4],.75f);
+  BG[FLOOR]=mix(P[B1],P[B2],.35f);     FG[FLOOR]=P[B4];
+  BG[GRASS]=mix(P[B1],P[GREEN],.16f);  FG[GRASS]=P[GREEN];
+  C3 sea=sat(P[BLUE],2.2f);            // trzy głębokości: od jasnej do prawie czarnej
+  BG[WATER]=mix(P[B1],sea,.45f);       FG[WATER]=mix(P[BLUE],P[B6],.3f);
+  BG[WAIST]=mix(sc(P[B0],.8f),sea,.24f); FG[WAIST]=mix(P[BLUE],sea,.5f);
+  BG[DEEP]=mix(sc(P[B0],.45f),sea,.07f); FG[DEEP]=sc(sea,.45f);
+  BG[CAVE]=mix(P[B2],P[B3],.6f); FG[CAVE]=P[B5];
+  BG[DOOR]=BG[WALL]; FG[DOOR]=FG[WALL];
+  BG[TALL]=mix(P[B1],P[GREEN],.26f);   FG[TALL]=mix(P[GREEN],P[YELLOW],.35f);
+  BG[PAVE]=mix(P[B2],P[B3],.35f);      FG[PAVE]=mix(P[B3],P[B4],.6f);
+  BG[RUBBLE]=mix(P[B1],P[B2],.6f);     FG[RUBBLE]=P[B5];
+  BG[THICKET]=mix(P[B2],P[BROWN],.25f);FG[THICKET]=mix(P[YELLOW],P[BROWN],.4f);
+  BG[OIL]=sc(P[B0],.8f);               FG[OIL]=mix(P[BROWN],P[B3],.4f);
+  BG[ASH]=mix(P[B0],P[B1],.5f);        FG[ASH]=P[B3];
+  BG[EXIT]=P[B6];                      FG[EXIT]=P[B0];
+}
+
+// ───────── siatka ekranu ─────────
+#define FBMAX (2880*1800)
+#define MAXC 240
+#define MAXR 110
+#define GW 40
+#define GH 64
+#define GLYPHS 192
+#define HOLE 255              // pole interfejsu, przez które widać mapę
+#define MGW 72                // największe pole mapy po powiększeniu
+#define MGH 128
+#define MMC 300
+#define MMR 150
+// Kolejność znaków w atlasie; JS czyta ten napis i rysuje maski w tej kolejności.
+static const char CHARSET[]=" !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~"
+  "ąćęłńóśźżĄĆĘŁŃÓŚŹŻ–„”·×▲►▼◄─│┌┐└┘├┤┬┴█▏▎▍▌▋▊▉▕▁⌟…⊙∴⋔⋈Ψ△◉◇∿ϟ⊚∩▽◈⊥⊤Ω⋮−⊢⊣";
+static u16 cps[GLYPHS]; static int ncp;
+typedef struct {C3 bg,fg; u8 g;} Cell;
+typedef struct {u32 bg,fg; u8 g;} Out;
+static Cell scr[MAXC*MAXR],mscr[MMC*MMR]; static Out prev[MAXC*MAXR],mprev[MMC*MMR];
+static u32 fb[FBMAX]; static u8 atlas[GLYPHS*GW*GH],matlas[GLYPHS*MGW*MGH];
+static int fw,fh,cw=11,ch=20,cols,rows,ox,oy;          // interfejs: stała siatka
+static int mcw=11,mch=20,mx0,my0,mpw,mph,mox,moy;      // mapa: rozmiar pola, prostokąt w pikselach, przesunięcie siatki
+
+static u32 utf(const char**s){ const u8*p=(const u8*)*s; u32 c=*p++; if(c>=0xE0){c=(c&15)<<12|(p[0]&63)<<6|(p[1]&63);p+=2;} else if(c>=0xC0){c=(c&31)<<6|(p[0]&63);p++;} *s=(const char*)p; return c; }
+static int gi(u32 c){ if(c>=32&&c<127) return c-32; for(int i=95;i<ncp;i++) if(cps[i]==c) return i; return '?'-32; }
+static int slen(const char*s){ int n=0; while(*s){utf(&s);n++;} return n; }
+static int clip0,clip1=1<<20;   // wiersze, poza które dziennik nie może wyjść
+static void setc(int x,int y,u32 c,C3 fg){ if(x<0||y<0||x>=cols||y>=rows||y<clip0||y>=clip1) return; Cell*k=&scr[y*cols+x]; k->g=gi(c); k->fg=fg; }
+static void setb(int x,int y,C3 bg){ if(x<0||y<0||x>=cols||y>=rows) return; scr[y*cols+x].bg=bg; }
+static int text(int x,int y,const char*s,C3 fg){ while(*s) setc(x++,y,utf(&s),fg); return x; }
+static int num(int x,int y,int n,C3 fg){ char b[12]; int i=11; b[i]=0; do{b[--i]='0'+n%10;n/=10;}while(n); return text(x,y,b+i,fg); }
+// Łamie tekst po słowach. draw=0 tylko liczy wiersze. reveal: ile znaków już „wypisano”.
+static int wrap(int x,int y,int w,const char*s,C3 fg,int draw,int reveal){
+  int line=0,col=0;
+  while(*s){ const char*e=s; int n=0; while(*e&&*e!=' '){utf(&e);n++;}
+    if(col&&col+n>w){line++;col=0;}
+    while(s<e){ u32 c=utf(&s); if(draw&&reveal-->0) setc(x+col,y+line,c,fg); col++; }
+    while(*s==' '){s++;if(col)col++;reveal--;} }
+  return line+1;
+}
+
+// ───────── świat ─────────
+enum {O_NONE,O_PIT,O_CRYSTAL,O_BODY};                             // stałe elementy
+enum {I_NONE,I_FLASK,I_SHROOM,I_FLINT,I_PEBBLE,I_BONE,I_SEAL,I_TORCH,I_STUB,I_STONE,I_NOTE,I_READ,I_MAP,IN_};   // to, co można nieść
+// Kształty w plecaku. Przedmioty o tym samym kształcie bywają w półmroku mylone.
+enum {S_DOT,S_BAR,S_ELL,S_TEE,S_BOX,S_SQ,SN};
+static const struct {u8 n,x[6],y[6];const char*feel;} SH[SN]={
+  {1,{0},{0},"coś małego"},{3,{0,0,0},{0,1,2},"coś podłużnego"},{4,{0,0,0,1},{0,1,2,2},"coś kanciastego"},{4,{0,1,2,1},{0,0,0,1},"coś miękkiego"},{6,{0,1,0,1,0,1},{0,0,1,1,2,2},"coś ciężkiego"},{4,{0,1,0,1},{0,0,1,1},"coś cienkiego"}};
+typedef struct {const char*nom,*acc; char g; u8 sh,col; const char*desc;} Kind;
+static const Kind K[IN_]={{"","",' ',0,B4,""},
+  {"flaszka oliwy","flaszkę oliwy",'!',S_ELL,YELLOW,"flaszka oliwy"},
+  {"świecący grzyb","świecącego grzyba",'m',S_TEE,AQUA,"świecący grzyb"},
+  {"krzemień","krzemień",'^',S_DOT,B7,"krzemień, skrzesze ogień"},
+  {"kamyk","kamyk",'o',S_DOT,B4,"zwykły kamyk"},
+  {"kość","kość",'/',S_BAR,B6,"kość"},
+  {"Artefakt","Artefakt",'$',S_BOX,ORANGE,"Artefakt. Patrzysz na niego i nie umiesz powiedzieć, jaki ma kształt"},
+  {"pochodnia","pochodnię",'l',S_BAR,BROWN,"pochodnia, zapalisz ją klawiszem F"},
+  {"ogarek","ogarek",'i',S_BAR,B4,"wypalona pochodnia"},
+  {"kamień","kamień",'O',S_ELL,B4,"kamień"},
+  {"notatka","notatkę",'=',S_DOT,B7,"notatka, przeczytasz ją klawiszem R"},
+  {"stara kartka","starą kartkę",'=',S_DOT,B4,"przeczytana kartka"},
+  {"kawałek mapy","kawałek mapy",'[',S_SQ,B7,"kawałek mapy, obejrzysz go klawiszem R"}};
+// Napisy i rysunki na skale tworzy generator: mark[i] wskazuje wiersz, mpos[i] numer znaku w napisie.
+static struct {const char*sign,*text;int col,at,n;u8 sg[6];char buf[28];} ins[MARKS];   // n: liczba znaków ze słownika (0: rysunek lub ozdoba)
+ static int nins=1;
+static u8 T[N],O[N],G[N],odd[N],sure[N],crack[N],mark[N],mpos[N],vis[N],mem[N],known[N],burn[N],onfire[N];
+static short life[N],glife[N];     // zapas światła: ogniska oraz leżącego przedmiotu (pochodnia; grzyb: 0 = jeszcze rośnie)
+static float trans[N];
+static C3 L[N],S[N];               // światło policzone / wygładzone w czasie (tylko dla oka)
+static struct {float x,y,lv,will,eye;int cx,cy,px,py;} wisp[WISPS];   // lv: blask (promień w polach), will: do czego dąży, eye: wygładzony dla oka
+ static int wisps;
+typedef struct {u8 k,rot;signed char x,y;short life;} Item;
+static Item bag[BAG_MAX]; static int nbag;
+static int px,py,turns,used,phase,lampOn,fuel,remember,warned,dirty,calm,fuelStage,burns,air,warnF,felt=-1,mode,sel,still,hx=-1,hy=-1,warnW,gx0,gy0; static Item was,was0;   // klocek w ręku: ostatni obrót i stan sprzed chwycenia
+
+#define ZONES 40
+static int zoneT[ZONES],nzone,goalAt,alarm_;   // spękany strop: ile tur do zawału (0 cisza, -1 już runął)
+static int touchUI,arrows_,bagOpen,logOpen,BCW=4,BCH=2;   // układ dotykowy (touch.c) i rozmiar pola plecaka
+static int hideMem;                            // pamięć mapy włączona na starcie, ale schowana klawiszem M
+static int warnR=-1,wick,wickN;                         // skręcony knot: połowa zasięgu, dwie trzecie zużycia
+static u8 seen[MARKS],hall[256];   // które napisy i komnaty gracz już zauważył
+static float now,lampLvl,see,flash; // see: jasność na rękach gracza, ustalana raz na turę
+static int vx0,vy0,vx1,vy1,camx,camy,mw=60,mh=30;   // widok mapy: prostokąt mapy, kamera i rozmiar okna (w polach mapy)
+
+static int opaque(int i){ return ROCK(T[i])||T[i]==THICKET||T[i]==TALL||T[i]==CAVE; }
+static int flammable(int i){ return T[i]==GRASS||T[i]==TALL||T[i]==THICKET||T[i]==OIL; }
+static int depth(int i){ return T[i]==WATER?1:T[i]==WAIST?2:T[i]==DEEP?3:0; }
+static short*fuse(int i){ return O[i]==O_PIT?&life[i]:&glife[i]; }   // ile jeszcze będzie się palić to, co leży na polu i
+// Szczelinę widać z sąsiedniego pola w każdym świetle: lampki, ognia, grzyba, kryształu, ognika czy dnia. doorLit ustala observe().
+static u8 doorLit[N];
+static int gap(int i){ int d=i-AT(px,py); return T[i]==DOOR&&doorLit[i]&&(d==1||d==-1||d==W||d==-W); }
+static int hasSeal(void){ for(int i=0;i<nbag;i++) if(bag[i].k==I_SEAL) return 1; return 0; }
+static int bagShroom(void){ int b=-1; for(int i=0;i<nbag;i++) if(bag[i].k==I_SHROOM&&bag[i].life>0&&(b<0||bag[i].life>bag[b].life)) b=i; return b; }
+
+// ───────── dziennik ─────────
+#define LOGN 4096             // dziennik pamięta całą wyprawę
+static struct {char s[320];int tone,turn,rep;float at;} lg[LOGN]; static int lgn,logUp,lgx,lgy,lgw,lgh;   // logUp: o ile wierszy odsunięto widok od najnowszego wpisu
+static void say3(const char*a,const char*b,const char*c,int tone){
+  char t[320]; int n=0; if(phase<2) logUp=0; const char*p[3]={a,b,c}; for(int k=0;k<3;k++) for(const char*s=p[k];s&&*s&&n<318;) t[n++]=*s++; t[n]=0;
+  if(lgn){ char*q=lg[(lgn-1)%LOGN].s; int i=0; while(q[i]&&q[i]==t[i])i++; if(q[i]==t[i]){ lg[(lgn-1)%LOGN].turn=turns; lg[(lgn-1)%LOGN].rep++; return; } }
+  int e=lgn++%LOGN; for(int i=0;i<=n;i++) lg[e].s[i]=t[i]; lg[e].tone=tone;lg[e].turn=turns;lg[e].at=now;lg[e].rep=1;
+}
+static void say(const char*s,int tone){ say3(s,0,0,tone); }
+EXPORT(last) const char*last(void){ return lgn?lg[(lgn-1)%LOGN].s:""; }
+static char note_[200]; EXPORT(note_ptr) char*note_ptr(void){ return note_; }
+EXPORT(note) void note(void){ note_[199]=0; if(phase) say(note_,0); }   // na ekranie początkowym note_ widać pod ustawieniami
+
+#define NOTES 40
+static int nnote,nchart; static struct {int at,flip;} chart[8];
+#include "gen.c"
+
+// ───────── promienie ─────────
+// Idzie przez siatkę od (x0,y0) do (x1,y1). Zwraca, ile światła przeszło (0..1).
+// Pole startowe i docelowe nie zasłaniają. body: cień rzuca też sam gracz.
+static float ray(float x0,float y0,float x1,float y1,int body){
+  int x=(int)x0,y=(int)y0,ex=(int)x1,ey=(int)y1;
+  float dx=x1-x0,dy=y1-y0; int ix=dx>0?1:-1,iy=dy>0?1:-1;
+  float ddx=ab(dx)<1e-6f?1e9f:ab(1/dx),ddy=ab(dy)<1e-6f?1e9f:ab(1/dy);
+  float tx=ddx*(dx>0?x+1-x0:x0-x),ty=ddy*(dy>0?y+1-y0:y0-y),t=1;
+  for(int n=0;n<220;n++){
+    if(x==ex&&y==ey) return t;
+    if(tx<ty){tx+=ddx;x+=ix;} else {ty+=ddy;y+=iy;}
+    if(x==ex&&y==ey) return t;
+    if(!IN(x,y)) return 0;
+    t*=trans[AT(x,y)];
+    if(body&&x==px&&y==py) t*=.25f;
+    if(t<.02f) return 0;
+  }
+  return 0;
+}
+static const float OX[5]={0,.32f,-.32f,.32f,-.32f}, OY[5]={0,.32f,.32f,-.32f,-.32f};
+
+// Pole widzenia gracza (bez względu na światło). Ściany widać, gdy widać sąsiednią podłogę.
+static void fov(void){
+  for(int i=0;i<N;i++) trans[i]=opaque(i)?0:1;
+  float ax=px+.5f,ay=py+.5f;
+  for(int i=0;i<N;i++) vis[i]=0;
+  int X0=ci(vx0-3,1,W-2),X1=ci(vx1+3,1,W-2),Y0=ci(vy0-3,1,H-2),Y1=ci(vy1+3,1,H-2);   // dalej i tak nic nie widać na ekranie
+  for(int y=Y0;y<=Y1;y++)for(int x=X0;x<=X1;x++){
+    int i=AT(x,y); if(opaque(i)) continue;
+    int h=0; for(int k=0;k<5&&h<2;k++) if(ray(ax,ay,x+.5f+OX[k],y+.5f+OY[k],0)>0) h+=k?1:2;
+    vis[i]=h>=2;
+  }
+  for(int y=Y0;y<=Y1;y++)for(int x=X0;x<=X1;x++){
+    int i=AT(x,y); if(!opaque(i)) continue;
+    for(int b=-1;b<2&&!vis[i];b++)for(int a=-1;a<2;a++){ int j=AT(x+a,y+b); if(!opaque(j)&&vis[j]){vis[i]=1;break;} }
+  }
+  for(int p=0;p<2;p++){ static u8 v[N]; for(int i=0;i<N;i++) v[i]=vis[i];      // rysunek może sięgać do dwóch pól w głąb skały
+    for(int i=W+1;i<N-W-1;i++) if(mark[i]&&!v[i]) for(int b=-1;b<2;b++)for(int a=-1;a<2;a++){ int j=i+b*W+a; if(mark[j]==mark[i]&&v[j]) vis[i]=1; } }
+  if(T[AT(px,py)]==DEEP) for(int i=0;i<N;i++) vis[i]=i==AT(px,py);   // głowa pod wodą: widać tylko własne pole
+  for(int i=0;i<N;i++) if(T[i]==GRASS) trans[i]=.9f;   // trawa lekko przygasza światło, ale nie zasłania widoku
+  dirty=0;
+}
+
+// ───────── źródła światła ─────────
+// still=1: bez migotania. Tak liczy się światło dla zasad gry, żeby los nie zależał od klatki.
+static float jx(float a,u32 s){ return still?0:(vn(now*7,s)-.5f)*2*a*(calm?.15f:1); }
+static float flick(float base,float amp,u32 s){ if(still)return base; if(calm)amp*=.15f; return base+amp*((vn(now*9,s)-.5f)*1.3f+(vn(now*23,s+91)-.5f)*.7f); }
+static void light(float lx,float ly,float r,C3 c,int body){
+  if(r<.5f) return;
+  float asp=r>4?.74f:1;   // pola są węższe niż wyższe: duże światła sięgają dalej w poziomie, żeby na ekranie były okrągłe
+  int x0=ci((int)fl(lx-r/asp),vx0,vx1),x1=ci((int)fl(lx+r/asp),vx0,vx1),y0=ci((int)fl(ly-r),vy0,vy1),y1=ci((int)fl(ly+r),vy0,vy1);
+  int cx=(int)lx,cy=(int)ly;
+  for(int y=y0;y<=y1;y++)for(int x=x0;x<=x1;x++){
+    int i=AT(x,y); if(!vis[i]||opaque(i)) continue;        // liczymy tylko to, co gracz i tak widzi
+    float dx=(x+.5f-lx)*asp,dy=y+.5f-ly,d2=dx*dx+dy*dy; if(d2>=r*r) continue;
+    float v; if(x==cx&&y==cy) v=1; else { v=0; for(int k=0;k<5;k++) v+=ray(lx-OX[k]*.4f,ly-OY[k]*.4f,x+.5f+OX[k],y+.5f+OY[k],body); v*=.2f; }  // 5 próbek → półcień
+    if(v<=0) continue;
+    float w=1-d2/(r*r); w=w*w*v/(1+d2*.035f);
+    L[i]=add(L[i],sc(c,w));
+  }
+}
+static float lampWant(void){ if(!lampOn) return 0; float k=fuel>=FUEL_LOW?1:fuel/(float)FUEL_LOW; return .12f+.88f*k; }
+// Artefakt niesiony w plecaku. Nic o tym nie mówi, można to tylko zauważyć:
+// płomień chyli się ku miejscu, z którego go zabrano, grzyby przygasają w pobliżu, ogniki trzymają się bliżej, a znaki przestawiają się, gdy nikt nie patrzy.
+static float shy(int x,int y){ if(!hasSeal()) return 1; int dx=x-px,dy=y-py,d=dx*dx+dy*dy; return d<20?.35f+.65f*d/20.f:1; }
+static void lights(void){
+  int M=22,x0=ci(vx0-M,0,W-1),x1=ci(vx1+M,0,W-1),y0=ci(vy0-M,0,H-1),y1=ci(vy1+M,0,H-1);
+  for(int y=vy0;y<=vy1;y++)for(int x=vx0;x<=vx1;x++) L[AT(x,y)]=(C3){0,0,0};
+  float X=px+.5f,Y=py+.5f,k=lampWant();
+  if(!still){ if(k>0&&k<.55f&&!calm&&vn(now*5,3)>.72f) k*=.6f+.3f*vn(now*19,4); lampLvl+=(k-lampLvl)*.12f; k=lampLvl; }
+  float lxo=0,lyo=0; if(hasSeal()){ float gx=goalAt%W-px,gy=goalAt/W-py,g=sq(gx*gx+gy*gy); if(g>3){ lxo=gx/g*.27f; lyo=gy/g*.27f; } }
+  static float low=1; low+=((wick?.5f:1)-low)*(still?1:.14f); float lw=still?(wick?.5f:1):low;
+  if(k>.02f) light(X+lxo+jx(.13f,1),Y+lyo+jx(.13f,2),(1.2f+(LAMP_R-1.2f)*k)*lw,sc(LT_LAMP,(.6f+1.9f*k)*(.45f+.55f*lw)*flick(1,.16f,5)),0);
+  if(!still&&flash>.01f) light(X,Y,5,sc(LT_TORCH,flash*2.2f),0);
+  int m=bagShroom(); if(m>=0&&!lampOn) light(X,Y,FAINT_R,sc(LT_SHROOM,(hasSeal()?.3f:.45f)*cl(bag[m].life/120.f,.25f,1)*flick(1,.08f,8)),0);
+  for(int y=y0;y<=y1;y++)for(int x=x0;x<=x1;x++){
+    int i=AT(x,y); u32 s=i*3+11; X=x+.5f;Y=y+.5f;
+    if(burn[i]) light(X+jx(.3f,s),Y+jx(.3f,s+1),6.5f,sc(LT_FIRE,(T[i]==OIL?1.2f:.85f)*flick(.75f,.5f,s+2)),1);
+    if(onfire[i]){ float q=cl(*fuse(i)/70.f,.18f,1); int c=O[i]==O_PIT;
+      light(X+jx(.16f,s),Y+jx(.16f,s+1),(c?11.f:9.5f)*(.35f+.65f*q),sc(LT_TORCH,(c?2.4f:2.f)*q*flick(1,.32f,s+2)),1); }
+    if(O[i]==O_CRYSTAL) light(X,Y,FAINT_R,sc(LT_CRYSTAL,still?.42f:.32f+.2f*vn(now*.45f,s)),1);
+    if(G[i]==I_SHROOM&&!burn[i]) light(X,Y,FAINT_R,sc(LT_SHROOM,.45f*shy(x,y)*(glife[i]?cl(glife[i]/120.f,.25f,1):1)*flick(1,.08f,s)),1);
+    if(T[i]==EXIT) light(X,Y-.2f,9,sc(LT_DAY,2.1f),1);   // dzienne światło wpada przez wylot: stałe, nie migocze
+  }
+  for(int q=0;q<wisps;q++) light(still?wisp[q].cx+.5f:wisp[q].x,still?wisp[q].cy+.5f:wisp[q].y,(still?wisp[q].lv:wisp[q].eye)+.6f,sc(LT_WISP,(.30f+.11f*(still?wisp[q].lv:wisp[q].eye))*flick(1,.18f,500+q)),1);
+  // ściana bierze światło z podłogi po stronie, którą gracz widzi — nic nie przecieka przez skałę
+  for(int y=vy0;y<=vy1;y++)for(int x=vx0;x<=vx1;x++){
+    int i=AT(x,y); if(!vis[i]||!opaque(i)) continue; C3 t={0,0,0};
+    for(int b=-1;b<2;b++)for(int a=-1;a<2;a++){ if(!IN(x+a,y+b)) continue; int j=AT(x+a,y+b); if(opaque(j)||!vis[j]) continue;
+      C3 c=sc(L[j],(a&&b)?.62f:.92f); if(c.r>t.r)t.r=c.r; if(c.g>t.g)t.g=c.g; if(c.b>t.b)t.b=c.b; }
+    if(burn[i]) t=add(t,sc(LT_FIRE,.6f));
+    L[i]=t;
+  }
+  for(int p=0;p<2;p++) for(int y=vy0;y<=vy1;y++)for(int x=vx0;x<=vx1;x++){ int i=AT(x,y); if(!mark[i]||!vis[i]||mx3(L[i])>0) continue;   // dalsze rzędy rysunku
+    for(int b=-1;b<2;b++)for(int a=-1;a<2;a++) if(IN(x+a,y+b)){ int j=AT(x+a,y+b); C3 c=sc(L[j],.85f); if(mark[j]==mark[i]&&lum(c)>lum(L[i])) L[i]=c; } }
+}
+
+// ───────── rozpoznawanie ─────────
+// 1 = widać wyraźnie, 0 = nie sposób odróżnić od tła. Zależy od odległości i od światła NA obiekcie.
+static float clarity(int x,int y,float l){
+  float dx=(x-px)*.74f,dy=y-py,d=sq(dx*dx+dy*dy);
+  return cl(1.12f-(d-5)/12.f,0,1)*cl(sq(l)*2.1f,0,1);
+}
+static int sees(void){ return see>=SEE_CLEAR?2:see>=SEE_DIM?1:0; }     // co widać w rękach i w plecaku: 2 wszystko, 1 domysły, 0 dotyk
+// W półmroku przedmiot bywa brany za inny o tych samych gabarytach; domysł zmienia się z turą.
+static int guess(int k,int salt){
+  static const u8 SM[4]={I_FLINT,I_PEBBLE,I_NOTE,I_PEBBLE},EL[2]={I_FLASK,I_STONE},BR[3]={I_TORCH,I_STUB,I_BONE};
+  u32 h=hash(salt,turns/3,5); switch(k?K[k].sh:SN){ case S_DOT:return SM[h%4]; case S_ELL:return EL[h%2]; case S_BAR:return BR[h%3]; } return k;
+}
+static const char*feel(int k){ return k==I_SHROOM?K[k].nom:SH[K[k].sh].feel; }
+static const char*name(int k,int salt,int acc,const char**suf){
+  int s=sees(); *suf=""; if(k==I_SHROOM) return acc?K[k].acc:K[k].nom;
+  if(s==0) return feel(k); int g=s==2?k:guess(k,salt); if(s==1) *suf="?"; return acc?K[g].acc:K[g].nom;
+}
+
+// ───────── plecak ─────────
+// Każdy przedmiot to klocek. Plecak sam niczego nie przekłada: liczy się układ, który zostawił gracz.
+static int cells(int k,int rot,int*X,int*Y,int*w,int*h){   // pola klocka po obrocie o rot·90°, od lewego górnego rogu
+  int s=K[k].sh,n=SH[s].n,mx=9,my=9; *w=*h=0;
+  for(int i=0;i<n;i++){ int x=SH[s].x[i],y=SH[s].y[i]; for(int r=0;r<(rot&3);r++){int t=x;x=-y;y=t;} X[i]=x;Y[i]=y; if(x<mx)mx=x; if(y<my)my=y; }
+  for(int i=0;i<n;i++){ X[i]-=mx;Y[i]-=my; if(X[i]>=*w)*w=X[i]+1; if(Y[i]>=*h)*h=Y[i]+1; } return n;
+}
+static u32 maskOf(int k,int rot,int x,int y){   // 0, gdy wystaje poza plecak
+  int X[6],Y[6],w,h,n=cells(k,rot,X,Y,&w,&h); if(x<0||y<0||x+w>BAG_W||y+h>BAG_H) return 0;
+  u32 m=0; for(int i=0;i<n;i++) m|=1u<<((y+Y[i])*BAG_W+x+X[i]); return m;
+}
+static u32 taken(int skip){ u32 m=0; for(int i=0;i<nbag;i++) if(i!=skip) m|=maskOf(bag[i].k,bag[i].rot,bag[i].x,bag[i].y); return m; }
+static int place(Item*b,u32 occ){ for(int r=0;r<4;r++)for(int y=0;y<BAG_H;y++)for(int x=0;x<BAG_W;x++){ u32 m=maskOf(b->k,r,x,y); if(m&&!(m&occ)){b->x=x;b->y=y;b->rot=r;return 1;} } return 0; }
+static int tries;
+static int solve(const u8*k,int n,u32 occ){    // czy klocki w ogóle dają się ułożyć (z nawrotami)
+  if(!n||K[k[0]].sh==S_DOT) return 1; if(--tries<0) return 0;
+  for(int r=0;r<4;r++)for(int y=0;y<BAG_H;y++)for(int x=0;x<BAG_W;x++){ u32 m=maskOf(k[0],r,x,y); if(m&&!(m&occ)&&solve(k+1,n-1,occ|m)) return 1; } return 0;
+}
+static int stow(int k,int lf){           // 1 weszło, 0 trzeba przełożyć rzeczy, -1 nie da się upakować
+  if(nbag>=BAG_MAX) return -1;
+  bag[nbag].k=k;bag[nbag].life=lf; if(place(&bag[nbag],taken(-1))){nbag++;return 1;}
+  u8 o[BAG_MAX]; int n=0,area=0; for(int a=6;a>0;a--) for(int i=0;i<=nbag;i++) if(SH[K[bag[i].k].sh].n==a){ o[n++]=bag[i].k; area+=a; }
+  tries=20000; return area<=BAG_W*BAG_H&&solve(o,n,0)?0:-1;
+}
+static void bagDel(int i){ int i0=i; for(;i<nbag-1;i++) bag[i]=bag[i+1]; nbag--; if(i0==sel&&mode==4) mode=3; if(i0<sel) sel--; if(!nbag) mode=0; if(sel>=nbag) sel=nbag?nbag-1:0; }
+
+// ───────── ogień, ogniki, koniec tury ─────────
+static void ignite(int i){ if(burn[i]||!flammable(i)) return; burn[i]=T[i]==OIL?14+rnd()%8:T[i]==THICKET?9:4+rnd()%4; }
+static void fireTurn(void){
+  static u8 nxt[N]; for(int i=0;i<N;i++) nxt[i]=0;
+  for(int y=1;y<H-1;y++)for(int x=1;x<W-1;x++){ int i=AT(x,y); if(!burn[i]) continue;
+    int d[4]={i-1,i+1,i-W,i+W};
+    for(int k=0;k<4;k++) if(flammable(d[k])&&rf()<(T[d[k]]==OIL?.75f:.5f)) nxt[d[k]]=1;
+    if(G[i]==I_SHROOM||G[i]==I_BONE||G[i]>=I_NOTE) G[i]=0;                                   // przepada w ogniu
+    if(G[i]==I_TORCH) onfire[i]=1;
+    if(G[i]==I_FLASK&&burn[i]<=2){ G[i]=0; burn[i]=12; T[i]=OIL; if(vis[i]) say("Flaszka pęka w ogniu i oliwa bucha płomieniem.",1); }
+    if(--burn[i]==0){ T[i]=ASH; dirty=1; } }
+  for(int i=0;i<N;i++) if(nxt[i]||(onfire[i]&&flammable(i))) ignite(i);        // płonąca pochodnia zajmuje trawę, na której leży
+}
+static void wispTurn(void){
+  static const int D[4][2]={{1,0},{-1,0},{0,1},{0,-1}};
+  for(int k=0;k<wisps;k++){ int cx=wisp[k].cx,cy=wisp[k].cy,bx=cx,by=cy; float best=-9;
+    for(int q=0;q<4;q++){ int nx=cx+D[q][0],ny=cy+D[q][1],i=AT(nx,ny); if(opaque(i)||T[i]==EXIT||(nx==px&&ny==py)) continue;
+      float s=rf()+(nx==wisp[k].px&&ny==wisp[k].py?-.8f:0)+(nx-cx==cx-wisp[k].px&&ny-cy==cy-wisp[k].py?.45f:0); if(hasSeal()){ int a=(cx-px)*(cx-px)+(cy-py)*(cy-py),b=(nx-px)*(nx-px)+(ny-py)*(ny-py); if(a<900) s+=a>30?(b<a?.38f:-.2f):(b>a?.3f:-.2f); }
+      if(s>best){best=s;bx=nx;by=ny;} }
+    wisp[k].px=cx;wisp[k].py=cy;wisp[k].cx=bx;wisp[k].cy=by;
+    // blask: ognik obiera sobie nowy cel i dochodzi do niego powoli
+    float d=wisp[k].will-wisp[k].lv; wisp[k].lv+=cl(d,-WISP_STEP,WISP_STEP); if(ab(d)<.05f&&rf()<.25f) wisp[k].will=1+4*rf(); }
+}
+static void rect(void){ vx0=ci(camx,0,W-1); vy0=ci(camy,0,H-1); vx1=ci(camx+mw-1,0,W-1); vy1=ci(camy+mh-1,0,H-1); }
+static void view(void){
+  int cx=mw*3/10,cy=mh*3/10;   // kamera przeskakuje całymi polami i rusza dopiero, gdy gracz zbliży się do brzegu
+  int ax=camx,ay=camy; camx=ci(camx,px-mw+1+cx,px-cx); camy=ci(camy,py-mh+1+cy,py-cy); if(ax!=camx||ay!=camy) dirty=1;
+  rect();
+}
+static int artShift;
+static void observe(void){     // po każdej turze: co widać, co rozpoznano, ile światła pada na ręce
+  view(); if(dirty) fov(); if(artShift!=hasSeal()){ int sees_=0; for(int i=0;i<N;i++) if(mark[i]&&vis[i]) sees_=1; if(!sees_) artShift=hasSeal(); }
+  still=1; lights(); still=0; see=lum(L[AT(px,py)]);
+  for(int y=vy0;y<=vy1;y++)for(int x=vx0;x<=vx1;x++){ int i=AT(x,y); if(!vis[i]) continue; float l=lum(L[i]),q=clarity(x,y,l); doorLit[i]=l>.015f; if(l>.035f) mem[i]=1;
+    odd[i]=q<.97f&&T[i]!=EXIT&&!burn[i]&&!onfire[i]&&hf(x,y,900+turns/3)<.05f+.85f*(1-q/.97f);          // w słabym świetle pole bywa „nie wiadomo czym”
+    if(!odd[i]) sure[i]=1;                              // raz rozpoznane pole w pamięci już nie jest zagadką
+    if(mark[i]&&!known[i]&&clarity(x,y,l)>.62f){ known[i]=1; if(!seen[mark[i]]){ seen[mark[i]]=1; say("Na skale coś widnieje. To nie jest dzieło wody.",3); } }
+    if((O[i]||(G[i]&&depth(i)<2&&T[i]!=TALL))&&(clarity(x,y,l)>.5f||(i==AT(px,py)&&sees()==2))) known[i]=1; }
+}
+static u8 gapSeen; static void noticeGap(void){ int c=AT(px,py),g=0; for(int k=0;k<4;k++) if(gap(c+(const int[]){-W,1,W,-1}[k])) g=1; if(g&&!gapSeen) say("W skale obok widać szczelinę. Kamień dałoby się przesunąć (F).",3); gapSeen=g; }
+static int cat(char*b,int n,const char*s){ while(*s&&n<300) b[n++]=*s++; b[n]=0; return n; }
+static int catn(char*b,int n,int v){ char t[12]; int k=0; do{t[k++]='0'+v%10;v/=10;}while(v); while(k) b[n++]=t[--k]; b[n]=0; return n; }
+static const char*stamp(void);
+// ── Poprzednik ── W jaskini może leżeć ktoś, kto był tu wcześniej: ktoś obcy albo gracz z poprzedniej, przegranej wyprawy.
+// grave: [0] 7 = ważny, [1] rodzaj śmierci, [2] długość, [3] pole, [4] liczba rzeczy, [5..7] rzeczy, [8..10] ich stan, [11] skrót ziarna. JS przechowuje to między wyprawami.
+static int grave[12],graveNew; static int bodyName,bodyAt,bodyWho,bodyN,bodyHow,bodyRead,bodyK[3],bodyL[3]; static char bodyNote[160]; static u32 seedHash; static int length_;
+EXPORT(grave_ptr) int*grave_ptr(void){ return grave; }
+static void bury(int how){
+  int n=0; for(int i=0;i<nbag&&n<3;i++){ int k=bag[i].k; if(k==I_SEAL||k>=I_NOTE||(how==4&&(k==I_FLASK||k==I_SHROOM))||rf()<.35f) continue; grave[5+n]=k; grave[8+n]=bag[i].life; n++; }   // przepada część rzeczy, a w ogniu wszystko, co się pali
+  grave[0]=7;grave[1]=how;grave[2]=length_;grave[3]=AT(px,py);grave[4]=n;grave[11]=(int)seedHash; graveNew=1; }
+static void placeBody(void){
+  int at=-1; bodyAt=-1;bodyRead=0;bodyWho=0;bodyN=0;bodyName=rnd()%4;
+  if(grave[0]==7){ if(grave[11]==(int)seedHash&&grave[2]==length_){ bodyWho=2; int g=grave[3]; for(int q=0;q<81&&at<0;q++){ int d=0,a=0,b=0; for(int rr=0;rr<=4&&at<0;rr++) for(b=-rr;b<=rr&&at<0;b++) for(a=-rr;a<=rr&&at<0;a++){ d=g+b*W+a; if(d>W&&d<N-W&&!opaque(d)&&T[d]!=EXIT&&!O[d]&&G[d]!=I_SEAL) at=d; } break; } }
+    else if(rf()<.6f) bodyWho=1; }
+  if(at<0){ if(!bodyWho&&rf()<.2f) return; for(int t=0;t<40&&at<0;t++){ int i=spot(0,(int)(realLen*(.25f+.6f*rf()))); if(i>=0&&!crack[i]&&depth(i)<2) at=i; } if(at<0) return; }
+  G[at]=0; if(T[at]==TALL) T[at]=GRASS; O[at]=O_BODY; crack[at]=0; bodyAt=at; bodyHow=grave[1];
+  if(bodyWho){ bodyN=ci(grave[4],0,3); for(int i=0;i<bodyN;i++){ bodyK[i]=ci(grave[5+i],1,IN_-1); if(bodyK[i]==I_SEAL) bodyK[i]=I_BONE; bodyL[i]=grave[8+i]; } return; }
+  static const u8 HAD[10]={I_FLASK,I_FLASK,I_FLASK,I_TORCH,I_TORCH,I_FLINT,I_STUB,I_STUB,I_PEBBLE,I_BONE};
+  bodyN=1+rnd()%3; for(int i=0;i<bodyN;i++){ bodyK[i]=HAD[rnd()%10]; bodyL[i]=bodyK[i]==I_TORCH?TORCH_TURNS:bodyK[i]==I_FLINT?(int)(rnd()%2):0; }
+  // kartka: jedno zdanie, zwykle prawdziwe, czasem nie
+  int lie=rf()<.35f,n=cat(bodyNote,0,"Na kartce jest jedno zdanie: „"); int dx=goalAt%W-at%W,dy=goalAt/W-at/W; static const char*const DIR_[4]={"na północ","na wschód","na południe","na zachód"};
+  switch(rnd()%5){
+    case 0: case 1: { int q=ab(dx)>ab(dy)?(dx>0?1:3):(dy>0?2:0); if(lie) q=(q+1+rnd()%3)&3; n=cat(bodyNote,n,"On leży "); n=cat(bodyNote,n,DIR_[q]); n=cat(bodyNote,n," stąd."); break; }
+    case 2: n=cat(bodyNote,n,(crossing!=0)!=lie?"Dalej nie przejdziesz suchą nogą.":"Wody się nie bój, wszędzie da się ją obejść."); break;
+    case 3: { int d=0; for(int i=0;i<N;i++) d|=T[i]==DOOR; n=cat(bodyNote,n,d!=lie?"Jedna ze ścian nie jest ścianą.":"Nie trać oliwy na obmacywanie ścian, nic w nich nie ma."); break; }
+    default: n=cat(bodyNote,n,lie?"Nie idź za znakami, prowadzą donikąd.":"Idź tam, gdzie są znaki."); }
+  cat(bodyNote,n,"”");
+}
+static void meetBody(void){
+  if(sees()<2){ say("Ktoś tu leży. Za ciemno, żeby zobaczyć więcej.",1); return; } if(bodyRead) return; bodyRead=1;
+  if(!bodyWho){ static const char*const A[4]={"Leży tu kobieta. Na lampce wydrapane: Halina.","Leży tu mężczyzna z kompasem w dłoni. Na lampce wydrapane: Tadeusz.","Leży tu mężczyzna przy pustych flaszkach. Na lampce wydrapane: Jakub.","Leży tu mężczyzna z młotkiem geologa. Na lampce wydrapane: Emil."}; say(A[bodyName],3); say(bodyNote,3); return; }
+  if(bodyWho==1) say("Leży tu ktoś obcy. Ma taką samą lampkę jak ty, plecak też ułożył po twojemu.",3);
+  else say(bodyHow==4?"Ktoś tu spłonął. Miał taką samą lampkę jak ty. Plecak też ułożył po twojemu.":bodyHow==5?"Ktoś tu utonął. Miał taką samą lampkę jak ty. Plecak też ułożył po twojemu.":"Spod głazów wystaje ręka i lampka, taka sama jak twoja. Plecak też jest ułożony po twojemu.",3);
+}
+
+#include "story.c"
+// Koniec wyprawy: świat staje, zostaje dziennik i mapa. 2 z Artefaktem, 3 bez niego, 4 ogień, 5 woda, 6 zawał.
+static void finish(int ph){
+  static const char*const TX[]={
+    "Wyniosłeś Artefakt. Dzień razi po takiej ciemności. Oglądasz się: skała za tobą wygląda, jakby nigdy nie było w niej wejścia.",
+    "Stoisz na świetle z pustymi rękami. Artefakt został tam, gdzie był. Masz wrażenie, że tego właśnie chciał.",
+    "Ogień był szybszy. Płomienie gasną jeden po drugim i znów jest ciemno. Ktoś kiedyś znajdzie tu lampkę i nie będzie wiedział, czyja była.",
+    "Zabrakło powietrza. Ostatni bąbel idzie w górę i pęka gdzieś, gdzie nikt tego nie słyszy. Woda się wygładza.",
+    "Strop był szybszy. Pył opada długo. Ktoś może kiedyś odgarnie te głazy i zdziwi się, że lampka jest jeszcze ciepła."};
+  if(ph>3) bury(ph); mode=bagOpen=logOpen=0; say(TX[ph-2],ph==2?3:2); say(stamp(),0); phase=ph;
+}
+static void startZone(int z,int t){ if(!z||zoneT[z]) return; zoneT[z]=t; alarm_++; }
+static int roofTurn(int me){         // zwraca 1, gdy zawał przysypał gracza
+  int hit=0; static u8 fresh[ZONES]; for(int z=0;z<ZONES;z++) fresh[z]=0;
+  for(int i=W;i<N-W;i++){ int z=crack[i]; if(!z||zoneT[z]) continue; int hot_=burn[i]||onfire[i]; for(int k=0;k<4;k++) hot_|=burn[i+(const int[]){-W,1,W,-1}[k]]; if(hot_){ startZone(z,6); fresh[z]=1; if(vis[i]) say("Od żaru strop zaczyna pękać.",2); } }
+  int z=crack[me]; if(z&&!zoneT[z]){ int n=0; for(int i=0;i<N;i++) n+=crack[i]==z; startZone(z,2*n+2); fresh[z]=1;   /* starcza, żeby dojść do końca i zawrócić */ say("Na kark sypie się pył. Strop trzeszczy. Nie stój tu.",2); }
+  for(z=1;z<=nzone;z++) if(zoneT[z]>0&&!fresh[z]){ zoneT[z]--;
+    if(zoneT[z]<=4&&zoneT[z]&&crack[me]==z) say("Strop zaraz runie!",2);
+    if(!zoneT[z]){ zoneT[z]=-1; dirty=1; if(crack[me]==z) hit=1; say("Strop wali się z hukiem. Przejście jest zasypane, ale głazy da się odgarnąć: idź prosto na nie.",1);
+      for(int i=0;i<N;i++) if(crack[i]==z){ crack[i]=0; T[i]=CAVE; burn[i]=onfire[i]=0; life[i]=0; sure[i]=0; } } }
+  return hit;
+}
+static void endTurn(void){
+  turns++; felt=-1; logUp=0;
+  if(lampOn&&!(wick&&++wickN%3==0)){ fuel--; used++; if(fuel<=0){fuel=0;lampOn=0;}
+    int st=fuel<=0?3:fuel<30?2:fuel<FUEL_LOW?1:0;
+    if(st>fuelStage){ static const char*m[]={"","Płomień żółknie i maleje. Oliwy zostało niewiele.","Knot skwierczy. Lampka zaraz zgaśnie.","Lampka zgasła. Sama oliwa już jej nie wskrzesi, trzeba ognia."}; say(m[st],st==3?2:1); }
+    fuelStage=st; }
+  for(int i=0;i<nbag;i++) if(bag[i].k==I_SHROOM&&bag[i].life>0&&--bag[i].life==0){ say("Grzyb w plecaku ciemnieje i rozpada się.",1); bagDel(i--); }
+  for(int i=0;i<N;i++){ if(onfire[i]&&--*fuse(i)<=0){ onfire[i]=0;*fuse(i)=0; if(G[i]==I_TORCH) G[i]=I_STUB; if(vis[i]) say(O[i]==O_PIT?"Ognisko dopala się do popiołu.":"Pochodnia gaśnie, wypalona do końca.",1); }
+    if(G[i]==I_SHROOM&&glife[i]&&--glife[i]==0) G[i]=0; }
+  int me=AT(px,py),dead=0;
+  if(burn[me]||(onfire[me]&&O[me]==O_PIT)){ static const char*const M[]={"Ogień parzy dłonie.","Ubranie tli się na rękawach.","Skóra piecze przy każdym ruchu.","Ledwie trzymasz się na nogach. Następnego płomienia nie przetrzymasz."};
+    if(++burns>=BURN_MAX) dead=4; else say(M[ci(burns-1+(burns==BURN_MAX-1?9:0),0,3)],burns>=BURN_MAX-2?2:1); }
+  if(T[me]==DEEP){ if(++air>=AIR_MAX) dead=5; else if(air==AIR_MAX/2) say("W piersi zaczyna brakować powietrza.",1); else if(air==AIR_MAX-2) say("Musisz się wynurzyć. Teraz.",2); }
+  else { if(air>=AIR_MAX/2) say("Łapiesz oddech.",0); air=0; }
+  if(roofTurn(me)&&!dead) dead=6;
+  if(dead){ observe(); finish(dead); return; }
+  fireTurn(); wispTurn(); observe();
+}
+
+// ───────── czynności ─────────
+static void step(int dx,int dy){
+  int x=px+dx,y=py+dy; if(!IN(x,y)) return; int i=AT(x,y),dark=lum(L[i])<.02f;
+  if(T[i]==EXIT){
+    if(hasSeal()){ finish(2); return; }
+    if(!warned){ warned=1; say("Za progiem jest dzień. Artefakt został w głębi. Jeszcze jeden krok i wyjdziesz z niczym.",2); return; }
+    finish(3); return;
+  }
+  int hotc=burn[i]||(onfire[i]&&O[i]==O_PIT);
+  if(hotc&&T[i]==THICKET){ say("Korzenie jeszcze stoją w ogniu. Nie przeciśniesz się.",1); return; }
+  if(hotc&&!warnF){ warnF=1; say("Przed tobą ogień. Jeszcze krok i wejdziesz w płomienie.",2); return; }
+  if(ROCK(T[i])){ if(gap(i)) say("W skale jest szczelina. Kamień dałoby się przesunąć (F).",3); else if(dark){ felt=i; say(mark[i]?"Pod palcami czujesz wyżłobienia, zbyt równe jak na skałę.":"Dłoń trafia na zimną skałę.",0); } else if(mark[i]) say(insText(mark[i],1),3); return; }
+  if(T[i]==CAVE){ if(++life[i]>=DIG_TURNS){ T[i]=RUBBLE; life[i]=0; dirty=1; say("Ostatni głaz się odtacza. Przejście jest znów drożne.",3); } else { felt=i; say("Odgarniasz głazy. Jeszcze trochę.",0); } endTurn(); return; }
+  if(T[i]==THICKET){ felt=i; say(dark?"Dłoń grzęźnie w czymś suchym i splątanym.":"Suche korzenie. Zarosły przejście albo tylko skałę. Dałoby się je podpalić (F).",0); return; }
+  if(crack[i]&&crack[i]!=crack[AT(px,py)]&&zoneT[crack[i]]>0&&zoneT[crack[i]]<=4&&warnR!=turns){ warnR=turns; say("Strop przed tobą zaraz runie. Jeszcze krok i wejdziesz pod niego.",2); return; }
+  int d0=depth(AT(px,py)),d1=depth(i);
+  if(d1>1&&lampOn&&!warnW){ warnW=1; say(dark?"Dalej dno opada. Woda po pas zgasi lampkę. Jeszcze krok i wejdziesz.":"Dalej woda sięga pasa i zgasi lampkę. Jeszcze krok i wejdziesz.",2); return; }
+  px=x;py=y;warned=0;dirty=1; int tall=T[i]==TALL; if(tall){ T[i]=GRASS; if(dark) say("Wysokie źdźbła kładą się pod stopami.",0); }   // zdeptana już nie zasłania
+  if(d1>1&&lampOn){ lampOn=0; say("Woda zalewa lampkę. Płomień gaśnie z sykiem.",2); }
+  else if(d1!=d0&&d1==3) say("Grunt ucieka spod nóg. Woda zamyka się nad głową.",1);
+  else if(d1!=d0&&d1==2) say(d0==3?"Znów czujesz dno. Woda sięga pasa.":"Woda sięga pasa.",0);
+  else if(d1==1&&!d0&&dark) say("Zimna woda sięga kostek.",0);
+  endTurn(); if(phase!=1) return;
+  noticeGap();
+  if(T[i]==PAVE&&own[i]<=OWN_BRANCH){ int k=own[i]/2; if(k<256&&!hall[k]){ hall[k]=1; say(k==nk?"Cisza jest tu gęstsza. Wszystko stoi w równych odstępach, jakby na coś czekało.":dark?"Pod stopami masz równe płyty. Ktoś je tu ułożył.":k&1?"Ściany są tu zbyt równe. Ktoś wykuł tę komnatę.":"Płyty pod stopami leżą równo. Ktoś tu kiedyś mieszkał albo czegoś pilnował.",3); } }
+  if(O[i]==O_BODY&&d1<2) meetBody();
+  if(G[i]&&d1>1) say("Trącasz nogą coś, co leży na dnie.",0);
+  else if(G[i]){ const char*u,*n=name(G[i],i,0,&u); say3("Pod stopami: ",n,sees()==1&&G[i]!=I_SHROOM?"?":".",G[i]==I_SEAL&&sees()?3:0); }
+}
+static void take(void){
+  int i=AT(px,py),k=G[i];
+  if(O[i]==O_BODY){ meetBody(); if(!bodyN){ say("Nic więcej przy nim nie ma.",0); return; }
+    int b=bodyK[bodyN-1]; const char*u,*n=name(b,i,1,&u); int q=stow(b,bodyL[bodyN-1]);
+    if(q<1){ say3(sees()==2?K[b].nom:feel(b),q?": tego już nie da się upakować.":": nie wchodzi przy takim ułożeniu.",q?" Upuść coś (Q).":" Przełóż rzeczy (G).",1); return; }
+    bodyN--; if(bodyWho&&grave[0]){ grave[0]=0; graveNew=1; } say3("Zabierasz ",n,sees()==1?"… chyba.":".",3); endTurn(); return; }
+  if(!k){ say(O[i]==O_CRYSTAL?"Kryształ siedzi w skale. Nie da się go ruszyć.":O[i]?"Paleniska nie zabierzesz.":"Nie ma tu nic do podniesienia.",0); return; }
+  if(onfire[i]||burn[i]){ say("Płonie. Nie schowasz tego do plecaka.",1); return; }
+  const char*u,*n=name(k,i,1,&u); int r=stow(k,k==I_SHROOM&&!glife[i]?SHROOM_TURNS:glife[i]);
+  if(r<1){ say3(sees()==2?K[k].nom:feel(k),r?": tego już nie da się upakować.":": nie wchodzi przy takim ułożeniu.",r?" Upuść coś (Q).":" Przełóż rzeczy (G).",1); return; }
+  G[i]=0;glife[i]=0;known[i]=0;
+  if(k==I_SEAL&&sees()) say("Masz Artefakt. Jest cięższy, niż powinien, i jeszcze ciepły. Teraz trzeba wynieść go na światło dzienne.",3); else say3(depth(i)>1?"Wyławiasz ":"Podnosisz ",n,sees()==1&&k!=I_SHROOM?"… chyba.":".",3);
+  endTurn();
+}
+static void leave(int e){
+  int i=AT(px,py),k=bag[e].k; if(G[i]||O[i]){ say("To pole jest zajęte. Odejdź krok dalej.",0); return; }
+  const char*u,*n=name(k,k*31+e,1,&u); G[i]=k; glife[i]=bag[e].life; known[i]=sees()==2; bagDel(e); say3("Upuszczasz ",n,sees()==1&&k!=I_SHROOM?"… chyba.":".",0); endTurn();
+}
+// Co w zasięgu ręki da się zapalić: pochodnia lub ognisko, potem korzenie, olej, trawa.
+static int tinder(int*dead){
+  int c=AT(px,py),d[5]={c,c-W,c+1,c+W,c-1},t=-1; *dead=0;
+  for(int k=0;k<5;k++){ int i=d[k]; if(onfire[i]||depth(i)) continue; if(G[i]==I_TORCH||(O[i]==O_PIT&&k&&life[i]>0)) t=i; else if(G[i]==I_STUB||O[i]==O_PIT) *dead=1; }
+  if(t<0) for(int k=1;k<5;k++) if(T[d[k]]==THICKET&&!burn[d[k]]) t=d[k];
+  if(t<0) for(int k=1;k<5;k++) if(flammable(d[k])&&!burn[d[k]]&&(t<0||T[d[k]]==OIL)) t=d[k];
+  return t;
+}
+static void kindle(int t){
+  if(G[t]==I_TORCH||O[t]==O_PIT){ onfire[t]=1; known[t]=1; say(O[t]==O_PIT?"Ognisko zajmuje się ogniem.":"Pochodnia łapie ogień.",3); }
+  else { ignite(t); say(T[t]==OIL?"Rozlany olej zajmuje się z hukiem.":T[t]==THICKET?"Korzenie zaczynają trzaskać w ogniu.":"Sucha trawa zajmuje się ogniem.",1); }
+}
+static void use(int e){
+  switch(bag[e].k){
+    case I_FLASK:
+      if(fuel>FUEL_MAX-40){ say("Zbiornik lampki jest prawie pełny. Szkoda rozlać.",0); return; }
+      fuel=ci(fuel+FUEL_FLASK,0,FUEL_MAX); fuelStage=fuel<30?2:fuel<FUEL_LOW?1:0; bagDel(e);
+      say(lampOn?"Dolewasz oliwy. Płomień się prostuje.":"Dolewasz oliwy. Knot jest zimny, trzeba go od czegoś odpalić.",3); endTurn(); return;
+    case I_FLINT: {
+      if(lampOn){ say("Lampka już się pali.",0); return; }
+      if(depth(AT(px,py))>1){ say("W wodzie po pas krzemień tylko zgrzyta. Wyjdź na płytsze.",0); return; }
+      flash=1; int dead,t,worn=++bag[e].life>=FLINT_USES;
+      if(fuel>0){ lampOn=1; say("Iskra łapie knot. Lampka znów się pali.",3); }
+      else if((t=tinder(&dead))>=0) kindle(t);
+      else say("Iskry na chwilę rozcinają mrok, ale knot jest suchy. Najpierw oliwa.",1);
+      if(worn){ bagDel(e); say("Krzemień rozsypuje się w palcach.",1); }
+      endTurn(); return; }
+    case I_TORCH: say("Pochodni nie zapalisz w plecaku. Upuść ją (Q) i podpal (F).",0); return;
+    case I_SHROOM: say("Grzyb świeci sam. Wystarczy mieć go przy sobie, gdy zgaśnie lampka.",0); return;
+    case I_PEBBLE: say(sees()==2?"To tylko kamyk.":"Pocierasz, uderzasz. Nic. To tylko kamyk.",0); endTurn(); return;
+    case I_STUB: case I_STONE: say(sees()==2?(bag[e].k==I_STUB?"Wypalona do końca. Do niczego.":"To tylko kamień."):"Obracasz to w dłoniach. Nic z tego.",0); endTurn(); return;
+    case I_BONE: say(sees()==2?"To tylko kość.":"Szukasz korka i nie znajdujesz. To kość.",0); endTurn(); return;
+    case I_NOTE: case I_READ: case I_MAP: {
+      if(sees()<2){ say("Za ciemno, żeby cokolwiek odczytać.",0); return; }
+      int k=bag[e].k,id=bag[e].life; if(k==I_NOTE) bag[e].k=I_READ; if(k==I_MAP) readMap(id); else readNote(id); endTurn(); return; }
+    case I_SEAL: say("Obracasz Artefakt w dłoniach. Wzór na nim nie jest już taki jak przed chwilą. Nic więcej się nie dzieje.",0); return;
+  }
+}
+static void fireKey(void){
+  int c=AT(px,py),d[5]={c,c-W,c+1,c+W,c-1},t=-1,dead;
+  for(int k=1;k<5;k++) if(gap(d[k])){ T[d[k]]=RUBBLE; dirty=1; say("Pchasz. Kamień ustępuje z głuchym zgrzytem i odsłania przejście.",3); endTurn(); return; }
+  if(!lampOn){                                     // odpal lampkę od ognia
+    if(depth(c)>1){ say("W wodzie po pas nie utrzymasz płomienia.",0); return; }
+    for(int k=0;k<5;k++) if(burn[d[k]]||onfire[d[k]]) t=d[k];
+    if(t<0){ say("Nie masz płomienia. Odpalisz lampkę od pochodni, ogniska albo krzemieniem (R).",0); return; }
+    if(fuel<=0){ say("Ogień jest, ale w lampce nie ma ani kropli oliwy.",1); return; }
+    lampOn=1; say("Odpalasz lampkę od ognia.",3); endTurn(); return;
+  }
+  t=tinder(&dead);
+  if(t<0){ say(dead?"Wypalone do końca. Nie ma co zapalać.":"Nie ma tu nic, co by się zajęło.",0); return; }
+  if(fuel<=FIRE_COST){ say("Za mało oliwy, żeby się nią dzielić.",0); return; }
+  fuel-=FIRE_COST; used+=FIRE_COST; kindle(t); endTurn();
+}
+// Układanie plecaka: mode 3 wybór klocka, mode 4 klocek w ręku. Każdy obrót i każde przeniesienie to tura.
+static void clampHeld(void){ Item*b=&bag[sel]; int X[6],Y[6],w,h; cells(b->k,b->rot,X,Y,&w,&h); b->x=ci(b->x,0,BAG_W-w); b->y=ci(b->y,0,BAG_H-h); }
+static int heldFits(void){ u32 m=maskOf(bag[sel].k,bag[sel].rot,bag[sel].x,bag[sel].y); return m&&!(m&taken(sel)); }
+static void grab(int e){ if(e<0||e>=nbag) return; sel=e; was=was0=bag[e]; mode=4; }
+static void arrange(int a){
+  if(a==6) a=15;                                   // w układaniu R obraca
+  Item*b=&bag[sel];
+  if(mode==3){ if(a==11||a==9) mode=0; else if(a==1||a==0) sel=(sel+nbag-1)%nbag; else if(a==3||a==2) sel=(sel+1)%nbag; else if(a==12||a==4) grab(sel); else if(a==15){ grab(sel); arrange(15); } else if(a>20&&a<=20+BAG_MAX) grab(a-21); return; }
+  switch(a){
+    case 0:b->y--;break; case 1:b->x--;break; case 2:b->y++;break; case 3:b->x++;break; case 15:b->rot=(b->rot+1)&3; clampHeld(); was.rot=b->rot; endTurn(); return;
+    case 11: case 9: { int lf=b->life; *b=was0; b->life=lf; mode=3; return; }     // odłóż tak, jak leżał; czas na obroty i tak minął
+    case 12: case 4: if(!heldFits()){ say("Tu się nie mieści. Obróć (R) albo przesuń.",0); return; }
+      mode=3; if(b->x!=was.x||b->y!=was.y) endTurn(); return;
+  }
+  clampHeld();
+}
+static void choose(int e){ int m=mode; mode=0; if(e<0||e>=nbag) return; if(m==1) use(e); else if(m==2) leave(e); }
+// Ziarno to dowolne litery i cyfry; długość to przybliżona liczba kroków do Artefaktu.
+static char seedS[16]="kaganek"; static int length_=200; static int focus,help,palReq; static char palName[24]="gruvbox"; static u32 ent=1;
+static const char*stamp(void){ static char b[320]; int n=cat(b,0,"Tury: "); n=catn(b,n,turns); n=cat(b,n,". Spalona oliwa: "); n=catn(b,n,used); n=cat(b,n,". Ziarno: "); n=cat(b,n,seedS); n=cat(b,n,", długość: "); n=catn(b,n,length_); cat(b,n,"."); return b; }
+static void begin(int ph){
+  u32 h=2166136261u; for(const char*s=seedS;*s;s++) h=(h^(u8)*s)*16777619u;
+  length_=ci(length_,LEN_MIN,LEN_MAX); seedHash=h; for(int z=0;z<ZONES;z++) zoneT[z]=0; wick=wickN=artShift=hideMem=bagOpen=logOpen=0; warnR=-1; int home=generate(h,length_); px=home%W; py=home/W; nbag=0; placeBody(); fillStory();
+  nbag=0;fuel=FUEL_MAX;turns=used=0;lampOn=1;warned=warnW=warnF=fuelStage=burns=air=0;felt=-1;mode=sel=help=0;lampLvl=0;lgn=0;flash=0; for(int i=0;i<MARKS;i++) seen[i]=0; for(int i=0;i<256;i++) hall[i]=0;
+  logUp=0;camx=px-mw/2;camy=py-mh/2;dirty=1;phase=ph;
+  if(ph==1) say("Rok temu zeszli tu Halina, Tadeusz, Jakub i Emil. Szukali Artefaktu. Nie wrócił nikt.",3);
+  if(ph==1) say("Za plecami masz ostatnie dzienne światło. Przed sobą ciemność, która pachnie wodą.",0);
+  observe();
+}
+// Przesuwa mapę po zakończonej wyprawie, w granicach tego, co gracz widział.
+static void pan(int dx,int dy){
+  int x0=W,x1=0,y0=H,y1=0; for(int i=0;i<N;i++) if(mem[i]||vis[i]){ int x=i%W,y=i/W; if(x<x0)x0=x; if(x>x1)x1=x; if(y<y0)y0=y; if(y>y1)y1=y; } if(x0>x1) return;
+  camx=ci(camx+dx,x0-mw/2,x1-mw/2); camy=ci(camy+dy,y0-mh/2,y1-mh/2); rect(); }
+static void randomSeed(void){ u32 v=hash(ent,(u32)(now*1000),77)%900000+100000; for(int i=5;i>=0;i--){seedS[i]='0'+v%10;v/=10;} seedS[6]=0; }
+enum {F_SEED,F_LEN,F_RAND,F_PAL,F_MEM,F_GO,FN};
+static void setup(int a){       // ekran początkowy: wszystko, co ustala się przed wejściem i czego potem nie można zmienić
+  if(a==0) focus=(focus+FN-1)%FN; else if(a==2||a==19) focus=(focus+1)%FN;
+  else if((a==1||a==3)&&focus==F_LEN) length_=ci(length_+(a==3?20:-20),LEN_MIN,LEN_MAX);
+  else if((a==1||a==3||a==12)&&focus==F_PAL) palReq=a==1?-1:1;
+  else if((a==1||a==3||a==12)&&focus==F_MEM) remember=!remember;
+  else if(a==70) focus=F_SEED; else if(a==75) focus=F_LEN; else if(a==71||(a==12&&focus==F_RAND)){ randomSeed(); focus=F_GO; }
+  else if(a==72||a==73){ focus=F_LEN; length_=ci(length_+(a==73?20:-20),LEN_MIN,LEN_MAX); }
+  else if(a==76||a==77){ focus=F_PAL; palReq=a==76?-1:1; } else if(a==78){ focus=F_MEM; remember=!remember; } else if(a==79) arrows_=!arrows_;
+  else if(a==74||a==12){ if(!seedS[0]) randomSeed(); note_[0]=0; begin(1); }
+}
+EXPORT(pal_name) char*pal_name(void){ return palName; }
+EXPORT(pal_req) int pal_req(void){ int q=palReq; palReq=0; return q; }
+EXPORT(set_mem) void set_mem(int v){ remember=v; }
+EXPORT(type) void type(int c){  // pisanie w polu na ekranie początkowym; 8 = kasuj
+  if(phase) return; if(focus>F_LEN){ if(c==8) return; focus=F_SEED; }
+  if(focus==1){ if(c==8) length_/=10; else if(c>='0'&&c<='9'&&length_<1000) length_=length_*10+c-'0'; return; }
+  int n=slen(seedS); if(c==8){ if(n) seedS[n-1]=0; } else if(((c>='0'&&c<='9')||(c>='a'&&c<='z'))&&n<12){ seedS[n]=c; seedS[n+1]=0; }
+}
+EXPORT(seed_ptr) char*seed_ptr(void){ return seedS; }
+EXPORT(set_len) void set_len(int n){ length_=n; }
+EXPORT(init) void init(int reduced,u32 e){ calm=reduced; ent=e|1; if(!seedS[0]) randomSeed(); begin(0); focus=F_GO; }
+
+// Kody czynności: 0–3 kierunki, 4 czekaj, 5 podnieś, 6 użyj (w układaniu: obróć), 7 upuść, 8 zapal, 9 układaj, 10 knot, 11 anuluj,
+// 12 zatwierdź, 15 obróć klocek, 16 pomoc, 19 następne pole, 20 nowa wyprawa, 21+n przedmiot n, 50 i 51 przewiń dziennik, 53 ukryj lub pokaż pamięć mapy, 70–78 ekran początkowy.
+// 17 i 18 (powiększenie mapy) obsługuje JS.
+static int inTouch; static int touchAct(int a);
+EXPORT(act) void act(int a){
+  if(phase==0){ setup(a); return; }
+  if(a==50||a==51){ logUp+=a==50?1:-1; if(logUp<0) logUp=0; return; }
+  if(help&&a==53) help=0;
+  if(help){ if(a==20){ help=0; phase=0; focus=F_GO; } else if(a==11||a==12||a==16||a==4) help=0; return; }
+  if(a==53){ if(phase==1){ if(!remember&&!anySketch) say("Ta wyprawa jest bez pamięci mapy. Włącza się ją przed wejściem.",0); else { hideMem=!hideMem; say(hideMem?"Chowasz mapę w pamięci. Widać tylko to, co oświetlone.":"Przypominasz sobie drogę. Znane miejsca wracają jako blady zarys.",0); } } return; }
+  if(touchUI&&!inTouch){ inTouch=1; int done=touchAct(a); inTouch=0; if(done) return; }
+  if(phase>1){       // po wyprawie: tylko oglądanie
+    if(a==20||a==12){ randomSeed(); phase=0; focus=F_GO; } else if(a==16) help=1; else if(a<4) pan(a==1?-2:a==3?2:0,a==0?-1:a==2?1:0);
+    return; }
+  if(a==16){ help=1; mode=0; return; } if(a==20||a>=70) return;
+  if(mode>2){ arrange(a); return; }
+  if(mode){
+    if(a==11||a==(mode==1?7:6)){ int m=a==7?2:a==6?1:0; mode=m; return; }
+    if(a==1||a==0){ sel=(sel+nbag-1)%nbag; return; } if(a==3||a==2){ sel=(sel+1)%nbag; return; }
+    if(a==12||a==4||a==6||a==7){ choose(sel); return; }
+    if(a>20&&a<=20+BAG_MAX){ choose(a-21); return; }
+    mode=0; if(a==5) return;
+  }
+  switch(a){
+    case 0:step(0,-1);break; case 1:step(-1,0);break; case 2:step(0,1);break; case 3:step(1,0);break;
+    case 4:endTurn();break; case 5:take();break;
+    case 6: case 7: if(!nbag) say("Plecak jest pusty.",0); else { mode=a==6?1:2; if(sel>=nbag) sel=0; } break;
+    case 8:fireKey();break;
+    case 10: if(!lampOn) say("Lampka się nie pali.",0); else { wick=!wick; observe(); say(wick?"Skręcasz knot. Światła jest o połowę mniej, ale oliwy starczy na dłużej.":"Podkręcasz knot. Płomień rośnie.",0); } break;
+    case 9: if(!nbag) say("Plecak jest pusty.",0); else { mode=3; if(sel>=nbag) sel=0; if(nbag==1) grab(0); } break;
+  }
+}
+
+// ───────── opisy ─────────
+static const char*TD[TN]={"skała","skalne dno","sucha trawa","woda do kostek","głęboka woda","rumosz","suche korzenie","rozlany olej","popiół","wyjście, wpada dzień","woda po pas","równe, kamienne płyty","wysoka trawa, zasłania widok","skała","zawał, idź na niego, żeby odgarnąć głazy"};
+static const char*sealLook(void){ static const char*const A[]={"Artefakt, chyba okrągły","Artefakt, wyraźnie graniasty","Artefakt, płaski jak karta","Artefakt, wyższy, niż się wydawał","Artefakt, pusty w środku"}; return A[hash(turns/9,length_,3)%5]; }
+static const char*look(int x,int y){   // opis pola mapy, z tą samą niepewnością, co obraz
+  static char b[160]; if(!IN(x,y)) return "ciemność"; int i=AT(x,y); if(x==px&&y==py) return "to ty";
+  float l=lum(S[i]); if(!vis[i]||l<.02f){ if(!mem[i]||!(phase>1||(remember&&!hideMem))) return sketch[i]&&!hideMem?"zarys z mapy Tadeusza":"ciemność"; if(!sure[i]) return "nie wiadomo co"; if(mark[i]&&known[i]) return insText(mark[i],0);
+    if(known[i]&&G[i]) return K[G[i]].desc; if(known[i]&&O[i]) return O[i]==O_BODY?"ktoś tu leży":O[i]==O_CRYSTAL?"kryształ wrośnięty w skałę":"palenisko"; return TD[T[i]]; } if(burn[i]) return "ogień";
+  for(int k=0;k<wisps;k++) if(wisp[k].cx==x&&wisp[k].cy==y) return "błędny ognik, płynie, dokąd chce";
+  float c=clarity(x,y,l); if(crack[i]&&c>.4f) return zoneT[crack[i]]>0?"strop trzeszczy, zaraz runie":"świeży gruz, strop jest tu spękany"; if(onfire[i]) return O[i]==O_PIT?(life[i]<70?"ognisko dogasa":"ognisko"):(glife[i]<70?"pochodnia dogasa":"pochodnia");
+  if(odd[i]) return "nie wiadomo co";
+  if(gap(i)) return "szczelina w skale, F przesunie kamień";
+  if(mark[i]&&known[i]&&c>.3f) return insText(mark[i],0);
+  if(T[i]==TALL) return c<.25f?"zarys czegoś, co się kołysze":TD[TALL];
+  if(G[i]&&depth(i)>1){ if(l>SUNK_SEEN&&c>.3f) return "coś leży na dnie, nie widać co"; }
+  else if(O[i]||G[i]){
+    if(!known[i]||c<=.2f){ if(c<=.13f) return "zarys skalnego dna"; if(!G[i]||K[G[i]].sh>S_ELL) return "coś tam jest, stąd nie rozpoznasz co";
+      int p=guess(G[i],i),q=p; for(int s=1;s<40&&q==p;s++) q=guess(G[i],i+s*977); int n=0; const char*z[4]={"może ",K[p].nom,", a może ",K[q].nom}; for(int k=0;k<4;k++) for(const char*t=z[k];*t;) b[n++]=*t++; b[n]=0; return b; }
+    if(G[i]==I_SEAL) return sealLook(); if(G[i]) return K[G[i]].desc;
+    if(O[i]==O_BODY) return "ktoś tu leży"; if(O[i]==O_CRYSTAL) return "kryształ wrośnięty w skałę"; return life[i]>0?"zimne ognisko, F je zapali":"wypalone ognisko"; }
+  if(c<.25f&&!ROCK(T[i])) return "zarys skalnego dna"; return TD[T[i]];
+}
+
+// ───────── malowanie jaskini ─────────
+static void drawMap(void){
+  static const char GL[TN]={'#','.','"','~','~',',','%','~','\'','<','~','.','|','#','&'};
+  for(int sy=0;sy<mh;sy++)for(int sx=0;sx<mw;sx++){
+    int x=camx+sx,y=camy+sy; C3 bg=VOID,fg=VOID; int g=' ',blank=!IN(x,y); u32 sym=0;
+    if(IN(x,y)){ int i=AT(x,y),t=T[i]==DOOR?WALL:T[i],o=O[i],it=G[i],here=x==px&&y==py; C3 s=S[i]; float l=lum(s),c=clarity(x,y,l);
+      float n1=hf(x,y,1),n2=hf(x,y,2);
+      C3 a=sc(BG[t],.78f+.44f*n1),f=FG[t]; g=GL[t];
+      if(t==FLOOR&&n2>.6f) g=' ';
+      if(t==PAVE){ a=sc(BG[t],(x+y)&1?1.f:.76f); if((x+y)&1) g=' '; }              // płyty: równa szachownica zamiast przypadku
+      if(t==GRASS&&n2>.55f) g=n2>.8f?'\'':'"';
+      int wtr=depth(i); if(wtr){ float w=vn(now*1.3f+x*.7f+n1*3,(u32)y); a=sc(a,.75f+.6f*w); f=sc(f,.4f+1.1f*w*w); if(w<.45f) g=' '; }
+      if(t==OIL){ f=sc(f,.5f+vn(now*.5f+x*.4f,(u32)y+77)); if(n1>.7f) g=' '; }
+      // z daleka teren traci fakturę i barwę
+      if(c<.55f&&t!=WALL&&!wtr&&t!=EXIT){ float k=1-c/.55f; a=mix(a,BG[FLOOR],k*.8f); f=mix(f,a,.35f+.6f*k); if(k>.55f&&t!=THICKET) g=n2>.5f?' ':'.'; }
+      else if(t==WALL) f=mix(a,f,.35f+.65f*c);
+      if(mark[i]&&known[i]&&c>.3f){ const char*q=ins[mark[i]].sign; u32 cp='#'; int len_=slen(q),at=mpos[i]; if(artShift&&(at^1)<len_) at^=1;   /* w parze znaków kolejność nie zmienia znaczenia */ for(int k=0;k<=at&&*q;k++) cp=utf(&q); sym=cp; f=P[ins[mark[i]].col]; a=sc(a,.55f); }
+      C3 glow={0,0,0};
+      if((it||o==O_BODY)&&wtr>1){ o=0; if(l>SUNK_SEEN&&c>.3f&&!here){ g='?'; f=mix(P[B6],P[BLUE],.35f); } it=0; }   // na dnie: widać, że coś jest, nigdy co
+      if(t==TALL){ it=0; float w=vn(now*.8f+x*.6f+n1*4,(u32)y+31); f=sc(f,.55f+.7f*w); if(n2>.5f) g=w>.62f?')':w<.38f?'(':'|'; else if(n2>.3f) g='"'; }   // co w niej leży, widać dopiero po wejściu
+      if(crack[i]&&c>.4f&&!it&&!o){ int zt=zoneT[crack[i]]; float d=vn(now*(zt>0?9:1.6f)+n1*20,(u32)i); g=d>(zt>0?.45f:.6f)?(n2>.5f?':':'\''):(n1>.5f?',':'.'); f=mix(P[B5],P[B6],d); a=sc(a,1.15f); }   // z góry sypie się pył
+      if(o||it){ int og; C3 of;
+        if(it){ og=K[it].g; of=it==I_TORCH?mix(P[BROWN],P[B6],.45f):P[K[it].col]; if(it==I_SHROOM) glow=sc(LT_SHROOM,.30f); }
+        else { og=o==O_BODY?'@':o==O_CRYSTAL||onfire[i]?'*':'x'; of=o==O_BODY?mix(P[B3],P[B4],.35f):o==O_CRYSTAL?P[PURPLE]:life[i]>0?mix(P[BROWN],P[B5],.5f):P[B3];
+          if(o==O_CRYSTAL) glow=sc(LT_CRYSTAL,.30f); }
+        if(onfire[i]) glow=sc(LT_TORCH,flick(1.6f,.8f,i*3+13));
+        if(known[i]&&c>.2f){ g=og; f=of; }
+        else if(c>.13f){ int q=it?guess(it,i):0; g=q&&(hash(x,y,turns/3)&3)?K[q].g:'?'; f=mix(P[B4],a,.35f); }     // „coś tam jest” — domysł zmienia się co kilka tur
+        else if(mx3(glow)>0) g='.';
+      }
+      if(odd[i]&&(!sure[i]||(vis[i]&&l>=.02f))&&!here&&!onfire[i]&&!burn[i]){ g='?'; sym=0; f=mix(P[B5],a,.15f); }
+      if(gap(i)){ g='+'; sym=0; f=mix(P[YELLOW],P[B6],.4f); }
+      C3 em=vis[i]?glow:(C3){0,0,0};
+      if(wtr) s=mix(s,(C3){l,l,l*1.1f},.7f);                                             // woda odbija światło chłodniej niż skała
+      fg=add(VOID,add(mul(f,sc(s,1.25f)),em)); bg=add(VOID,add(mul(a,s),sc(em,.10f)));
+      if(burn[i]&&vis[i]){ float p=vn(now*11,i*5+1),q=vn(now*8,i*5+2); g=p>.6f?'^':p>.3f?'"':'\''; fg=sc(mix(P[ORANGE],P[YELLOW],q),1.5f+q); bg=add(sc(bg,.5f),sc(mix(P[RED],P[BROWN],.6f),.45f+p*.7f)); }
+      if((l<.02f||!vis[i])&&!here){
+        sym=0; if(i==felt){ g=t==THICKET?'%':'#'; fg=P[B3]; bg=P[B1]; }                   // dotyk
+        else if(mem[i]&&(phase>1||(remember&&!hideMem&&T[AT(px,py)]!=DEEP))){ float up=phase>1?1.7f:1; bg=add(VOID,mix(sc(P[t==WALL?B2:B1],(t==WALL?.22f:.08f)*up),sc(BG[t],.16f),up>1?.6f:0)); fg=add(VOID,mix(sc(P[B3],.45f*up),sc(f,.30f),up>1?.7f:0)); if((o||it)&&!known[i]) g='.'; }
+        else if(sketch[i]&&!hideMem&&T[AT(px,py)]!=DEEP){ g=sketch[i]==1?'#':'.'; sym=0; bg=add(VOID,sc(P[BLUE],.012f)); fg=add(VOID,sc(mix(P[BLUE],P[B4],.35f),sketch[i]==1?.13f:.09f)); }     // ołówkowy zarys z mapy
+        else { g=' '; bg=VOID; blank=1; }
+      }
+      if(here){ g='@'; if(phase>3) fg=P[B3]; else fg=mix(P[B3],mix(sc(P[B7],1.6f),sc(mix(P[RED],P[ORANGE],.4f),1.5f),.85f*burns/BURN_MAX),cl(.15f+sq(l),0,1));   // poparzenia widać tylko po barwie postaci i ramek
+        bg=add(sc(VOID,.5f),sc(bg,.35f)); }
+    }
+    if(blank){ float ex=(x-px)/(mw*.5f),ey=(y-py)/(mh*.5f),d=sq(ex*ex+ey*ey),q=1-d; int dx=x-px,dy=y-py;
+      if(T[AT(px,py)]==DEEP){ static const signed char RING[3][3]={{7,0,4},{3,-1,2},{5,1,6}};                                            // pod wodą: bąbel na każdą turę, na którą starczy tchu
+        if(dx>=-1&&dx<=1&&dy>=-1&&dy<=1&&RING[dy+1][dx+1]>=0&&RING[dy+1][dx+1]<AIR_MAX-air){ float w=vn(now*2.2f,dx*7+dy*3+90); g=w>.55f?'o':'.'; fg=add(VOID,sc(P[BLUE],.16f+.22f*w)); } }
+      else if(q>0&&hf(x,y,501)<.46f*q){ g=",.'`.,\""[hash(x,y,502)%7]; fg=add(VOID,sc(P[B3],.03f+.15f*q)); } }                           // ciemność ma ziarno, tym gęstsze, im bliżej gracza
+    Cell*k=&mscr[sy*mw+sx]; k->bg=bg;k->fg=fg;k->g=sym?gi(sym):g-32;
+  }
+  for(int k=0;k<wisps;k++){ int x=(int)wisp[k].x,y=(int)wisp[k].y,sx=x-camx,sy=y-camy; if(!vis[AT(x,y)]||(x==px&&y==py)||sx<0||sy<0||sx>=mw||sy>=mh) continue;
+    float e=wisp[k].eye/5; Cell*c=&mscr[sy*mw+sx]; c->bg=add(VOID,sc(LT_WISP,.03f+.12f*e)); c->g=(e>.5f?'*':'+')-32; c->fg=mix(P[BLUE],P[B7],.2f+.8f*e); }
+}
+
+// ───────── interfejs na tej samej siatce ─────────
+static struct {short x,y,w,h,a;} btn[48]; static int nbtn;
+static int hmx=-1,hmy=-1;     // kursor w pikselach
+static int over(int x,int y,int w,int h){ return hx>=x&&hx<x+w&&hy>=y&&hy<y+h; }
+static void hot(int x,int y,int w,int h,int a){ if(nbtn<48){btn[nbtn].x=x;btn[nbtn].y=y;btn[nbtn].w=w;btn[nbtn].h=h;btn[nbtn++].a=a;} }
+static void fill(int x,int y,int w,int h,C3 bg){ for(int j=y;j<y+h;j++)for(int i=x;i<x+w;i++) if(i>=0&&j>=0&&i<cols&&j<rows){ scr[j*cols+i].bg=bg; scr[j*cols+i].g=0; } }
+static C3 LINE(void){ return mix(P[B2],P[B3],.5f); }
+static C3 seam(int x,int y){ C3 c=LINE(); if(burns&&phase&&hf(x,y,77)<.16f*burns) c=mix(c,mix(P[RED],P[ORANGE],vn(now*1.4f+hf(x,y,78)*9,x+y)),.28f+.10f*burns); return c; }   // ślad po ogniu
+static void rule(int x,int y,int w,const char*t){ for(int i=0;i<w;i++) setc(x+i,y,0x2500,seam(x+i,y)); if(t){ setc(x+1,y,' ',P[B4]); int e=text(x+2,y,t,mix(P[YELLOW],P[B4],.35f)); setc(e,y,' ',P[B4]); } }
+static void panel(int x,int y,int w,int h){   // tło panelu: skała tej samej jaskini, muśnięta światłem lampki
+  C3 s=S[AT(px,py)];
+  for(int j=y;j<y+h;j++)for(int i=x;i<x+w;i++){ float d=x>0?(i-x)/30.f:(j-y)/12.f,f=cl(1-d,0,1); C3 b=sc(P[B0],.80f+.12f*hf(i,j,9)); b=add(b,mul(mix(P[B1],P[B2],.5f),sc(s,.16f*f*f))); Cell*k=&scr[j*cols+i]; k->bg=b;k->g=0;k->fg=P[B5]; }
+}
+static void button(int x,int y,int w,int h,const char*t,int a,int on){
+  C3 b=over(x,y,w,h)?P[B3]:mix(P[B1],P[B2],on?.8f:((x/w+y/h)&1)?.45f:.1f); fill(x,y,w,h,b); int n=slen(t); text(x+(w-n)/2,y+(h-1)/2,t,on?P[YELLOW]:P[B5]); hot(x,y,w,h,a); }
+static void lampBar(int x,int y,int w){
+  static const u16 E[8]={' ',0x258F,0x258E,0x258D,0x258C,0x258B,0x258A,0x2589};
+  int v=w*8*fuel/FUEL_MAX; if(fuel>0&&v<1) v=1; float f=.72f+.28f*cl(lampLvl*1.2f,0,1)+(lampOn?(vn(now*9,5)-.5f)*.12f*(calm?0:1):0);
+  C3 full=lampOn?mix(P[fuel<30?RED:ORANGE],P[YELLOW],fuel<FUEL_LOW?fuel/(float)FUEL_LOW:1):P[B3];
+  for(int i=0;i<w;i++){ int k=ci(v-i*8,0,8); setb(x+i,y,mix(P[B0],P[B1],.7f)); setc(x+i,y,k==8?0x2588:E[k],sc(mix(full,P[ORANGE],lampOn?.35f*i/w:0),f)); }
+}
+static const char*lampText(void){ return lampOn?(wick&&fuel>=30?"knot skręcony":fuel<30?"zaraz zgaśnie":fuel<FUEL_LOW?"przygasa":"pali się równo"):fuel>0?"zgaszona, trzeba ognia":"zgasła, bez oliwy"; }
+static void lampRow(int x,int y,int w){ int e=text(x,y,"Oliwa ",P[B5]),p=(fuel*100+FUEL_MAX-1)/FUEL_MAX; lampBar(e,y,w-6-5); e=x+w-(p>99?4:p>9?3:2); e=num(e,y,p,P[B6]); setc(e,y,'%',P[B4]); }
+static void feetText(int x,int y,int w){
+  if(phase>1){ wrap(x,y,w,"WSAD albo mysz przesuwa mapę",P[B4],1,999); return; }
+  int i=AT(px,py); const char*u="",*n; C3 c=P[B5];
+  if(G[i]){ n=depth(i)>1?"coś na dnie":onfire[i]?"płonąca pochodnia":name(G[i],i,0,&u); c=P[B7]; } else if(O[i]) n=O[i]==O_BODY?"ktoś tu leży":O[i]==O_CRYSTAL?"kryształ w skale":"palenisko"; else if(crack[i]&&sees()) n="świeży gruz, spękany strop"; else n=T[i]==OIL&&!sees()?"coś śliskiego":TD[T[i]];
+  if(!(G[i]||O[i])||w>40){ wrap(x,y,w,n,c,1,999); if(G[i]) text(x+slen(n),y,u,c); } else { int e=text(x,y,n,c); text(e,y,u,c); }
+  if((G[i]&&!onfire[i])||(O[i]==O_BODY&&bodyN)) button(x,y+1,11,1,"E podnieś",5,1);
+}
+// Plecak oświetla to samo światło, które pada na gracza: w mroku nie widać, co się w nim trzyma.
+static void bagGrid(int x,int y){
+  C3 s=S[AT(px,py)]; s=sc(s,.62f/(1+.45f*mx3(s))); C3 lt=add(sc(P[B4],.13f),s); int v=sees();
+  for(int j=0;j<BAG_H*BCH;j++)for(int i=0;i<BAG_W*BCW;i++){ int odd=(i/BCW+j/BCH)&1; setb(x+i,y+j,mul(mix(P[B1],P[B2],odd?.9f:.35f),lt)); setc(x+i,y+j,' ',P[B3]); }
+  gx0=x;gy0=y; if(mode==4) for(int i=0;i<BAG_W*BAG_H;i++) hot(x+i%BAG_W*BCW,y+i/BAG_W*BCH,BCW,BCH,100+i);
+  for(int q=0;q<=nbag;q++){ int e=q<nbag?q:sel,held=q==nbag; if(held!=(mode==4&&e==sel)||e>=nbag) continue;    // klocek w ręku rysujemy na końcu, nad resztą
+    Item*b=&bag[e]; int X[6],Y[6],w,h,n=cells(b->k,b->rot,X,Y,&w,&h),g=v==2||b->k==I_SHROOM?b->k:v==1?guess(b->k,b->k*31+e):0,ho=0,f=0;
+    for(int i=0;i<n;i++){ if(over(x+(b->x+X[i])*BCW,y+(b->y+Y[i])*BCH,BCW,BCH)) ho=1; if(Y[i]*9+X[i]<Y[f]*9+X[f]) f=i; }
+    int on=mode&&sel==e; C3 col=g?P[K[g].col]:P[B4],bb=held?(heldFits()?mix(P[YELLOW],P[ORANGE],.3f):P[RED]):on?mix(P[YELLOW],P[ORANGE],.5f):mul(mix(P[B2],col,.16f),sc(lt,(ho&&mode!=4?1.9f:1.1f)*(e&1?1.12f:.92f)));
+    C3 ink=on?P[B0]:add(mul(col,sc(lt,2.6f)),b->k==I_SHROOM?sc(LT_SHROOM,.35f):(C3){0,0,0}),edge=on?P[BROWN]:mul(P[B0],lt);
+    for(int i=0;i<n;i++){ int cx=b->x+X[i],cy=b->y+Y[i],R=1,D=1; for(int k=0;k<n;k++){ if(X[k]==X[i]+1&&Y[k]==Y[i])R=0; if(X[k]==X[i]&&Y[k]==Y[i]+1)D=0; }
+      int sx=x+cx*BCW,sy=y+cy*BCH; fill(sx,sy,BCW,BCH,bb); if(D) for(int k=0;k<BCW;k++) setc(sx+k,sy+BCH-1,0x2581,edge); if(R) for(int k=0;k<BCH;k++) setc(sx+BCW-1,sy+k,D&&k==BCH-1?0x231F:0x2595,edge);
+      if(i==f) setc(sx,sy,e<9?'1'+e:0xB7,on?P[B0]:mix(P[B3],P[B6],.6f));
+      // symbol przedmiotu; w półmroku zgadywany razem z nazwą, a część pól to znaki zapytania
+      int sure=v==2||b->k==I_SHROOM; setc(sx+BCW/2,sy+(BCH-1)/2,!g||(!sure&&hf(e*7+i,turns/3,3)>.55f)?'?':K[g].g,sure?ink:on?P[B0]:mix(ink,bb,g?.45f:.6f));
+      if(mode!=4) hot(sx,sy,BCW,BCH,21+e); } }
+}
+static void bagList(int x,int y,int w,int h,int two){
+  int cap=two?h*2:h,off=nbag>cap?ci(sel-cap/2,0,nbag-cap):0;   // długa lista przewija się za wyborem
+  for(int e=off;e<nbag&&e<off+cap;e++){ int q=e-off,X=x+(two?q/h:0)*(w/2+1),Y=y+q%h; const char*u,*n=name(bag[e].k,bag[e].k*31+e,0,&u); int s=sees(),on=mode&&sel==e;
+    C3 f=on?P[YELLOW]:s==2||bag[e].k==I_SHROOM?P[B5]:s==1?mix(P[B3],P[B5],.5f):mix(P[B3],P[B4],.35f);
+    setc(X,Y,e<9?'1'+e:0xB7,on?P[YELLOW]:P[B4]); int k=text(X+2,Y,n,f); text(k,Y,u,f); if(mode!=4) hot(X,Y,two?w/2:w,1,21+e); }
+  if(!nbag) text(x,y,"pusty",P[B3]);
+}
+static void logPane(int x,int y,int w,int h){
+  if(phase>1&&!touchUI){ h--; button(x,y+h,29,1,"Zacznij kolejną przygodę",20,1); }
+  lgx=x;lgy=y;lgw=w;lgh=h; clip0=y;clip1=y+h; int row=h+logUp,first=lgn>LOGN?lgn-LOGN:0,k;
+  for(k=lgn-1;k>=first&&row>0;k--){ int e=k%LOGN; char b[340]; int n=cat(b,0,lg[e].s); if(lg[e].rep>1){ n=cat(b,n," ×"); catn(b,n,lg[e].rep); }
+    row-=wrap(0,0,w,b,P[B5],0,0); if(row>=h) continue;
+    float age=(lgn-1-k)*.22f+(turns-lg[e].turn)*.03f; C3 c=lg[e].tone==1?P[ORANGE]:lg[e].tone==2?P[RED]:lg[e].tone==3?P[YELLOW]:P[B6]; c=mix(c,P[B2],cl(age,0,logUp?.3f:.72f));    // przy czytaniu wstecz wpisy nie bledną
+    wrap(x,y+row,w,b,c,1,calm||logUp?999:(int)((now-lg[e].at)*110)); }
+  clip0=0;clip1=1<<20; if(row>0&&logUp>0) logUp-=row<logUp?row:logUp;      // nie dalej niż do pierwszego wpisu
+}
+
+// ── Ekran początkowy: litery stoją na skalnym dnie, pierwsze A jest latarnią. ──
+// Światło wisi nad planszą na wysokości LH, litery mają wysokość 1, więc każda rzuca cień skończonej długości, od latarni na zewnątrz.
+static const char*const FONT[5]={"#  #  ##   ###  ##  #  # #### #  #","# #  #  # #    #  # ## # #    # # ","##   #### # ## #### # ## ###  ##  ","# #  #  # #  # #  # #  # #    # # ","#  # #  #  ### #  # #  # #### #  #"};
+// Latarnia to ta sama litera A z bloków: w jej oku pali się płomień (f, F), a u góry ma ucho (o).
+static const char*const LAMPW[7]={"  oooo  ","  o  o  ","  ####  ","##ffff##","##FFFF##","########","##    ##"},*const LAMPN[7]={"    "," oo "," ## ","#ff#","#FF#","####","#  #"};
+static u8 solid[MAXC*MAXR];
+static float shade(float x,float y,float lx,float ly,float lh){   // ile światła latarni dociera do dna w punkcie (x,y)
+  float dx=lx-x,dy=ly-y,len=ab(dx)>ab(dy)?ab(dx):ab(dy); int n=(int)(len/lh*1.7f)+1; float t=1;
+  for(int k=1;k<=n;k++){ float q=k/(len*1.7f+.01f); if(q*lh>=1) break; int a=(int)(x+dx*q),b=(int)(y+dy*q); if(a>=0&&b>=0&&a<cols&&b<rows&&solid[b*cols+a]) t=0; if(t==0) return 0; }
+  return 1;
+}
+static void titleScene(int ty){     // ty: wiersz, w którym zaczyna się latarnia; litery zajmują wiersze ty+2..ty+6
+  int big=cols>=76,s=big?2:1,lw=4*s,wd=4*s+s+lw+s+4*s*5+s*4,x0=(cols-wd)/2,lampX=x0+5*s,fx=lampX+lw/2;
+  for(int i=0;i<cols*rows;i++) solid[i]=0;
+  for(int j=0;j<5;j++)for(int i=0;i<34;i++) if(FONT[j][i]=='#'&&i/5!=1){ int X=i<5?x0+i*s:lampX+lw+s+(i-10)*s; for(int q=0;q<s;q++) solid[(ty+2+j)*cols+X+q]=1; }
+  for(int j=0;j<7;j++)for(int i=0;i<lw;i++){ char c=(big?LAMPW:LAMPN)[j][i]; if(c=='#'||c=='o') solid[(ty+j)*cols+lampX+i]=c=='o'?3:2; }
+  float m=calm?.15f:1,gust=vn(now*.9f,71),lv=.86f+m*(.22f*(vn(now*8,72)-.5f)+.16f*(vn(now*21,73)-.5f)); if(!calm&&gust>.8f) lv*=.72f+.25f*vn(now*16,74);
+  float lx=fx+m*1.1f*(vn(now*4.5f,75)-.5f),ly=ty+2.9f+m*.7f*(vn(now*5.5f,76)-.5f),lh=4.2f+m*.7f*(vn(now*3.7f,77)-.5f);
+  for(int y=0;y<rows;y++)for(int x=0;x<cols;x++){ Cell*k=&scr[y*cols+x]; float dx=(x+.5f-lx)*.55f,dy=y+.5f-ly,d2=dx*dx+dy*dy,at=lv*2.9f/(1+d2*.010f)*cl(1.3f-sq(d2)/34.f,0,1);
+    float n1=hf(x,y,1),n2=hf(x,y,2); int g=' '; C3 bg,fg;
+    if(solid[y*cols+x]){ int sx=dx>0?-1:1,sy=dy>1.4f?-1:0,face=!solid[y*cols+x+sx]||(sy&&!solid[(y+sy)*cols+x]);     // ścianka zwrócona do płomienia jest jaśniejsza
+      C3 a=mix(P[B4],P[YELLOW],.25f); float q=at*(face?1.05f:.62f)*(.9f+.2f*n1)*(solid[y*cols+x]>1?.30f:1)+.012f; /* oprawa latarni ciemniejsza od płomienia */ bg=add(VOID,mul(a,sc(LT_LAMP,q))); fg=add(VOID,mul(P[B7],sc(LT_LAMP,q*.55f))); g='#'; }
+    else { float v=0; for(int q=0;q<5;q++) v+=shade(x+.5f+OX[q],y+.5f+OY[q],lx+OX[q]*1.6f,ly+OY[q],lh); v*=.2f; float q=at*(.05f+v*.62f); C3 l=sc(LT_LAMP,q);
+      bg=add(VOID,mul(sc(BG[FLOOR],.78f+.44f*n1),l)); fg=add(VOID,mul(FG[FLOOR],l)); if(n2>.72f) g=n2>.96f?',':'.'; }
+    k->bg=bg;k->fg=fg;k->g=g-32; }
+  for(int j=3;j<5;j++)for(int i=0;i<lw;i++){ char c=(big?LAMPW:LAMPN)[j][i]; if(c!='f'&&c!='F') continue;
+    float mid=1-ab(i+.5f-lw*.5f)/(big?2.6f:1.6f),a=vn(now*9,i*5+j),b=vn(now*7,i*5+j+40),h=calm?.6f:c=='F'?.55f+.45f*a:cl(mid*1.1f+(a-.55f)*1.3f,0,1);   // dół płomienia pełny, czubki strzelają
+    float t=cl(h*(.35f+.85f*mid)+.25f*(b-.4f),0,1);                                     // od czerwieni na brzegu do bieli w środku
+    C3 f=t<.55f?mix(sc(P[RED],.8f),mix(P[ORANGE],P[YELLOW],.35f),t/.55f):mix(mix(P[ORANGE],P[YELLOW],.6f),mix(P[YELLOW],P[B7],.8f),(t-.55f)/.45f); Cell*k=&scr[(ty+j)*cols+lampX+i];
+    k->bg=add(sc(P[BROWN],.10f),sc(f,(c=='F'?2.6f:2.0f)*lv*(.25f+.75f*h))); k->fg=sc(mix(f,P[B7],.5f),lv*h*1.2f); k->g=0; }
+}
+static void box(int x,int y,int w,int h){
+  fill(x,y,w,h,sc(P[B0],.75f)); C3 c=LINE();
+  for(int i=1;i<w-1;i++){setc(x+i,y,0x2500,c);setc(x+i,y+h-1,0x2500,c);} for(int j=1;j<h-1;j++){setc(x,y+j,0x2502,c);setc(x+w-1,y+j,0x2502,c);}
+  setc(x,y,0x250C,c);setc(x+w-1,y,0x2510,c);setc(x,y+h-1,0x2514,c);setc(x+w-1,y+h-1,0x2518,c);
+}
+static int field(int x,int y,int w,const char*s,int on,int a){ fill(x,y,w,1,mix(P[B1],P[B2],on?.9f:.25f)); int e=text(x+1,y,s,on?P[B7]:P[B5]); if(on&&(calm||vn(now*2.2f,60)>.35f)) setc(e,y,0x258F,P[YELLOW]); hot(x,y,w,1,a); return x+w; }
+static void digits(int n,char*b){ char t[8]; int k=0; do{t[k++]='0'+n%10;n/=10;}while(n); while(k) *b++=t[--k]; *b=0; }
+static void modal(void){
+  int w=ci(cols-2,36,64),x=(cols-w)/2;
+  for(int i=0;i<cols*rows;i++) if(scr[i].g!=HOLE){ scr[i].bg=sc(scr[i].bg,.45f); scr[i].fg=sc(scr[i].fg,.35f); }
+  nbtn=0; char b[8]; digits(length_,b);
+  {
+    static const char*Q[][2]={{"W S A D","idź, odgarniaj głazy"},{"spacja","odczekaj turę"},{"E","podnieś to, na czym stoisz"},{"R","użyj czegoś z plecaka"},{"Q","upuść coś z plecaka"},{"F","zapal, przesuń kamień"},{"C","skręć albo podkręć knot"},{"G","układaj rzeczy w plecaku:"},{"","WSAD przesuwa, R obraca"},{"","spacja chwyta i kładzie"},{"+  −","powiększ, pomniejsz mapę"},{"M","ukryj albo pokaż pamięć mapy"},{"PgUp/Dn","przewiń dziennik"},{"?","ta pomoc"}};
+    int kn=__builtin_popcount(lex),per=w>=56?3:2,dr=kn?(kn+per-1)/per:1,h=2+2+14+2+2+dr+1+3+1,y=ci((rows-h)/2,0,99); box(x,y,w,h); text(x+2,y+2,"Sterowanie",P[YELLOW]);
+    for(int i=0;i<14;i++){ text(x+2,y+4+i,Q[i][0],P[YELLOW]); text(x+12,y+4+i,Q[i][1],P[B5]); }
+    int e=text(x+2,y+19,"Ziarno ",P[B4]); e=text(e,y+19,seedS,P[B7]); e=text(e+3,y+19,"Długość ",P[B4]); text(e,y+19,b,P[B7]);
+    text(x+2,y+21,"Znaki",P[YELLOW]); int q=0; for(int z=0;z<ZN_;z++) if(lex>>z&1){ int X=x+2+q%per*((w-4)/per),Y=y+22+q/per; q++; text(X,Y,SG[z].g,P[ORANGE]); text(X+2,Y,SG[z].nom,P[B5]); } if(!q) text(x+2,y+22,"żadnego jeszcze nie rozumiesz",P[B3]);
+    button(x+2,y+h-4,14,3,"Esc  wróć",11,1); button(x+17,y+h-4,18,3,"N  nowa wyprawa",20,0);
+  }
+}
+static void startScreen(void){
+  char b[8]; digits(length_,b); nbtn=0; int w=ci(cols-4,34,44),x=(cols-w)/2,ty=ci((rows-23)/2,0,20),y=ty+11; titleScene(ty);
+  #define ROW(f,name) { text(x,y,name,focus==f?P[YELLOW]:P[B4]); }
+  ROW(F_SEED,"Ziarno"); int e=field(x+13,y,14,seedS,focus==F_SEED,70); button(e+1,y,7,1,"losuj",71,focus==F_RAND); y+=2;
+  ROW(F_LEN,"Długość"); button(x+13,y,3,1,"−",72,0); field(x+16,y,8,b,focus==F_LEN,75); button(x+24,y,3,1,"+",73,0); y+=2;
+  ROW(F_PAL,"Barwy"); button(x+13,y,3,1,"◄",76,0); button(x+16,y,13,1,palName,77,focus==F_PAL); button(x+29,y,3,1,"►",77,0); y+=2;
+  ROW(F_MEM,"Pamięć mapy"); button(x+13,y,3,1,"◄",78,0); button(x+16,y,13,1,remember?"tak":"nie",78,focus==F_MEM); button(x+29,y,3,1,"►",78,0); y+=2;
+  button(x+13,y,19,3,"WEJDŹ",74,focus==F_GO); y+=4;
+  if(note_[0]&&y<rows) wrap(x,y,w,note_,P[B4],1,999);
+}
+static const char*bagTitle(void){ return mode==1?"Użyj czego?":mode==2?"Upuść co?":mode==3?"Co przełożyć?":mode==4?"Przekładasz":"Plecak"; }
+static const char*bagHint(void){ return mode==4?"WSAD, R obrót, spacja":"WSAD, 1–9, spacja, Esc"; }
+static void bagHead(int x,int y,int w){ rule(x,y,w,bagTitle()); int q=0; for(int i=0;i<nbag;i++) q+=SH[K[bag[i].k].sh].n; text(x+w-8,y,"       ",P[B4]); int e=num(x+w-(q>9?7:6),y,q,P[B6]); e=text(e,y,"/",P[B4]); num(e,y,BAG_W*BAG_H,P[B4]); }
+static void turnTag(int right,int y){ char b[12]; int n=turns,k=0; char t[12]; do{t[k++]='0'+n%10;n/=10;}while(n); int L_=k; for(int i=0;i<k;i++) b[i]=t[k-1-i]; b[k]=0; int x=right-L_-8; text(x,y," tura ",P[B4]); text(x+6,y,b,P[B6]); setc(x+6+L_,y,' ',P[B4]); button(x-8,y,3,1,"▲",50,logUp>0); button(x-5,y,3,1,"▼",51,0); }
+#define SIDE 28
+#define LOGH 5
+static int wideUI(void){ return cols>=80&&rows>=28; }
+static int paneW(void){ return wideUI()?cols-SIDE:cols; }
+static int paneH(void){ return ci(wideUI()?rows-1-(LOGH+4):rows-27,5,rows); }
+#include "touch.c"
+
+static void ui(void){
+  if(phase==0){ if(touchUI) startTouch(); else startScreen(); return; }
+  if(touchUI){ touchScreen(); if(help) helpTouch(); return; }
+  nbtn=0; int w=paneW(),h=paneH(); for(int y=0;y<h;y++)for(int x=0;x<w;x++) scr[(y+1)*cols+x].g=HOLE;
+  const char*lk="–"; int on=0; if(hmx>=0){ int c=(hmx-mx0-mox),q=(hmy-my0-moy); if(hmx>=mx0&&hmy>=my0&&hmx<mx0+mpw&&hmy<my0+mph){ lk=look(camx+(int)fl(c/(float)mcw),camy+(int)fl(q/(float)mch)); on=1; } }
+  panel(0,0,cols,1); int e=text(2,0,"Kaganek",P[YELLOW]);
+  if(w>=60){ char b[8]; digits(length_,b); e=text(e+3,0,"ziarno ",P[B3]); e=text(e,0,seedS,P[B4]); e=text(e+2,0,"długość ",P[B3]); text(e,0,b,P[B4]); }
+  button(w-11,0,3,1,"−",18,0); button(w-8,0,3,1,"+",17,0); button(w-4,0,3,1,"?",16,0);
+  int y=h+1;
+  if(wideUI()){
+    panel(0,y,w,rows-y); rule(0,y,w,"Dziennik"); turnTag(w-1,y); y++; logPane(2,y,w-4,LOGH); y+=LOGH;
+    int m=w/2; rule(0,y,m,phase>1?"Po wyprawie":"Pod stopami"); rule(m,y,w-m,"Pod kursorem"); setc(m,y,0x252C,LINE()); for(int j=y+1;j<rows;j++) setc(m,j,0x2502,LINE()); y++;
+    feetText(2,y,m-4); wrap(m+2,y,w-m-4,lk,on?P[B5]:P[B3],1,999);
+    int x=w,X=x+2,sw=SIDE-4; panel(x,0,SIDE,rows); for(int j=0;j<rows;j++) setc(x,j,0x2502,seam(x,j));
+    rule(x+1,0,SIDE-1,"Lampka"); setc(x,0,0x251C,LINE()); lampRow(X,1,sw); text(X,2,lampText(),lampOn&&fuel>=30?P[B4]:P[ORANGE]);
+    setc(x,4,0x251C,LINE()); bagHead(x+1,4,SIDE-1); bagGrid(X+2,5); if(mode) text(X,13,bagHint(),P[B4]); bagList(X,14+(rows>30),sw,ci(rows-15-(rows>30),3,20),0);
+    setc(w,h+1,0x2524,LINE()); setc(w,h+2+LOGH,0x2524,LINE());
+  } else {                           // wąski ekran: wszystko pod mapą, z przyciskami na palce
+    panel(0,y,cols,rows-y); rule(0,y,cols,"Dziennik"); turnTag(cols-1,y); y++; logPane(1,y,cols-2,4); y+=4;
+    int m=cols/2; rule(0,y,m,phase>1?"Po wyprawie":"Pod stopami"); rule(m,y,cols-m,"Pod kursorem"); y++; feetText(1,y,m-2); wrap(m+1,y,cols-m-2,lk,on?P[B5]:P[B3],1,999); y+=2;
+    rule(0,y++,cols,"Lampka"); lampRow(1,y++,cols-2); bagHead(0,y++,cols); bagGrid(1,y); int dx=24,bw=(cols-dx-1)/3;
+    button(dx+bw,y,bw,2,"▲",0,0); button(dx,y+2,bw,2,"◄",1,0); button(dx+bw,y+2,bw,2,"▼",2,0); button(dx+bw*2,y+2,bw,2,"►",3,0); button(dx,y+4,bw*3,2,mode?"anuluj":"czekaj",mode?11:4,0); if(mode>2) button(dx,y+6,bw*3,2,"obróć",15,1); y+=BAG_H*2;
+    bagList(1,y,cols-2,4,1); y+=4;
+    static const struct{const char*t;int a;} Q[8]={{"podnieś",5},{"użyj",6},{"upuść",7},{"zapal",8},{"knot",10},{"układaj",9},{"mapa",53},{"zatwierdź",12}};
+    int q=cols/4; for(int i=0;i<8;i++) button(i%4*q,y+i/4*2,q-1,2,Q[i].t,Q[i].a,(i==0&&G[AT(px,py)])||(i==7&&mode)); }
+  if(help) modal();
+}
+
+// ───────── siatka → piksele ─────────
+static C3 tone(C3 c){ float m=mx3(c),k=(1+m*.12f)/(1+m*.62f); return sc(c,k); }
+static u32 pack(C3 c){ c=tone(c); return (u32)(cl(sq(c.b),0,1)*255.f+.5f)<<16|(u32)(cl(sq(c.g),0,1)*255.f+.5f)<<8|(u32)(cl(sq(c.r),0,1)*255.f+.5f); }
+static void paint(int X,int Y,int w,int h,int cx0,int cy0,int cx1,int cy1,Out o,const u8*m){   // jedno pole, przycięte do prostokąta
+  int x0=X<cx0?cx0-X:0,x1=X+w>cx1?cx1-X:w,y0=Y<cy0?cy0-Y:0,y1=Y+h>cy1?cy1-Y:h; u32 B=o.bg,F=o.fg,b0=B&255,b1=B>>8&255,b2=B>>16,f0=F&255,f1=F>>8&255,f2=F>>16; m+=o.g*w*h;
+  for(int y=y0;y<y1;y++){ u32*p=fb+(Y+y)*fw+X; const u8*q=m+y*w; if(!o.g){ for(int x=x0;x<x1;x++) p[x]=0xff000000u|B; continue; }
+    for(int x=x0;x<x1;x++){ u32 a=q[x]; a+=a>>7; u32 k=256-a; p[x]=0xff000000u|((b2*k+f2*a)>>8)<<16|((b1*k+f1*a)>>8)<<8|((b0*k+f0*a)>>8); } }
+}
+static int blit(void){
+  static int wasModal; int n=0,md=phase==0||help,cover=md||bagOpen||logOpen,all=cover||wasModal; wasModal=cover;   // okno na wierzchu mapy: malujemy całość
+  if(phase) for(int r=0;r<mh;r++)for(int c=0;c<mw;c++){ int i=r*mw+c; Cell*k=&mscr[i]; Out o={pack(md?sc(k->bg,.45f):k->bg),pack(md?sc(k->fg,.35f):k->fg),k->g}; if(!o.g) o.fg=0;
+    if(!all&&o.bg==mprev[i].bg&&o.fg==mprev[i].fg&&o.g==mprev[i].g) continue; mprev[i]=o; n++; paint(mx0+mox+c*mcw,my0+moy+r*mch,mcw,mch,mx0,my0,mx0+mpw,my0+mph,o,matlas); }
+  for(int r=0;r<rows;r++)for(int c=0;c<cols;c++){ int i=r*cols+c; if(scr[i].g==HOLE){ prev[i].g=HOLE; continue; } Out o={pack(scr[i].bg),pack(scr[i].fg),scr[i].g}; if(!o.g) o.fg=0;
+    if(!all&&o.bg==prev[i].bg&&o.fg==prev[i].fg&&o.g==prev[i].g) continue; prev[i]=o; n++; paint(ox+c*cw,oy+r*ch,cw,ch,0,0,fw,fh,o,atlas); }
+  return n;
+}
+
+// ───────── interfejs dla JS ─────────
+EXPORT(fb_ptr) u32*fb_ptr(void){return fb;}
+EXPORT(atlas_ptr) u8*atlas_ptr(int map){return map?matlas:atlas;}
+EXPORT(fb_max) int fb_max(void){return FBMAX;}
+EXPORT(charset) const char*charset(void){ if(!ncp){ const char*s=CHARSET; while(*s&&ncp<GLYPHS) cps[ncp++]=utf(&s); } return CHARSET; }
+static void wipe(void){ u32 v=0xff000000u|pack(VOID); for(int i=0;i<fw*fh&&i<FBMAX;i++) fb[i]=v; for(int i=0;i<MAXC*MAXR;i++) prev[i].g=254; for(int i=0;i<MMC*MMR;i++) mprev[i].g=254; }
+EXPORT(resize) void resize(int w,int h,int c,int r){ fw=w;fh=h;cw=ci(c,4,GW);ch=ci(r,8,GH);cols=ci(w/cw,1,MAXC);rows=ci(h/ch,1,MAXR);ox=(w-cols*cw)/2;oy=(h-rows*ch)/2; }
+// Rozmiar pola mapy; interfejs zostaje bez zmian. Wołać po resize i po każdej zmianie powiększenia.
+EXPORT(zoom) void zoom(int c,int r){
+  int ccx=camx+mw/2,ccy=camy+mh/2; mcw=ci(c,4,MGW);mch=ci(r,6,MGH); int pX,pY,pW,pH; pane(&pX,&pY,&pW,&pH); mx0=ox+pX*cw;my0=oy+pY*ch;mpw=pW*cw;mph=pH*ch;
+  mw=ci((mpw+mcw-1)/mcw,1,MMC);mh=ci((mph+mch-1)/mch,1,MMR); mw|=1;mh|=1; if(mw>MMC)mw-=2; if(mh>MMR)mh-=2; mox=(mpw-mw*mcw)/2;moy=(mph-mh*mch)/2;
+  if(phase>1){ camx=ccx-mw/2;camy=ccy-mh/2; wipe(); rect(); return; }
+  camx=px-mw/2;camy=py-mh/2;dirty=1;wipe();observe();
+}
+EXPORT(repaint) void repaint(void){ recolor(); wipe(); observe(); }
+// Kursor i kliknięcia w pikselach bufora. click zwraca kod czynności (-1: nic).
+EXPORT(hover) void hover(int x,int y){ hmx=x;hmy=y; if(x<0){hx=hy=-1;return;} hx=(x-ox)/cw;hy=(y-oy)/ch; if(mode==4&&!touchUI&&over(gx0,gy0,BAG_W*4,BAG_H*2)){ bag[sel].x=(hx-gx0)/4; bag[sel].y=(hy-gy0)/2; clampHeld(); } }
+EXPORT(over_map) int over_map(int x,int y){ return phase>0&&!help&&!bagOpen&&!logOpen&&x>=mx0&&y>=my0&&x<mx0+mpw&&y<my0+mph; }
+EXPORT(over_log) int over_log(int x,int y){ int c=(x-ox)/cw,q=(y-oy)/ch; return phase>0&&!help&&c>=lgx-2&&c<lgx+lgw+2&&q>=lgy-1&&q<=lgy+lgh; }
+// Przeciąganie mapy po wyprawie, w pikselach; reszta z dzielenia czeka na następny ruch.
+EXPORT(drag) void drag(int dx,int dy){ static int ax,ay; if((phase<2&&!touchUI)||!phase||help) return; ax-=dx;ay-=dy; int c=ax/mcw,q=ay/mch; ax-=c*mcw;ay-=q*mch; if(c||q) pan(c,q); }
+EXPORT(click) int click(int x,int y){ int c=(x-ox)/cw,r=(y-oy)/ch; for(int i=nbtn-1;i>=0;i--) if(c>=btn[i].x&&c<btn[i].x+btn[i].w&&r>=btn[i].y&&r<btn[i].y+btn[i].h){ int a=btn[i].a; if(a>=100) return 12; if(a>20&&a<50&&phase!=1) return -1; if(a>20&&a<50&&!mode){ sel=a-21; mode=1; return -1; } return a; } return -1; }
+EXPORT(frame) int frame(float dt){
+  dt=cl(dt,0,.1f); now+=dt; ent=ent*1664525u+1013904223u; flash*=1-cl(dt*3.5f,0,1);
+  for(int k=0;k<wisps;k++){ float q=cl(dt*9,0,1); wisp[k].x+=(wisp[k].cx+.5f-wisp[k].x)*q; wisp[k].y+=(wisp[k].cy+.5f-wisp[k].y)*q; wisp[k].eye+=(wisp[k].lv-wisp[k].eye)*q*.6f; }  // tylko płynne dojście do pola z ostatniej tury
+  lights();
+  float up=cl(dt*16,0,1),dn=cl(dt*11,0,1);
+  for(int i=0;i<N;i++){ int x=i%W,y=i/W; C3 g=(x>=vx0&&x<=vx1&&y>=vy0&&y<=vy1&&vis[i])?L[i]:(C3){0,0,0}; S[i]=mix(S[i],g,lum(g)>lum(S[i])?up:dn); }
+  drawMap(); ui(); return blit();
+}
+// 0 oliwa 1 sztuk w plecaku 2 pieczęć 3 tury 4 spalone 5 faza (0 wstęp,1 gra,2 wygrana,3 porażka) 6 lampka 7 widoczność w rękach×1000 8 x 9 y 10 tryb wyboru 11 kolumny 12 wiersze
+EXPORT(get) int get(int k){ switch(k){case 0:return fuel;case 1:return nbag;case 2:return hasSeal();case 3:return turns;case 4:return used;case 5:return phase;case 6:return lampOn;case 7:return(int)(see*1000);case 8:return px;case 9:return py;case 10:return mode;case 11:return cols;case 12:return rows;case 13:return help;case 14:return length_;case 15:return realLen;case 16:return crossing;case 17:return camx;case 18:return camy;case 19:return mw;case 20:return mh;case 21:return focus;case 22:return remember;case 23:return burns;case 24:return air;case 25:return logUp;case 26:return lgn;case 27:{int g=graveNew;graveNew=0;return g;}case 28:return alarm_;case 29:return bodyAt;case 30:return nzone;case 31:return wick;case 32:{int g=lexNew;lexNew=0;return g;}case 33:return (int)lex;case 34:return nnote;case 35:return nchart;case 36:return arrows_;case 37:return bagOpen;case 38:return logOpen;} return 0; }
+EXPORT(tile) int tile(int x,int y){ if(!IN(x,y)) return 0; int i=AT(x,y); return T[i]|O[i]<<4|G[i]<<8|(burn[i]?1<<16:0)|vis[i]<<17|onfire[i]<<18; }
+EXPORT(light_at) float light_at(int x,int y){ return IN(x,y)?lum(L[AT(x,y)]):0; }
+EXPORT(wisp_lv) float wisp_lv(int k){return wisp[k].lv;}
+EXPORT(bag_at) int bag_at(int e){ return e<nbag?bag[e].k|bag[e].x<<4|bag[e].y<<8|bag[e].rot<<12:0; }
+#ifdef TEST
+EXPORT(t_set) void t_set(int k,int v){ if(k==0)fuel=v; if(k==1){px=v%W;py=v/W;dirty=1;observe();} if(k==2) stow(v,v==I_SHROOM?SHROOM_TURNS:v==I_TORCH?TORCH_TURNS:0); if(k==3){lampOn=v;observe();} if(k==4) nbag=0; if(k==6) burns=v; if(k==7) O[AT(px,py)]=v; if(k==5) G[AT(px,py)]=v; }
+EXPORT(t_gen) int t_gen(u32 s,int len){ return generate(s,len); }
+EXPORT(t_ptr) void*t_ptr(int k){ return k==0?(void*)T:k==1?(void*)O:k==2?(void*)G:k==3?(void*)own:k==4?(void*)mark:k==6?(void*)odd:k==7?(void*)L:k==8?(void*)crack:k==9?(void*)sketch:k==10?(void*)glife:(void*)route; }
+EXPORT(t_n) int t_n(int k){ return k==0?nroute:k==1?nk:k==2?nn:k==3?nins:wisps; }
+EXPORT(t_cell) int t_cell(int x,int y){ return cellAt(x,y); }
+EXPORT(t_grid) int t_grid(int k){ int w=ci((cols-2)/BAG_W,4,6); return k==0?ox+gx0*cw:k==1?oy+gy0*ch:k==2?w*cw:3*ch; }
+EXPORT(t_note) const char*t_note(int id){ return paper[id].s; }
+EXPORT(t_ins) const char*t_ins(int id){ return ins[id].n?insText(id,1):""; }
+EXPORT(t_insat) int t_insat(int id){ return ins[id].at; }
+#endif

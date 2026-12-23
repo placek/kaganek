@@ -2,11 +2,22 @@
 
 Commands an agent must know:
 
-- `make check` — the gate: build the wasm core and run the test suite
-- `make run` — build, then serve the app on http://localhost:5173
+- `make check` — the gate: builds with `-DTEST`, then runs every `*-test.mjs`
+  (~2 min: the walk and return tests play out whole caves, move by move)
+- `make run` — build the published page, then serve it on http://localhost:5173
 
 Everything else is a make target; `make help` lists them with descriptions.
 The shell comes from `shell.nix` via `.envrc` (`use nix`).
+
+The page to edit is `page.html`: `build.sh` pastes the compiled wasm and the
+font into it and writes `index.html`. `core.c` is a single translation unit —
+it includes `gen.c`, `story.c` and `touch.c`.
+
+A push to `main` publishes the page: `.github/workflows/pages.yml` rebuilds it
+from source behind `make check` and deploys it to GitHub Pages.
+
+`README.md` carries the rest: what each file holds, what the generator
+guarantees, which constants tune the cave.
 
 <!-- graft:start -->
 ## Graft — repo context graph
