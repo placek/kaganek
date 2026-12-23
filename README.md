@@ -24,7 +24,7 @@ Podgląd jaskini jako tekstu: `node gen-test.mjs show <liczba> <długość>` (po
 
 ### Co generator gwarantuje
 
-- Do Artefaktu dochodzi się bez tajemnych przejść; zamykają one tylko ślepe odnogi. Flaszki potrzebne na drogę nie leżą za nimi.
+- Do Artefaktu dochodzi się bez tajemnych przejść; zamykają one tylko ślepe odnogi. Flakoniki potrzebne na drogę nie leżą za nimi.
 - Za obowiązkową przeprawą nie ma już korzeni do spalenia, a przed nią leży krzemień.
 - Powrót jest możliwy z pustym plecakiem, bez oliwy i po ciemku: `wayBack()` odrzuca jaskinię, w której trzeba by być pod wodą dłużej niż `AIR_MAX-3` tur z rzędu.
 - `return-test.mjs` sprawdza to prawdziwymi ruchami w silniku, także z losowych miejsc w odnogach.

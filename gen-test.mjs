@@ -16,5 +16,5 @@ for(const len of[60,120,200,400,800,2000]){let bad=0,err=0,t=0,mx=0,cr=0,gates=0
   ins+=X.t_n(3)-1;for(let i=0;i<N;i++){fl+=G[i]==1;fk+=G[i]==3;th+=T[i]==6;dr+=T[i]==13}
   // krzemień przed przeprawą
   if(X.get(16)){const d=bfs(h,T,c=>c==0||c==9||c==4);let ok=0;for(let i=0;i<N;i++)if(G[i]==3&&d[i]>=0)ok=1;if(!ok)console.log('brak krzemienia',s,len)}}
- console.log(len,{zle:bad,objazd:by,odchylka:(err/n*100).toFixed(1)+'%',zakres:[lo,hi],ms:(t/n).toFixed(0),maxms:mx.toFixed(0),bramy:(gates/n).toFixed(2),przeprawy:(cr/n).toFixed(2),napisy:(ins/n).toFixed(1),flaszki:(fl/n).toFixed(1),krzemienie:(fk/n).toFixed(1),przejscia:(dr/n).toFixed(1),korzenie:(th/n).toFixed(0)})}
+ console.log(len,{zle:bad,objazd:by,odchylka:(err/n*100).toFixed(1)+'%',zakres:[lo,hi],ms:(t/n).toFixed(0),maxms:mx.toFixed(0),bramy:(gates/n).toFixed(2),przeprawy:(cr/n).toFixed(2),napisy:(ins/n).toFixed(1),flakoniki:(fl/n).toFixed(1),krzemienie:(fk/n).toFixed(1),przejscia:(dr/n).toFixed(1),korzenie:(th/n).toFixed(0)})}
 const a=X.t_gen(42,300),A=u8(0).slice(),B=u8(2).slice();X.t_gen(9,90);const b=X.t_gen(42,300);console.log('powtarzalność',a==b&&A.every((v,i)=>v==u8(0)[i])&&B.every((v,i)=>v==u8(2)[i]));

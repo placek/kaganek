@@ -15,7 +15,7 @@ typedef unsigned char u8; typedef unsigned short u16; typedef unsigned int u32;
 
 // ───────── strojenie ─────────
 #define FUEL_MAX   300     // pełny zbiornik, w turach
-#define FUEL_FLASK 130     // tyle daje jedna flaszka
+#define FUEL_FLASK 130     // tyle daje jeden flakonik
 #define FUEL_LOW    90     // powyżej jasność jest stała, poniżej lampka przygasa
 #define LAMP_R      9.5f   // zasięg przy pełnej jasności
 #define TORCH_TURNS 260    // jak długo pali się pochodnia od chwili odpalenia
@@ -149,7 +149,7 @@ static const struct {u8 n,x[6],y[6];const char*feel;} SH[SN]={
   {1,{0},{0},"coś małego"},{3,{0,0,0},{0,1,2},"coś podłużnego"},{4,{0,0,0,1},{0,1,2,2},"coś kanciastego"},{4,{0,1,2,1},{0,0,0,1},"coś miękkiego"},{6,{0,1,0,1,0,1},{0,0,1,1,2,2},"coś ciężkiego"},{4,{0,1,0,1},{0,0,1,1},"coś cienkiego"}};
 typedef struct {const char*nom,*acc; char g; u8 sh,col; const char*desc;} Kind;
 static const Kind K[IN_]={{"","",' ',0,B4,""},
-  {"flaszka oliwy","flaszkę oliwy",'!',S_ELL,YELLOW,"flaszka oliwy"},
+  {"flakonik oliwy","flakonik oliwy",'!',S_ELL,YELLOW,"flakonik oliwy"},
   {"świecący grzyb","świecącego grzyba",'m',S_TEE,AQUA,"świecący grzyb"},
   {"krzemień","krzemień",'^',S_DOT,B7,"krzemień, skrzesze ogień"},
   {"kamyk","kamyk",'o',S_DOT,B4,"zwykły kamyk"},
@@ -360,7 +360,7 @@ static void fireTurn(void){
     for(int k=0;k<4;k++) if(flammable(d[k])&&rf()<(T[d[k]]==OIL?.75f:.5f)) nxt[d[k]]=1;
     if(G[i]==I_SHROOM||G[i]==I_BONE||G[i]>=I_NOTE) G[i]=0;                                   // przepada w ogniu
     if(G[i]==I_TORCH) onfire[i]=1;
-    if(G[i]==I_FLASK&&burn[i]<=2){ G[i]=0; burn[i]=12; T[i]=OIL; if(vis[i]) say("Flaszka pęka w ogniu i oliwa bucha płomieniem.",1); }
+    if(G[i]==I_FLASK&&burn[i]<=2){ G[i]=0; burn[i]=12; T[i]=OIL; if(vis[i]) say("Flakonik pęka w ogniu i oliwa bucha płomieniem.",1); }
     if(--burn[i]==0){ T[i]=ASH; dirty=1; } }
   for(int i=0;i<N;i++) if(nxt[i]||(onfire[i]&&flammable(i))) ignite(i);        // płonąca pochodnia zajmuje trawę, na której leży
 }

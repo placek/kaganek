@@ -290,7 +290,7 @@ static int build(int K,int L_,int*home){
     int to=AT(nd[nd[i].up].cx,nd[nd[i].up].cy); if(dist[to]<0) continue; for(int j=to;j>=0;j=prv[j]) way[m++]=j; for(int t=0;t<12;t++) if(roof(way,m,1)) break; }
   // sprawdzian: spalone przejścia = Artefakt osiągalny
   for(int k=0;k<ng;k++) T[gate[k]]=FLOOR; bfs(*home,0,0); int ok=dist[goal]>=0&&wayBack(goal,*home);
-  // oliwa na drogę nie może zależeć od znalezienia tajemnych przejść: ile flaszek zostało za nimi, tyle dokładamy gdzie indziej
+  // oliwa na drogę nie może zależeć od znalezienia tajemnych przejść: ile flakoników zostało za nimi, tyle dokładamy gdzie indziej
   int open_=0; for(int i=0;i<N;i++) open_+=G[i]==I_FLASK&&dist[i]>=0&&depth(i)<2; for(int t=0;open_<nf&&t<60;t++){ int i=spot(1,(int)(rf()*realLen)); if(i>=0&&dist[i]>=0&&!crack[i]){ item(i,I_FLASK); open_++; } }
   for(int k=0;k<ng;k++) T[gate[k]]=THICKET;
   return ok&&G[goal]==I_SEAL;

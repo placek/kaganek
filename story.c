@@ -90,7 +90,7 @@ static void makeTale(void){                      // po ułożeniu ciała: bodyNa
   tale.lead=rnd()%4; tale.why=rnd()%4; tale.days=5+rnd()%5; tale.first=bodyName; tale.wait=tale.first==2?0:2; tale.var=rnd();
   for(int k=0;k<CL_N;k++) tale.fact[k]=-1; tale.fact[CL_LEAD]=tale.lead; tale.fact[CL_WHY]=tale.why; tale.fact[CL_DAYS]=tale.days; tale.fact[CL_FIRST]=tale.first; }
 static const char*bodyDesc(void){               // co widać przy ciele jednego z czwórki
-  static char b[200]; static const char*const AT[4]={"z rylcem w dłoni","z kompasem w dłoni","przy pustych flaszkach","z młotkiem geologa"};
+  static char b[200]; static const char*const AT[4]={"z rylcem w dłoni","z kompasem w dłoni","przy pustych flakonikach","z młotkiem geologa"};
   int k=cat(b,0,"Leży tu "); k=cat(b,k,fem(bodyName)?"kobieta ":"mężczyzna "); k=cat(b,k,AT[bodyName&3]); k=cat(b,k,". Na lampce wydrapane: "); k=cat(b,k,nameOf(bodyName)); cat(b,k,"."); return b; }
 
 // ── kartka przy ciele: jedno zdanie, prawdziwe albo (gdy to jej kolej na kłamstwo) nie ──
@@ -119,7 +119,7 @@ static const struct {u8 r; const char*t;} DOUBT[]={            // r: kto to pisz
   {2,"{3} nie śpi. Mówi, że liczy krople. Ja nie słyszę żadnych kropli. {s}"},
   {2,"{1} narysowa<1|ł|ła> ten korytarz cztery razy. Każdy rysunek jest staranny. {s}"},
   {3,"Grzyby gasną, gdy przechodzimy. Światło lampek je onieśmiela, rzecz jasna. {s}"},
-  {2,"Policzy[łem|łam] flaszki. Wyszło o jedną więcej, niż wnios[łem|łam]. Policzę jutro. {s}"},
+  {2,"Policzy[łem|łam] flakoniki. Wyszło o jeden więcej, niż wnios[łem|łam]. Policzę jutro. {s}"},
   {1,"Igła wskazuje w dół. Tak się nie dzieje, więc zapisuję, że wskazuje północ. {s}"},
   {2,"{0} mówi do ściany. Twierdzi, że czyta na głos. {s}"},
   {1,"Jeśli ktoś to znajdzie: wejście jest wyjściem. Pilnuj, którędy szedłeś. {s}"},
