@@ -14,7 +14,7 @@ static int actions(Act*o){
   const char*u; if(G[me]&&!onfire[me]&&!burn[me]){ const char*s=depth(me)>1?"z dna":name(G[me],me,1,&u); label(&o[n++],"Podnieś",s,5); }
   else if(O[me]==O_BODY&&loot(me)) label(&o[n++],"Przeszukaj","",5);
   const int D[4]={-W,-1,W,1}; for(int k=0;k<4&&n<2;k++) if(gap(me+D[k])){ label(&o[n++],"Przesuń","kamień",8); break; }
-  if((!n||o[0].code!=8)&&n<2&&!lampOn&&fuel>0&&depth(me)<2) for(int k=0;k<5;k++){ int i=k<4?me+D[k]:me; if(burn[i]||onfire[i]){ label(&o[n++],"Odpal","lampkę",8); break; } }
+  if((!n||o[0].code!=8)&&n<2&&!lampOn&&fuel>0&&depth(me)<2) for(int k=0;k<5;k++){ int i=k<4?me+D[k]:me; if(burn[i]||onfire[i]||paperT){ label(&o[n++],"Odpal","lampkę",8); break; } }
   for(int k=0;k<4&&n<2;k++) if(T[me+D[k]]==CAVE&&(lum(L[me+D[k]])>.02f||felt==me+D[k])){ label(&o[n++],"Odgarnij","głazy",k); break; }
   if(n<2&&lampOn&&fuel>FIRE_COST&&(n==0||o[0].code!=8)){ int t=tinder(&dead); if(t>=0) label(&o[n++],T[t]==THICKET&&G[t]!=I_TORCH?"Spal":"Zapal",G[t]==I_TORCH?"pochodnię":O[t]==O_PIT?"ognisko":T[t]==THICKET?"korzenie":T[t]==OIL?"olej":"trawę",8); }
   if(!n||(n==1&&o[0].code==8)) label(&o[n++],"Czekaj","turę",4);
@@ -74,13 +74,14 @@ static int touchAct(int a){                          // 1: obsłużone tutaj
   if(a==58){ logOpen=!logOpen; logUp=0; if(mode==4) arrange(11); mode=0; bagOpen=0; return 1; }
   if(!bagOpen) return 0;
   if(a==15){ turnPiece(); return 1; } if(a==11){ if(mode==4) arrange(11); mode=0; return 1; }
-  if((a==60||a==61)&&mode!=4){ if(!nbag) return 1; if(a==60){ int k=bag[sel].k; use(sel); if(k>=I_NOTE||!nbag) bagOpen=0; } else leave(sel); if(sel>=nbag) sel=nbag?nbag-1:0; return 1; }
+  if(a==62&&mode!=4){ if(nbag){ int n=nbag; burnPaper(sel); if(nbag<n) bagOpen=0; } if(sel>=nbag) sel=nbag?nbag-1:0; return 1; }
+  if((a==60||a==61)&&mode!=4){ if(!nbag) return 1; if(a==60){ int k=bag[sel].k; use(sel); if(isPaper(k)||!nbag) bagOpen=0; } else leave(sel); if(sel>=nbag) sel=nbag?nbag-1:0; return 1; }
   return 0; }
 
 // ── rysowanie ──
 static void key(int x,int y,int w,int h,const char*a,const char*b,int code,int on){      // przycisk pod palec, do dwóch wierszy
   C3 bg=over(x,y,w,h)?P[B3]:mix(P[B1],P[B2],on?.8f:.35f); fill(x,y,w,h,bg); for(int j=0;j<h;j++) setc(x+w-1,y+j,0x2595,sc(P[B0],.6f));
-  if(h>2) for(int i=0;i<w;i++) setc(x+i,y+h-1,0x2581,sc(P[B0],.6f));
+  if(h>2||(h==2&&!*b)) for(int i=0;i<w;i++) setc(x+i,y+h-1,0x2581,sc(P[B0],.6f));
   int la=slen(a),lb=0; const char*p=b; while(*p&&lb<w-1){ if(*p==' '&&slen(b)>w-2) break; utf(&p); lb++; } int two=lb>0&&h>1,ty=y+(h-1-two)/2; text(x+(w-la)/2,ty,a,on?P[YELLOW]:P[B5]);
   if(two){ int X=x+(w-lb)/2; const char*q=b; for(int i=0;i<lb;i++) setc(X+i,ty+1,utf(&q),on?P[B6]:P[B4]); } hot(x,y,w,h,code); }
 static void ctx(int x,int y,int w,int h,int vertical){ Act o[3]; int n=actions(o); for(int i=0;i<n;i++){ if(vertical) key(x,y+i*(h/n),w,i==n-1?h-i*(h/n):h/n-1,o[i].a,o[i].b,o[i].code,i==0&&o[i].code!=4); else key(x+i*(w/n),y,i==n-1?w-i*(w/n):w/n,h,o[i].a,o[i].b,o[i].code,i==0&&o[i].code!=4); } }
@@ -97,8 +98,8 @@ static void sheet(void){                             // plecak wysunięty na map
   fill(x,y,w,h,sc(P[B0],.85f)); for(int j=y;j<y+h;j++)for(int i=x;i<x+w;i++) if(i<cols&&j<rows) scr[j*cols+i].bg=sc(P[B0],.8f+.1f*hf(i,j,9)); bagHead(x,y,w);
   const char*u="",*n=nbag?name(bag[sel].k,bag[sel].k*31+sel,0,&u):"pusty"; if(now-tipAt<3) text(x+1,y+1,tip,P[ORANGE]); else { int e=text(x+1,y+1,n,P[YELLOW]); e=text(e,y+1,u,P[YELLOW]); if(nbag&&w-e>17) text(x+w-17,y+1,mode==4?"znajdź miejsce":"stuknij: obrót",P[B4]); }
   int m=mode; if(!mode&&nbag) mode=3; bagGrid(land?x+1:x+(w-gw)/2,y+2); if(!m) mode=0;
-  int by=y+2+BCH*BAG_H; if(land){ int X=x+gw+3,H_=(BCH*BAG_H+1)/3; if(mode==4){ key(X,y+2,14,H_,"Obróć","",15,1); key(X,y+2+H_+1,14,H_,"Odłóż","",11,0); } else { key(X,y+2,14,H_-1,"Użyj","",60,nbag); key(X,y+2+H_,14,H_-1,"Upuść","",61,0); key(X,y+2+2*H_,14,H_-1,"Zamknij","",56,0); } }
-  else { int c=w/3; if(mode==4){ key(0,by+1,w/2,3,"Obróć","",15,1); key(w/2,by+1,w-w/2,3,"Odłóż","",11,0); } else { key(0,by+1,c,3,"Użyj","",60,nbag); key(c,by+1,c,3,"Upuść","",61,0); key(2*c,by+1,w-2*c,3,"Zamknij","",56,0); } }
+  int by=y+2+BCH*BAG_H; if(land){ int X=x+gw+3,H_=(BCH*BAG_H+1)/3; if(mode==4){ key(X,y+2,14,H_,"Obróć","",15,1); key(X,y+2+H_+1,14,H_,"Odłóż","",11,0); } else { key(X,y+2,14,H_-1,"Użyj","",60,nbag); key(X,y+2+H_,14,H_-1,"Upuść","",61,0); int p_=nbag&&isPaper(bag[sel].k)?6:0; if(p_) key(X,y+2+2*H_,p_,H_-1,"Spal","",62,0); key(X+p_,y+2+2*H_,p_?8:14,H_-1,"Zamknij","",56,0); } }
+  else { int c=w/3; if(mode==4){ key(0,by+1,w/2,3,"Obróć","",15,1); key(w/2,by+1,w-w/2,3,"Odłóż","",11,0); } else { int p_=nbag&&isPaper(bag[sel].k); if(p_) c=w/4; key(0,by+1,c,3,"Użyj","",60,nbag); key(c,by+1,c,3,"Upuść","",61,0); if(p_) key(2*c,by+1,c,3,"Spal","",62,0); int z_=(2+p_)*c; key(z_,by+1,w-z_,3,"Zamknij","",56,0); } }
 }
 static void touchScreen(void){
   int X,Y,Wd,Ht; pane(&X,&Y,&Wd,&Ht); nbtn=0; for(int y=0;y<rows;y++)for(int x=0;x<cols;x++){ int in=x>=X&&y>=Y&&x<X+Wd&&y<Y+Ht; if(in) scr[y*cols+x].g=HOLE; }
@@ -107,12 +108,12 @@ static void touchScreen(void){
   if(touchUI==1){
     panel(0,0,cols,2); int e=text(1,0,"Kaganek",P[YELLOW]); e=text(e+2,0,"tura ",P[B3]); text(e,0,b,P[B4]); e=text(1,1,"ziarno ",P[B3]); e=text(e,1,seedS,P[B4]); char l[8]; digits(length_,l); e=text(e+2,1,"długość ",P[B3]); text(e,1,l,P[B4]); key(cols-6,0,6,2,"?","",16,0);
     int y=Y+Ht; panel(0,y,cols,rows-y); lampRow(1,y,cols-2); y++; logPane(1,y,cols-2,3); hot(0,y,cols,3,58); y+=3; underLine(1,y,cols-2,2); y+=2;
-    int s=ci(cols/4,8,14); if(arrows_){ dpad(0,y,21,6); ctx(21,y,cols-21,6,1); y+=6; s=cols/2; key(0,y,cols-s,rows-y,"Knot",wick?"podkręć":"skręć",10,0); }
-    else { key(0,y,s,rows-y,"Knot",wick?"podkręć":"skręć",10,0); ctx(s,y,cols-2*s,rows-y,0); }
+    int s=ci(cols/4,8,14); if(arrows_){ dpad(0,y,21,6); ctx(21,y,cols-21,6,1); y+=6; s=cols/2; int h_=(cols-s)/2; key(0,y,h_,rows-y,"Knot",wick?"podkręć":"skręć",10,0); key(h_,y,cols-s-h_,rows-y,hood?"Odsłoń":"Zasłoń","lampkę",54,hood); }
+    else { int h_=(rows-y)/2; key(0,y,s,h_,wick?"Knot ▲":"Knot ▼","",10,0); key(0,y+h_,s,rows-y-h_,hood?"Odsłoń":"Zasłoń","",54,hood); ctx(s,y,cols-2*s,rows-y,0); }
     key(cols-s,y,s,rows-y,"Plecak","",56,0);
   } else {
     int R=X+Wd,y=Ht; panel(0,0,X,rows); panel(R,0,cols-R,rows); panel(X,y,Wd,rows-y); lampRow(X+1,y,Wd-2); logPane(X+1,y+1,Wd-2,2); hot(X,y+1,Wd,2,58); underLine(X+1,y+3,Wd-2,1);
-    int k=ci(rows/4,3,5); int q=X-8; key(0,0,q,k,"?","",16,0); key(q,0,8,k,"Knot",wick?"podkręć":"skręć",10,0);
+    int k=ci(rows/4,3,5); int q=X-8; key(0,0,arrows_?6:q,k,"?","",16,0); if(arrows_) key(6,0,8,k,hood?"Odsłoń":"Zasłoń","",54,hood); else key(0,k,X,ci(rows-3*k,3,k),hood?"Odsłoń":"Zasłoń","lampkę",54,hood); key(q,0,8,k,"Knot",wick?"podkręć":"skręć",10,0);
     if(arrows_){ key(0,k,X,k,"Plecak","",56,0); dpad(0,rows-2*k,X-1,2*k); } else key(0,rows-2*k,X,2*k,"Plecak","",56,0);
     Act o[3]; actions(o); if(o[0].code==4) ctx(R,0,cols-R,rows,1); else { key(R,0,cols-R,k,"Czekaj","turę",4,0); ctx(R,k+1,cols-R,rows-k-1,1); } }
   if(logOpen){ fill(X,0,Wd,Y+Ht,sc(P[B0],.8f)); nbtn=0; rule(X,0,Wd,"Dziennik"); logPane(X+1,1,Wd-2,Y+Ht-4); int c_=lastRead&&phase==1?Wd/3:0,d_=c_?c_:Wd/2; if(c_) key(X,Y+Ht-3,c_,3,accused==lastRead?"Cofnij":"Kłamie!","ostatnia kartka",14,0); key(X+c_,Y+Ht-3,d_,3,"Zagadka","",57,0); key(X+c_+d_,Y+Ht-3,Wd-c_-d_,3,"Zamknij","",58,0); }

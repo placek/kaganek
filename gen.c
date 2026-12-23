@@ -140,9 +140,9 @@ static const char*const TXT[4][7]={{
   "Rowki wypełniono czymś ciemnym, co nie jest farbą.",
   "Pod znakami są ślady klękania, całe pokolenia śladów."}};
 static int txtAt[4];
-static int newIns(const char*sign,int tier,int col){ if(nins>=MARKS) return 0; ins[nins].sign=sign; ins[nins].text=TXT[tier][txtAt[tier]++%7]; ins[nins].col=col; ins[nins].n=0; return nins++; }
+static int newIns(const char*sign,int tier,int col){ if(nins>=MARKS) return 0; ins[nins].sign=sign; ins[nins].text=TXT[tier][txtAt[tier]++%7]; ins[nins].col=col; ins[nins].n=0; ins[nins].cold=0; return nins++; }
 static void put1(int i,int id,int pos){ mark[i]=id; mpos[i]=pos; }
-static int edgeW(int i){ int x=i%W,y=i/W; if(x<3||y<3||x>W-4||y>H-4||T[i]!=WALL||mark[i]) return 0; for(int k=0;k<4;k++) if(T[i+N4[k]]!=WALL&&T[i+N4[k]]!=EXIT) return 1; return 0; }
+static int edgeW(int i){ int x=i%W,y=i/W; if(x<3||y<3||x>W-4||y>H-4||T[i]!=WALL||mark[i]||mica[i]) return 0; for(int k=0;k<4;k++) if(T[i+N4[k]]!=WALL&&T[i+N4[k]]!=EXIT) return 1; return 0; }
 static int inscribe(int at,int tier){          // słowo ryte wzdłuż załomu skały w pobliżu pola at
   int st=-1; for(int t=0;t<60&&st<0;t++){ int i=at+ri(-3,3)+ri(-3,3)*W; if(i>4*W&&i<N-4*W&&edgeW(i)) st=i; } if(st<0) return 0;
   int n=yes(.28f)?4:2,gap=yes(.25f)?2:1,p[12],len=0; p[len++]=st;
@@ -151,6 +151,12 @@ static int inscribe(int at,int tier){          // słowo ryte wzdłuż załomu s
   int id=newIns("",tier,yes(.45f)?ORANGE:B6); if(!id) return 0; ins[id].n=n; ins[id].at=st;
   int rev=p[0]>p[(n-1)*gap]; for(int q=0;q<n;q++) put1(p[q*gap],id,rev?n-1-q:q); return 1;
 }
+static int coldIns(int at){                    // napis, który widać tylko w świetle grzyba, kryształu albo ognika
+  static const char*const C[3]={"Znaki są w samej skale, nie na niej. Przy płomieniu gasną.","Znaki świecą zielonkawo i nie dają się zetrzeć.","Nie ma tu rowków ani farby. Świeci sama skała."};
+  if(!inscribe(at,2)) return 0; ins[nins-1].cold=1; ins[nins-1].col=AQUA; ins[nins-1].text=C[rnd()%3]; return 1; }
+static void micaAt(int i){                      // tafla miki: 1–3 pola skały naprzeciw otwartej przestrzeni
+  for(int k=0;k<4;k++){ int d=N4[k],s=d==1||d==-1?W:1,j=i+d,free_=1; if(T[j]!=WALL||mark[j]||mica[j]) continue; for(int q=0;q<6;q++) free_&=!opaque(i-d*q); if(!free_) continue;
+    for(int q=-1;q<2;q++){ int w=j+q*s; if(T[w]==WALL&&!mark[w]&&!opaque(w-d)) mica[w]=1; } return; } }
 static void picture(int cx,int y,int tier){    // rysunek kilkurzędowy nad podłogą
   static const char*const PIC="◉∴Ψ△∿∿∿"; static const int px_[7]={0,-1,0,1,-1,0,1},py_[7]={-2,-1,-1,-1,0,0,0};
   for(int k=0;k<7;k++) if(T[AT(cx+px_[k],y+py_[k])]!=WALL) return; int id=newIns(PIC,tier,ORANGE); if(id) for(int k=0;k<7;k++) put1(AT(cx+px_[k],y+py_[k]),id,k); }
@@ -210,7 +216,7 @@ static int wayBack(int from,int home){
   while(a!=b&&cnt++<N*8){ int i=qq[a]; a=(a+1)%(N*2); if(i==home) return 1; for(int k=0;k<4;k++){ int j=i+N4[k]; if(!freeC(j)||T[j]==EXIT) continue; int v=T[j]==DEEP?best[i]+1:0; if(v>AIR_MAX-3||v>=best[j]) continue; best[j]=v; qq[b]=j; b=(b+1)%(N*2); } }
   return 0; }
 static int build(int K,int L_,int*home){
-  for(int i=0;i<N;i++){ T[i]=WALL; O[i]=G[i]=mark[i]=mpos[i]=odd[i]=sure[i]=crack[i]=burn[i]=vis[i]=mem[i]=known[i]=onfire[i]=0; life[i]=glife[i]=0; own[i]=0; L[i]=S[i]=(C3){0,0,0}; }
+  for(int i=0;i<N;i++){ T[i]=WALL; O[i]=G[i]=mark[i]=mpos[i]=mica[i]=shown[i]=glint[i]=odd[i]=sure[i]=crack[i]=burn[i]=vis[i]=mem[i]=known[i]=onfire[i]=0; life[i]=glife[i]=0; own[i]=0; L[i]=S[i]=(C3){0,0,0}; }
   wisps=0; nins=1; crossing=0; for(int k=0;k<4;k++) txtAt[k]=rnd()%7;
   if(!layout(K)) return 0;
   // rodzaje komnat: co kilka węzłów trasy głównej coś, co ktoś kiedyś uporządkował
@@ -301,6 +307,12 @@ static int build(int K,int L_,int*home){
   // oliwa na drogę nie może zależeć od znalezienia tajemnych przejść: ile flakoników zostało za nimi, tyle dokładamy gdzie indziej
   int open_=0; for(int i=0;i<N;i++) open_+=G[i]==I_FLASK&&dist[i]>=0&&depth(i)<2; for(int t=0;open_<nf&&t<60;t++){ int i=spot(1,(int)(rf()*realLen)); if(i>=0&&dist[i]>=0&&!crack[i]){ item(i,I_FLASK); open_++; } }
   for(int k=0;k<ng;k++) T[gate[k]]=THICKET;
+  // odblaskowe kamyki po drodze, pierwszy blisko wejścia
+  for(int n=round_(2.2f+realLen/260.f),k=0;k<n;k++){ int i=spot(1,k?(int)(realLen*(k+rf()*.8f)/n):ri(8,28)); if(i>=0) item(i,I_GLINT); }
+  // tafle miki i napisy, które widać tylko w zimnym świetle: przy części kryształów i tu i ówdzie przy drodze
+  for(int w=round_(1.4f+realLen/160.f),t=0;w>0&&t<400;t++){ int i=cells_[rnd()%ncell],was=0; if(!freeC(i)||opaque(i)) continue; for(int k=0;k<4;k++) was|=mica[i+N4[k]]; if(was) continue; micaAt(i); for(int k=0;k<4;k++) if(mica[i+N4[k]]){ w--; break; } }
+  for(int i=0;i<N;i++) if(O[i]==O_CRYSTAL&&yes(.6f)) for(int t=0;t<6;t++) if(coldIns(i)) break;
+  for(int w=round_(.8f+realLen/260.f),t=0;w>0&&t<60;t++){ int i=route[ri(8,nroute-8)]; w-=coldIns(i); }
   return ok&&G[goal]==I_SEAL;
 }
 static int generate(u32 seed,int len){     // zwraca pole startowe

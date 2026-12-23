@@ -6,7 +6,7 @@
 - `trophy.c` – arkusz zagadki, rozstrzygnięcie po wyjściu i Trofea, włączany do `core.c`
 - `page.html` – powłoka: klawisze, atlasy znaków, powiększenie mapy, schematy barw; `build.sh` wkleja do niej wasm i czcionkę i tworzy `index.html`
 - `iosevka.woff2` – podzbiór Iosevki (SIL OFL 1.1, zob. `iosevka-LICENSE.txt`)
-- `gen-test.mjs`, `walk-test.mjs` – testy generatora w Node: `./test.sh`
+- `*-test.mjs` – testy w Node, uruchamia je `./test.sh`; każdy opisuje w pierwszej linii, czego pilnuje
 
 Budowanie: `./build.sh` (clang, wasm-ld, python3 — wszystkie z `shell.nix`, raz `direnv allow`).
 Testy: `./test.sh`. Pozostałe sposoby użycia projektu wylicza `make help`.
@@ -56,6 +56,17 @@ Ogień i woda: `BURN_MAX` (tury w ogniu na całą wyprawę), `AIR_MAX` (tury z r
 Ryzyka: lampka iskrzy na rozlanym oleju (22% na turę), wysokiej trawie (9%) i trawie (5%); przy skręconym knocie 30% tego, nigdy zero (`endTurn()`). Kamień, którego gracz nie rozpoznał w świetle (`known`), przy wejściu na niego w ciemności daje 10% zgonu (rozbita głowa lub skręcony kark, fazy 7 i 8), a 30% potknięcia (`step()`). „?” (`odd`) pojawia się tylko na polu, na którym coś naprawdę jest. Dzikie sale (`wild()`): nierówna gwiazda z sześciu harmonicznych plus 1–2 zatoki. `risk-test.mjs` pilnuje tych liczb; boty w `walk-test` i `return-test` chodzą z zapaloną lampką i czekają, aż dopalą się ogniska od własnej lampki.
 Kilof i odłamek: geolog leży w każdej jaskini (`placeCrew()`). Jego kilof zajmuje 14 z 20 pól plecaka, więc nie mieści się razem z Artefaktem. Użyty (`R`) przy krysztale pęka i zostawia odłamek, który świeci bez końca, ale blisko (`SHARD_R`). Grzybów jest za to mniej.
 Ogniki (`guideTurn()`): przy zapalonej lampce uciekają. Po ciemku najbliższy (do `GUIDE_R` pól) podpływa, a potem prowadzi do Artefaktu albo nad najbliższą głęboką wodę i czeka, gdy gracz zostaje w tyle. `extras-test.mjs` sprawdza te trzy rzeczy.
+
+### Światło
+
+Oczy (`eyes()`): po `ADAPT_T` turach bez płomienia widać szaro pola w zasięgu `NIGHT_R`, więc nieznany kamień przestaje grozić potknięciem. Nagły blask płomienia (od `BRIGHT`) oślepia wtedy na `BLIND_T` tur: niczego nie da się rozpoznać ani przeczytać, a kamień znów jest groźny. Zimne światło oczom nie przeszkadza.
+Zasłona lampki (`X`): płomień pali się dalej i zużywa połowę oliwy, ale nie świeci, nie iskrzy i nie płoszy ogników. Zasłonięcie i odsłonięcie trwa turę.
+Palenie kartek (`P`; w dotyku przycisk „Spal” w plecaku): kartka daje światło na `NOTE_TURNS` tur, mapa na `MAP_TURNS`. Ogień trzeba wziąć z lampki, z ognia obok albo z krzemienia. Od płonącej kartki odpala się lampkę i podpałkę (`F`). Treść przepada, a z mapą także jej zarys (`burnMap()`).
+Zimne światło (`coldK`, `CL`): grzyby, kryształy, odłamek i ogniki. Tylko w nim widać część napisów (`ins[].cold`, `lit()`); przy płomieniu gasną. Wskazują najbliższe tajne przejście i to, co za nim leży (`coldDoor()`), i jak wszystkie znaki nie kłamią.
+Odblaskowe kamyki (`I_GLINT`): widać je z każdej odległości w linii wzroku, jeśli tylko na gracza pada jakieś światło. Same nie świecą. Nadają się na znaczniki drogi powrotnej.
+Tafle miki (`mica`, `reflect()`): pola skały, które oddają padające światło na otoczenie. Światło niesione przez gracza łapią z `MICA_FAR` pól.
+`light-test.mjs` sprawdza wszystkie te reguły.
+
 Knot (`C`): połowa zasięgu, 2/3 zużycia. Strop: `roofTurn()` w `core.c`, rozmieszczenie `roof()` w `gen.c`. Poprzednik: `placeBody()`.
 Artefakt niesiony w plecaku wpływa na: kierunek płomienia lampki, blask grzybów (`shy()`), ruch ogników (`wispTurn()`), kolejność znaków (`artShift`), swój opis (`sealLook()`).
 

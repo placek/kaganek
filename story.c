@@ -36,10 +36,11 @@ static void learn(u32 m){
 static int dirOf(int from,int to){ float dx=(to%W-from%W)*.6f; int dy=to/W-from/W; return ab(dx)>ab(dy)?(dx>0?Z_E:Z_W):(dy>0?Z_S:Z_N); }
 static int phrase(char*b,int k,int a,int c){      // „krzemień przy wodzie”, a nieznane znaki jako …
   int ka=lex>>a&1,kc=lex>>c&1; k=cat(b,k,ka?SG[a].nom:"…"); k=cat(b,k," "); return cat(b,k,kc?SG[c].at:"…"); }
+static const char*insHow(int id,int full){ return ins[id].cold?(full?"Świeci w skale: ":"świeci: "):ins[id].col==ORANGE?(full?"Ochrą, świeżo: ":"ochrą: "):full?"Ryte dawno: ":"ryte: "; }
 static const char*insText(int id,int full){
   static char b[320]; if(!ins[id].n) return ins[id].text; int k=0,miss=0,any=0; for(int f=0;f<ins[id].n;f++) any|=lex>>ins[id].sg[f]&1;
-  if(!any){ k=cat(b,0,ins[id].col==ORANGE?"Ochrą, świeżo: ":"Ryte dawno: "); k=cat(b,k,ins[id].sign); if(full){ k=cat(b,k,". "); cat(b,k,ins[id].text); } else cat(b,k,", nie znasz tych znaków"); return b; }
-  if(full){ k=cat(b,k,ins[id].col==ORANGE?"Ochrą, świeżo: ":"Ryte dawno: "); k=cat(b,k,ins[id].sign); k=cat(b,k,"  „"); } else k=cat(b,k,ins[id].col==ORANGE?"ochrą: ":"ryte: ");
+  if(!any){ k=cat(b,0,insHow(id,1)); k=cat(b,k,ins[id].sign); if(full){ k=cat(b,k,". "); cat(b,k,ins[id].text); } else cat(b,k,", nie znasz tych znaków"); return b; }
+  if(full){ k=cat(b,k,insHow(id,1)); k=cat(b,k,ins[id].sign); k=cat(b,k,"  „"); } else k=cat(b,k,insHow(id,0));
   for(int f=0;f<ins[id].n;f+=2){ if(f) k=cat(b,k,", "); k=phrase(b,k,ins[id].sg[f],ins[id].sg[f+1]); miss|=!(lex>>ins[id].sg[f]&lex>>ins[id].sg[f+1]&1); }
   if(full){ k=cat(b,k,"”."); if(miss){ k=cat(b,k," "); cat(b,k,ins[id].text); } } return b; }
 static u8 veil[N];                                // 0 dostępne od razu, 1 za korzeniami, 2 za tajnym przejściem
@@ -58,6 +59,11 @@ static void fact(int at,int fresh,int*a,int*c){   // prawdziwe zdanie o czymś w
   if(best<0||(!fresh&&hf(at,7,52)<.30f)){ *a=Z_ART; *c=dirOf(at,goalAt); } else { *a=bz; *c=fresh?placeOf(at,best):dirOf(at,best); }
   usedSigns|=1u<<*a|1u<<*c; }
 
+static int coldDoor(int at,int f,int*a,int*c){    // napisy z zimnego światła: najbliższe tajne przejście, potem to, co za nim leży
+  int d=-1,t=-1; float bs=60*60; for(int i=0;i<N;i++) if(T[i]==DOOR){ float x=(i%W-at%W)*.6f,y=i/W-at/W,q=x*x+y*y; if(q<bs){ bs=q; d=i; } }
+  if(d<0) return 0; if(!f){ *a=Z_DOOR; *c=dirOf(at,d); }
+  else { bs=20*20; for(int i=0;i<N;i++) if(veil[i]==2&&thingAt(i)>=0){ float x=(i%W-d%W)*.6f,y=i/W-d/W,q=x*x+y*y; if(q<bs){ bs=q; t=i; } } if(t<0) return 0; *a=thingAt(t); *c=Z_DOOR; }
+  usedSigns|=1u<<*a|1u<<*c; return 1; }
 
 // ── fabuła ──
 // Pula imion: płeć decyduje o końcówkach w zdaniach (w jednej czwórce inicjały się nie powtarzają).
@@ -167,7 +173,7 @@ static void clueText(char*b,Clue c,u32 var){
 enum {K_NONE,K_SIGN,K_DOOR,K_CLUE,K_DOUBT,K_ENT};
 static struct {char s[304]; u32 learn; int read; u8 kind,ck,cn,ca;} paper[NOTES];      // glife leżącej notatki lub mapy = numer (od 1)
 static int entId,lieId;                           // entId: notatka przy wejściu; lieId: kartka, która kłamie
-static u8 sketch[N],anySketch;
+static u8 sketch[N],anySketch,chartOn[8];         // chartOn: mapy obejrzane i niespalone
 static const char*const DOUBT[]={
   "Płomień się chyli. Przeciąg, oczywiście. Szkoda, że nie ma skąd wiać.",
   "Ogniki idą za ruchem powietrza, a powietrze za nami. To proste.",
@@ -191,7 +197,7 @@ static void fillStory(void){                       // po wygenerowaniu jaskini: 
   for(int i=0;i<N;i++){ if(T[i]==CAVE+50) T[i]=THICKET; veil[i]=keep[i]?0:dist[i]>=0?1:2; }
   for(int k=0;k<nroute;k++) if(T[route[k]]==THICKET) veil[route[k]]=3;
   placeCrew();
-  usedSigns=0; for(int id=1;id<nins;id++){ if(!ins[id].n) continue; int k=0; for(int f=0;f<ins[id].n;f+=2){ int a,c; fact(ins[id].at+f,ins[id].col==ORANGE,&a,&c); if(f&&a==ins[id].sg[0]){ a=Z_ART; c=dirOf(ins[id].at,goalAt); usedSigns|=1u<<c; } ins[id].sg[f]=a; ins[id].sg[f+1]=c; }
+  usedSigns=0; for(int id=1;id<nins;id++){ if(!ins[id].n) continue; int k=0; for(int f=0;f<ins[id].n;f+=2){ int a,c; if(!ins[id].cold||!coldDoor(ins[id].at,f,&a,&c)) fact(ins[id].at+f,ins[id].col!=B6,&a,&c); if(f&&a==ins[id].sg[0]){ a=Z_ART; c=dirOf(ins[id].at,goalAt); usedSigns|=1u<<c; } ins[id].sg[f]=a; ins[id].sg[f+1]=c; }
     for(int f=0;f<ins[id].n;f++) k=cat(ins[id].buf,k,SG[ins[id].sg[f]].g); ins[id].sign=ins[id].buf; }
   int door[8],nd_=0; for(int i=0;i<N&&nd_<8;i++) if(T[i]==DOOR) door[nd_++]=i;
   // notatka tuż przy wejściu: nie wchodzi w rachubę zwykłych notatek (te mają numery 1..nreg)
@@ -218,7 +224,7 @@ static void fillStory(void){                       // po wygenerowaniu jaskini: 
       static const char*const S[]={"Skała od północy","Skała od południa","Skała od wschodu","Skała od zachodu"}; int s=d-in==-W?0:d-in==W?1:d-in==1?2:3;
       int k=cat(paper[id].s,0,R[w]); k=cat(paper[id].s,k,S[s]); cat(paper[id].s,k," oddaje chłód. Pchnęliśmy ją razem."); paper[id].kind=K_DOOR; continue; } }
     paper[id].kind=K_DOUBT; fmt(paper[id].s,0,DOUBT[doubt++%ND],rnd()%4,0); }
-  heard=0; for(int r=0;r<5;r++) ans[r]=-1;
+  heard=0; for(int r=0;r<5;r++) ans[r]=-1; for(int k=0;k<8;k++) chartOn[k]=0;
 }
 static void readNote(int id){
   if(id<1||id>nnote) return; char b[320]; int k=cat(b,0,"„"); k=cat(b,k,paper[id].s); cat(b,k,"”"); say(b,3);
@@ -229,8 +235,13 @@ static void accuse(void){                          // gracz wskazuje, która z p
   if(accused==lastRead){ accused=0; say("Cofasz znak z ostatnio przeczytanej kartki.",0); return; }
   accused=lastRead; say3("Znaczysz jako kłamstwo: „",paper[lastRead].s,"”",3); }
 static void cluesRead(int*got,int*all){ *got=*all=0; for(int i=1;i<=nnote;i++) if(paper[i].kind==K_CLUE){ (*all)++; *got+=paper[i].read; } }
-static void readMap(int id){
-  if(id<1||id>nchart) return; int c=chart[id].at,f=chart[id].flip,cx=c%W,cy=c/W; anySketch=1;
+static void drawChart(int id){ int c=chart[id].at,f=chart[id].flip,cx=c%W,cy=c/W; anySketch=1;
   for(int y=-13;y<=13;y++)for(int x=-24;x<=24;x++){ if(x*x*.3f+y*y>172) continue; int sx=cx+(f&1?-x:x),sy=cy+(f&2?-y:y),X=cx+x,Y=cy+y; if(sx<1||sy<1||sx>=W-1||sy>=H-1||X<1||Y<1||X>=W-1||Y>=H-1) continue;
     int i=AT(sx,sy),v=0; if(!ROCK(T[i])&&T[i]!=THICKET) v=2; else for(int q=0;q<8;q++) if(!ROCK(T[i+N8[q]])) v=1; if(v) sketch[AT(X,Y)]=v; }
+}
+static int burnMap(int id){                         // zwraca, czy rysunek był już obejrzany; zostają tylko te z pozostałych map
+  if(id<1||id>nchart) return 0; int was=chartOn[id]; chartOn[id]=0; anySketch=0; for(int i=0;i<N;i++) sketch[i]=0;
+  for(int k=1;k<=nchart;k++) if(chartOn[k]) drawChart(k); return was; }
+static void readMap(int id){
+  if(id<1||id>nchart) return; int f=chart[id].flip; chartOn[id]=1; drawChart(id);
   say(f?"Rysunek okolicy. Na marginesie dopisek: „igła znów krąży”.":"Rysunek okolicy. Na marginesie dopisek: „igła spokojna”.",3); hideMem=0; }
