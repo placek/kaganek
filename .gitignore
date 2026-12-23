@@ -3,3 +3,6 @@ build/
 public/wasm/
 .env
 .direnv/
+
+# graft's local graph cache — regenerable, not committed (run `graft build`).
+/graft/
