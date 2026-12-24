@@ -2,10 +2,11 @@
 
 - `core.c` – rdzeń (C → wasm32, bez libc): tury, ogień, plecak, pole widzenia, światło, interfejs, malowanie pikseli
 - `gen.c` – generator jaskiń, włączany do `core.c`; na górze pliku opis kolejnych kroków
-- `story.c` – słownik znaków (`SG`), generator fabuły (`makeTale()`, `HIST`, `DOUBT`), notatki (`fillStory()`), mapy (`readMap()`), włączany do `core.c`
+- `story.c` – słownik znaków (`SG`), zagadka o czwórce (`makeTale()`, `placeCrew()`, `makePuzzle()`), notatki (`fillStory()`), mapy (`readMap()`), włączany do `core.c`
+- `trophy.c` – arkusz zagadki, rozstrzygnięcie po wyjściu i Trofea, włączany do `core.c`
 - `page.html` – powłoka: klawisze, atlasy znaków, powiększenie mapy, schematy barw; `build.sh` wkleja do niej wasm i czcionkę i tworzy `index.html`
 - `iosevka.woff2` – podzbiór Iosevki (SIL OFL 1.1, zob. `iosevka-LICENSE.txt`)
-- `gen-test.mjs`, `walk-test.mjs` – testy generatora w Node: `./test.sh`
+- `*-test.mjs` – testy w Node, uruchamia je `./test.sh`; każdy opisuje w pierwszej linii, czego pilnuje
 
 Budowanie: `./build.sh` (clang, wasm-ld, python3 — wszystkie z `shell.nix`, raz `direnv allow`).
 Testy: `./test.sh`. Pozostałe sposoby użycia projektu wylicza `make help`.
@@ -24,7 +25,7 @@ Podgląd jaskini jako tekstu: `node gen-test.mjs show <liczba> <długość>` (po
 
 ### Co generator gwarantuje
 
-- Do Artefaktu dochodzi się bez tajemnych przejść; zamykają one tylko ślepe odnogi. Flaszki potrzebne na drogę nie leżą za nimi.
+- Do Artefaktu dochodzi się bez tajemnych przejść; zamykają one tylko ślepe odnogi. Flakoniki potrzebne na drogę nie leżą za nimi.
 - Za obowiązkową przeprawą nie ma już korzeni do spalenia, a przed nią leży krzemień.
 - Powrót jest możliwy z pustym plecakiem, bez oliwy i po ciemku: `wayBack()` odrzuca jaskinię, w której trzeba by być pod wodą dłużej niż `AIR_MAX-3` tur z rzędu.
 - `return-test.mjs` sprawdza to prawdziwymi ruchami w silniku, także z losowych miejsc w odnogach.
@@ -32,10 +33,13 @@ Podgląd jaskini jako tekstu: `node gen-test.mjs show <liczba> <długość>` (po
 ### Fabuła
 
 Znaki nigdy nie kłamią: `fact()` szuka czegoś prawdziwego w okolicy napisu, a `story-test.mjs` sprawdza każde zdanie na mapie. Podgląd tekstów jaskini: `node story-test.mjs <ziarno> <długość>`.
-Fabuła jest proceduralna. `makeTale()` losuje z ziarna czwórkę z imionami i płcią (role: znaki, mapy, zapasy, skały), powód wyprawy, prowadzącego, liczbę dni i to, kto zniknął pierwszy (ten leży w jaskini). To jest prawda jaskini (`tale`). Zamiast pierwszego wpisu w dzienniku tuż przy wejściu leży notatka prowadzącego (`ENTRY`) z imionami, powodem i planem. Dalsze notatki opowiadają tę samą historię w kolejności zdarzeń (`HIST`, głębiej = później), a znaczenie znaków tłumaczy ta sama osoba własnym głosem (`SG[].note`/`alt`). Teksty mają znaczniki: `{0}`–`{3}` imię z roli, `{s}` podpis, `[m|f]` i `<k|m|f>` końcówki wg płci.
-Dziennik tylko opisuje zdarzenia i to, co gracz widzi (`say()`); nie prowadzi narracji: opowieść niosą wyłącznie notatki, napisy i ciała, a wnioski wyciąga gracz.
-Dokładnie jedna notatka w jaskini kłamie: albo jeden z kawałków `HIST` (twierdzi coś innego niż notatka przy wejściu lub ciało), albo kartka przy ciele (`bodyNoteBuild()`). Znaki, wskazówki o tajnych przejściach i mapy nie kłamią. `story-test.mjs` liczy twierdzenia (`t_claim`) względem prawdy (`t_fact`) w 160 jaskiniach i wymaga dokładnie jednego kłamstwa.
-Mapy z pierwszej połowy drogi są wierne, z drugiej odbite lub obrócone. Poznane znaki trzyma przeglądarka (`kaganek.slownik`).
+Fabuła jest zagadką. `makeTale()` losuje z ziarna czwórkę z imionami i płcią; każdy nosi co innego (rylec, kompas, flakoniki, młotek). Jedna osoba zawróciła (nigdy geolog), trzy leżą w jaskini, każda przy czym innym (wypalone ognisko, kryształ, woda), i ktoś z czwórki zawalił przejście. Przy ciałach nie ma imion (`bodyDesc()`): widać przedmiot i miejsce. Notatka przy wejściu podaje tylko powód wyprawy.
+Imiona łączą z przedmiotami i miejscami kartki, po jednym zdaniu na kartce (`Q_*`), leżące tam, dokąd da się dojść bez tajnych przejść. Dokładnie jedna kłamie. `makePuzzle()` dobiera 5–9 zdań tak, że przy tym założeniu pasuje jedno przypisanie imion i jeden sprawca zawału; `story-test.mjs` rozwiązuje każdą zagadkę sam, z mapy i treści kartek, w 240 jaskiniach.
+Odpowiedzi wpisuje się w arkuszu (`Z`; w dotyku: przycisk pod rozwiniętym dziennikiem), wybierając spośród imion, które padły w przeczytanych kartkach. `K` znaczy ostatnio przeczytaną kartkę jako kłamliwą. Po wyjściu na światło dziennik mówi, ile odpowiedzi było trafnych i czy kłamca się zgadza.
+Dziennik tylko opisuje zdarzenia i to, co gracz widzi (`say()`); nie prowadzi narracji: opowieść niosą wyłącznie notatki, napisy i ciała, a wnioski wyciąga gracz. Notatki o znakach, o tajnych przejściach i pozostałe zapiski nie wymieniają imion.
+Zawały (`&`) leżą też od początku: przewężenie na trasie głównej i kilka przed odnogami (`gen.c`). Odgarnia się je rękami.
+Trofea: każdy wyniesiony Artefakt dostaje wygląd wyliczony z ziarna i długości (`artName()`) i trafia na listę z turami i wynikiem zagadki (`kaganek.trofea`, do 48). Lista i zapominanie znaków są na ekranie startowym.
+Mapy z pierwszej połowy drogi są wierne, z drugiej odbite lub obrócone. Poznane znaki trzyma przeglądarka (`kaganek.slownik`); na ekranie startowym można je zapomnieć.
 
 ## Barwy
 
@@ -49,7 +53,21 @@ Częstości w jaskini: `build()` w `gen.c`. Dopiski przy nieodczytanych napisach
 
 Ogień i woda: `BURN_MAX` (tury w ogniu na całą wyprawę), `AIR_MAX` (tury z rzędu pod wodą). Tajemne przejścia (`DOOR`) zamykają tylko ślepe odnogi.
 
-Knot (`C`): połowa zasięgu, 2/3 zużycia. Strop: `roofTurn()` w `core.c`, rozmieszczenie `roof()` w `gen.c`. Poprzednik: `placeBody()`, treść kartek tamże.
+Ryzyka: lampka iskrzy na rozlanym oleju (22% na turę), wysokiej trawie (9%) i trawie (5%); przy skręconym knocie 30% tego, nigdy zero (`endTurn()`). Kamień, którego gracz nie rozpoznał w świetle (`known`), przy wejściu na niego w ciemności daje 10% zgonu (rozbita głowa lub skręcony kark, fazy 7 i 8), a 30% potknięcia (`step()`). „?” (`odd`) pojawia się tylko na polu, na którym coś naprawdę jest. Dzikie sale (`wild()`): nierówna gwiazda z sześciu harmonicznych plus 1–2 zatoki. `risk-test.mjs` pilnuje tych liczb; boty w `walk-test` i `return-test` chodzą z zapaloną lampką i czekają, aż dopalą się ogniska od własnej lampki.
+Kilof i odłamek: geolog leży w każdej jaskini (`placeCrew()`). Jego kilof zajmuje 14 z 20 pól plecaka, więc nie mieści się razem z Artefaktem. Użyty (`R`) przy krysztale pęka i zostawia odłamek, który świeci bez końca, ale blisko (`SHARD_R`). Grzybów jest za to mniej.
+Ogniki (`guideTurn()`): przy zapalonej lampce uciekają. Po ciemku najbliższy (do `GUIDE_R` pól) podpływa, a potem prowadzi do Artefaktu albo nad najbliższą głęboką wodę i czeka, gdy gracz zostaje w tyle. `extras-test.mjs` sprawdza te trzy rzeczy.
+
+### Światło
+
+Oczy (`eyes()`): po `ADAPT_T` turach bez płomienia widać szaro pola w zasięgu `NIGHT_R`, więc nieznany kamień przestaje grozić potknięciem. Nagły blask płomienia (od `BRIGHT`) oślepia wtedy na `BLIND_T` tur: niczego nie da się rozpoznać ani przeczytać, a kamień znów jest groźny. Zimne światło oczom nie przeszkadza.
+Zasłona lampki (`X`): płomień pali się dalej i zużywa połowę oliwy, ale nie świeci, nie iskrzy i nie płoszy ogników. Zasłonięcie i odsłonięcie trwa turę.
+Palenie kartek (`P`; w dotyku przycisk „Spal” w plecaku): kartka daje światło na `NOTE_TURNS` tur, mapa na `MAP_TURNS`. Ogień trzeba wziąć z lampki, z ognia obok albo z krzemienia. Od płonącej kartki odpala się lampkę i podpałkę (`F`). Treść przepada, a z mapą także jej zarys (`burnMap()`).
+Zimne światło (`coldK`, `CL`): grzyby, kryształy, odłamek i ogniki. Tylko w nim widać część napisów (`ins[].cold`, `lit()`); przy płomieniu gasną. Wskazują najbliższe tajne przejście i to, co za nim leży (`coldDoor()`), i jak wszystkie znaki nie kłamią.
+Odblaskowe kamyki (`I_GLINT`): widać je z każdej odległości w linii wzroku, jeśli tylko na gracza pada jakieś światło. Same nie świecą. Nadają się na znaczniki drogi powrotnej.
+Tafle miki (`mica`, `reflect()`): pola skały, które oddają padające światło na otoczenie. Światło niesione przez gracza łapią z `MICA_FAR` pól.
+`light-test.mjs` sprawdza wszystkie te reguły.
+
+Knot (`C`): połowa zasięgu, 2/3 zużycia. Strop: `roofTurn()` w `core.c`, rozmieszczenie `roof()` w `gen.c`. Poprzednik: `placeBody()`.
 Artefakt niesiony w plecaku wpływa na: kierunek płomienia lampki, blask grzybów (`shy()`), ruch ogników (`wispTurn()`), kolejność znaków (`artShift`), swój opis (`sealLook()`).
 
 ## Sterowanie dotykiem (`touch.c`)

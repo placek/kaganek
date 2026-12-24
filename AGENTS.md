@@ -11,7 +11,7 @@ The shell comes from `shell.nix` via `.envrc` (`use nix`).
 
 The page to edit is `page.html`: `build.sh` pastes the compiled wasm and the
 font into it and writes `index.html`. `core.c` is a single translation unit —
-it includes `gen.c`, `story.c` and `touch.c`.
+it includes `gen.c`, `story.c`, `trophy.c` and `touch.c`.
 
 A push to `main` publishes the page: `.github/workflows/pages.yml` rebuilds it
 from source behind `make check` and deploys it to GitHub Pages.

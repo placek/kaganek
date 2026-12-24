@@ -1,0 +1,64 @@
+// KAGANEK — zagadka (arkusz odpowiedzi), rozstrzygnięcie po wyjściu i Trofea (włączane do core.c).
+
+// ── Trofea: każdy wyniesiony Artefakt znaczy jedną wyprawę i ma własny wygląd, wyliczony z ziarna i długości ──
+#define TRN 48
+static int trof[1+TRN*6];   // [0] liczba; dalej po 6: ziarno (3 × 4 znaki), długość, tury, wynik (trafne w zagadce | kłamca<<4: 0 nie wskazany, 1 trafnie, 2 mylnie)
+EXPORT(trophy_ptr) int*trophy_ptr(void){ return trof; }
+static const u8 ART_COL[8]={B4,ORANGE,YELLOW,B6,PURPLE,B5,BROWN,RED};
+static u32 artHash(const int*e){ u32 h=2166136261u; const u8*s=(const u8*)e; for(int i=0;i<12&&s[i];i++) h=(h^s[i])*16777619u; return hash(h,e[3],91); }
+static int artName(char*b,int k,const int*e){
+  static const char*const MAT[8]={"bazaltow","miedzian","bursztynow","kościan","obsydianow","cynow","glinian","jaspisow"},
+    *const FORM[8]={"dysk","dzwonek","klucz","pierścień","kula","obręcz","tabliczka","czarka"},    // od czwartej: rodzaj żeński
+    *const SIGN[8]={"z trzema nacięciami","o siedmiu bokach","z okiem pośrodku","bez żadnego szwu","ze śladem po łańcuchu","w spiralne rowki","z dziurą na wylot","o podwójnym dnie"};
+  u32 h=artHash(e); int f=(h>>3)&7; k=cat(b,k,MAT[h&7]); k=cat(b,k,f>=4?"a ":"y "); k=cat(b,k,FORM[f]); k=cat(b,k," "); return cat(b,k,SIGN[(h>>6)&7]); }
+static void thisRun(int*e){ u8*s=(u8*)e; for(int i=0;i<12;i++) s[i]=0; for(int i=0;i<12&&seedS[i];i++) s[i]=seedS[i]; e[3]=length_; }
+static void addTrophy(int res){               // ta sama wyprawa drugi raz tylko odświeża swoje trofeum
+  int e[6]={0}; thisRun(e); e[4]=turns; e[5]=res;
+  int n=ci(trof[0],0,TRN),at=n<TRN?n:TRN-1; for(int i=0;i<n;i++){ int*t=trof+1+i*6; if(t[0]==e[0]&&t[1]==e[1]&&t[2]==e[2]&&t[3]==e[3]){ at=i; break; } }
+  if(at==n) n++; for(int i=at;i>0;i--) for(int k=0;k<6;k++) trof[1+i*6+k]=trof[1+(i-1)*6+k];     // najnowsze na górze
+  for(int k=0;k<6;k++) trof[1+k]=e[k]; trof[0]=n; trophNew=1; }
+
+static void verdict(int ph){                  // po wyjściu: czy kłamca i zagadka się zgadzają; z Artefaktem — trofeum
+  if(accused) say(accused==lieId?"Oznaczona notatka rzeczywiście kłamała.":"Oznaczona notatka mówiła prawdę. Skłamała inna.",3);
+  int ok=0,asked=0; for(int r=0;r<5;r++){ asked|=ans[r]>=0; ok+=ans[r]==(r<4?r:tale.fell); }
+  char b[240]; int k;
+  if(asked){ k=cat(b,0,"Zagadka: trafnych odpowiedzi "); k=catn(b,k,ok); cat(b,k," z 5."); say(b,3); }
+  if(ph!=2) return;
+  int e[6]; thisRun(e); k=cat(b,0,"W świetle dnia Artefakt to "); k=artName(b,k,e); cat(b,k,"."); say(b,3);
+  addTrophy(ok|(accused?accused==lieId?1:2:0)<<4); }
+
+static void trophLabel(char*b){ int n=ci(trof[0],0,TRN); if(!n){ cat(b,0,"jeszcze żadnych"); return; } int k=cat(b,0,"pokaż ("); k=catn(b,k,n); cat(b,k,")"); }
+static void signsLabel(char*b){ if(forgetArm){ cat(b,0,"na pewno zapomnieć?"); return; } if(!lex){ cat(b,0,"żadnych jeszcze"); return; }
+  int k=cat(b,0,"zapomnij ("); k=catn(b,k,__builtin_popcount(lex)); cat(b,k,")"); }
+static void trophKey(int a){ if(a==11||a==12||a==90) trophOpen=0; else if(a==0||a==1) trophPage--; else if(a==2||a==3||a==4) trophPage++; trophPage=ci(trophPage,0,ci(trof[0],1,TRN)-1); }
+static void dimAll(void){ for(int i=0;i<cols*rows;i++) if(scr[i].g!=HOLE){ scr[i].bg=sc(scr[i].bg,.45f); scr[i].fg=sc(scr[i].fg,.35f); } nbtn=0; }
+static void trophScreen(void){
+  int w=ci(cols-2,34,68),x=(cols-w)/2,h=ci(rows-2,12,34),y=ci((rows-h)/2,0,99),n=ci(trof[0],0,TRN),end=y+h-4; dimAll(); box(x,y,w,h); text(x+2,y+1,"Trofea",P[YELLOW]);
+  int line=y+3; if(!n) wrap(x+2,line,w-4,"Jeszcze żadnego. Trofeum to Artefakt wyniesiony na światło.",P[B4],1,999);
+  clip1=end;
+  for(int i=trophPage;i<n&&line+1<end;i++){ const int*e=trof+1+i*6; char b[200]; int k=0;
+    u32 ah=artHash(e); setc(x+2,line,'$',P[ART_COL[ah&7]]); artName(b,0,e); line+=wrap(x+4,line,w-6,b,P[B6],1,999);
+    char s[13]; const u8*p=(const u8*)e; for(int j=0;j<12;j++) s[j]=p[j]; s[12]=0;
+    k=cat(b,0,s); k=cat(b,k,"-"); k=catn(b,k,e[3]); k=cat(b,k,", tur "); k=catn(b,k,e[4]); k=cat(b,k,", zagadka "); k=catn(b,k,e[5]&15); k=cat(b,k,"/5");
+    if(e[5]>>4) cat(b,k,(e[5]>>4)==1?", kłamca wskazany":", kłamca chybiony");
+    line+=wrap(x+4,line,w-6,b,P[B4],1,999)+1; }
+  clip1=1<<20;
+  button(x+2,y+h-3,12,2,"wróć",11,1); if(n>1){ button(x+w-12,y+h-3,5,2,"▲",0,0); button(x+w-6,y+h-3,5,2,"▼",2,0); } }
+
+// ── zagadka: kto nosił który przedmiot i kto zawalił przejście; imiona do wyboru to te, które padły w przeczytanych kartkach ──
+static int riddleRow;
+static int nextName(int cur){                 // kolejne poznane imię wg listy imion (nie wg przedmiotów), po ostatnim: brak
+  int at=cur<0?-1:tale.nm[cur],best=-1,bv=NNAME; for(int n=0;n<4;n++) if(heard>>n&1&&tale.nm[n]>at&&tale.nm[n]<bv){ bv=tale.nm[n]; best=n; } return best; }
+static void riddleKey(int a){
+  if(a==57||a==11||a==12||a==16){ riddle=0; return; }
+  if(a==0) riddleRow=(riddleRow+4)%5; else if(a==2) riddleRow=(riddleRow+1)%5;
+  if(a>=80&&a<85) riddleRow=a-80; else if(a!=1&&a!=3&&a!=4) return;
+  if(phase==1) ans[riddleRow]=nextName(ans[riddleRow]); }
+static void riddleScreen(void){
+  static const char*const Q[5]={"Rylec nosi","Kompas nosi","Flakoniki nosi","Młotek nosi","Kto zawalił"};
+  int tall=touchUI?2:1,w=ci(cols-2,34,56),x=(cols-w)/2,h=ci(11+5*tall+(touchUI?0:1),12,rows),y=ci((rows-h)/2,0,99),got,all; char b[200]; int k;
+  dimAll(); box(x,y,w,h); text(x+2,y+1,"Zagadka",P[YELLOW]); int line=y+2; line+=wrap(x+2,line,w-4,"Dokładnie jedna kartka o ludziach kłamie.",P[B5],1,999);
+  cluesRead(&got,&all); k=cat(b,0,"Przeczytane kartki o ludziach: "); k=catn(b,k,got); k=cat(b,k," z "); catn(b,k,all); line+=wrap(x+2,line,w-4,b,P[B4],1,999)+1;
+  for(int r=0;r<5;r++,line+=tall){ const char*v=ans[r]<0?"…":nameOf(ans[r]); text(x+2,line,Q[r],r==riddleRow&&!touchUI?P[YELLOW]:P[B4]); button(x+18,line,w-20,tall,v,80+r,r==riddleRow&&!touchUI); }
+  line++; if(!touchUI&&line<y+h-3) wrap(x+2,line,w-4,"W S wiersz, A D imię",P[B3],1,999);
+  button(x+2,y+h-3,12,2,"wróć",11,1); }

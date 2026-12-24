@@ -20,6 +20,8 @@ for(let s=0;s<+(process.argv[2]||150);s++){const len=[60,150,300,600][s%4];
     if(g){const c=[];const full=path(home,-1,()=>1);for(let i=0;i<4000&&!c.length;i++){const j=rnd(N);if(t[j]&&t[j]!=9&&t[j]!=6&&t[j]!=13&&path(home,j,v=>v==0||v==9))c.push(j)}goal=c[0]}
     const p=path(home,goal,v=>v==0||v==9||(g==0&&v==13));if(!p){bad['brak drogi']=(bad['brak drogi']||0)+1;all++;continue}
     all++;let e=walk(p,true);if(e){bad['tam: '+e]=(bad['tam: '+e]||0)+1;continue}
+    const C=new Uint8Array(mem(),X.t_ptr(8),N),under=[-3,-2,-1,0,1,2,3].some(d=>[-2*W,-W,0,W,2*W].some(e=>C[me()+d+e]));   // pod uzbrojonym stropem się nie czeka
+    for(let w=0;w<90&&!under&&X.get(5)==1;w++){X.t_set(6,0);X.t_set(0,300);X.t_set(3,1);X.act(4)}   // ogień z własnej lampki najpierw dopala się do końca
     X.t_set(4,0);X.t_set(0,0);X.t_set(3,0);X.t_set(6,0);if(!g)X.t_set(2,6);const see=[...p].some(i=>T()[i]==4);deep+=see;
     const back=path(me(),home,v=>v==0||v==9||v==6||v==13);if(!back){bad['brak powrotu']=(bad['brak powrotu']||0)+1;continue}
     dug+=back.some(i=>T()[i]==14);e=walk(back,false);if(!e&&(X.get(6)||X.get(1)>(g?0:1)))e='miał światło lub rzeczy';if(e){bad['z powrotem: '+e]=(bad['z powrotem: '+e]||0)+1;continue}ok++}}

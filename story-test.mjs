@@ -1,4 +1,4 @@
-// Czy znaki mówią prawdę, notatki się zapełniają, a znak da się poznać; czy fabuła jest spójna i kłamie dokładnie jedna notatka.
+// Czy znaki mówią prawdę, notatki się zapełniają, a znak da się poznać; czy zagadka o czwórce ma jedno rozwiązanie z jedną kłamliwą kartką.
 // Bez argumentu: statystyka; z argumentem: teksty jednej jaskini.
 import fs from 'fs';
 const X=(await WebAssembly.instantiate(fs.readFileSync('core.wasm'))).instance.exports,W=288,N=W*220,mem=()=>X.memory.buffer,dec=new TextDecoder();
@@ -6,7 +6,7 @@ const str=p=>{const b=new Uint8Array(mem(),p);return dec.decode(b.subarray(0,b.i
 X.init(0,3);X.recolor();X.charset();X.resize(1280,800,11,20);X.zoom(11,20);
 const start=(s,l)=>{if(X.get(5)==1){X.act(16);X.act(20)}else if(X.get(5)>1)X.act(12);const b=new Uint8Array(mem(),X.seed_ptr(),16);b.fill(0);[...s].forEach((c,i)=>b[i]=c.charCodeAt(0));X.set_len(l);X.act(74)};
 const ALL=(1<<17)-1;
-if(process.argv[2]){X.set_lex(+(process.argv[4]??ALL));start(process.argv[2],+process.argv[3]);for(let i=1;i<X.t_n(3);i++){const t=str(X.t_ins(i));if(t)console.log('napis:',t)}for(let i=1;i<=X.get(34);i++)console.log('notatka:',str(X.t_note(i)));console.log('map',X.get(35));console.log('wejście:',X.t_ent(),'kłamie:',X.t_lie(),'kartka:',str(X.t_body()));process.exit()}
+if(process.argv[2]){X.set_lex(+(process.argv[4]??ALL));start(process.argv[2],+process.argv[3]);for(let i=1;i<X.t_n(3);i++){const t=str(X.t_ins(i));if(t)console.log('napis:',t)}for(let i=1;i<=X.get(34);i++)console.log('notatka:',str(X.t_note(i)));console.log('map',X.get(35));console.log('wejście:',X.t_ent(),'kłamie:',X.t_lie(),'ciała:',[0,1,2,3].filter(r=>X.t_crew(r)>=0).map(r=>str(X.t_body(r))).join(' / '));process.exit()}
 let ins=0,bad=0,notes=0,empty=0,maps=0,why={};const THING={'krzemień':[2,3],'oliwa':[2,1],'grzyb':[2,2]},DIR={'na północ':[0,-1],'na południe':[0,1],'na wschód':[1,0],'na zachód':[-1,0]};
 for(let s=0;s<120;s++){const len=[100,200,400,900][s%4];X.set_lex(ALL);start('s'+s,len);const T=u8(0).slice(),G=u8(2).slice(),O=u8(1).slice(),C=u8(8).slice();
  for(let i=1;i<X.t_n(3);i++){const t=str(X.t_ins(i));if(!t)continue;ins++;const at=X.t_insat(i);
@@ -17,29 +17,41 @@ for(let s=0;s<120;s++){const len=[100,200,400,900][s%4];X.set_lex(ALL);start('s'
  notes+=X.get(34);maps+=X.get(35);for(let i=1;i<=X.get(34);i++)if(!str(X.t_note(i)))empty++}
 console.log('napisów',ins,'nieprawdziwych',bad,why,'| notatek',notes,'pustych',empty,'| map',maps);
 
-// ── fabuła ──
-// Każda notatka z twierdzeniem (t_claim: rodzaj<<8|wartość) ma się zgadzać z prawdą jaskini (t_fact), z wyjątkiem dokładnie jednej: t_lie.
-// Notatka przy wejściu (t_ent) leży blisko startu i podaje prawdziwe imiona, powód, prowadzącego i liczbę dni.
-{const CL={LEAD:1,WHY:2,DAYS:3,FIRST:4};const WHYS=['zlecenie towarzystwa naukowego','dług, który trzeba spłacić','rodzinna legenda o skarbie','zakład, że ta jaskinia istnieje'];
- const names=new Set(),kinds={},lead=new Set(),why=new Set(),firsts=new Set();let seeds=0,bad=[],tooLong=0,leftover=0,lieStory=0,lieBody=0,fem=0,male=0,claims=0;
- for(let s=0;s<160;s++){const len=[100,200,400,900][s%4];X.set_lex(ALL);start('f'+s,len);seeds++;
-  const ent=X.t_ent(),G=u8(2),gl=new Int16Array(mem(),X.t_ptr(10),N),home=X.get(9)*W+X.get(8),role=[0,1,2,3].map(r=>str(X.t_name(r)));role.forEach(n=>names.add(n));
-  const err=m=>bad.push('f'+s+' '+len+': '+m);
-  if(new Set(role.map(n=>n[0])).size<4)err('powtórzony inicjał '+role);
-  if(!ent){err('brak notatki przy wejściu');continue}
-  let at=-1;for(let j=0;j<N;j++)if(G[j]==10&&gl[j]==ent){at=j;break}
+// ── zagadka ──
+// Test rozwiązuje ją sam: bierze z mapy, przy czym leży które ciało, a z kartek zdania (t_claim: rodzaj<<16|osoba<<8|co).
+// Przy założeniu, że kłamie dokładnie jedno zdanie, ma wyjść jedno przypisanie imion do przedmiotów i jeden sprawca zawału: prawdziwe.
+{const WHYS=['zlecenie towarzystwa naukowego','dług, który trzeba spłacić','rodzinna legenda o skarbie','zakład, że ta jaskinia istnieje'];
+ const POOL='Halina Irena Zofia Wanda Marta Agata Natalia Dorota Róża Lena Celina Janina Tadeusz Jakub Emil Bronisław Kazimierz Ludwik Stefan Oskar Henryk Roman Feliks Gustaw'.split(' ');
+ const PLACE=['przy wypalonym ognisku','przy krysztale','nad wodą'],THINGS=[/[Rr]yl/,/[Kk]ompas/,/[Ff]lakonik|[Oo]liw/,/[Mm]łot/];
+ const perms=[];for(const a of[0,1,2,3])for(const b of[0,1,2,3])for(const c of[0,1,2,3])for(const d of[0,1,2,3])if(new Set([a,b,c,d]).size==4)perms.push([a,b,c,d]);
+ const names=new Set(),kinds={},gones=new Set(),fells=new Set(),sizes={};let seeds=0,bad=[],tooLong=0,leftover=0,rubble=0,onRoad=0;
+ for(let s=0;s<240;s++){const len=[60,150,400,900][s%4];X.set_lex(s%2?ALL:0);start('f'+s,len);seeds++;
+  const T=u8(0),O=u8(1),G=u8(2),gl=new Int16Array(mem(),X.t_ptr(10),N),home=X.get(9)*W+X.get(8),role=[0,1,2,3].map(r=>str(X.t_name(r)));role.forEach(n=>names.add(n));
+  const err=m=>bad.push('f'+s+' '+len+': '+m),named=t=>POOL.filter(n=>t.includes(n));
+  const route=new Int32Array(mem(),X.t_ptr(5),X.t_n(0)),blocks=T.filter(t=>t==14).length;rubble+=blocks>0;onRoad+=[...route].some(i=>T[i]==14);
+  if(new Set(role).size<4)err('powtórzone imię '+role);
+  // ciała: trzy, geolog zawsze, każde przy czym innym, bez imion
+  const place=[0,1,2,3].map(r=>{const c=X.t_crew(r);if(c<0)return -1;if(O[c]!=3)err('brak ciała '+r);const f=new Set();for(const d of[1,-1,W,-W,W+1,W-1,-W+1,-W-1]){if(O[c+d]==1)f.add(0);if(O[c+d]==2)f.add(1);if(T[c+d]==3)f.add(2)}
+   if(f.size!=1){err('niejasne miejsce ciała '+r+' '+[...f]);return -2}const B=str(X.t_body(r));if(named(B).length)err('imię przy ciele: '+B);if(!B.includes(['obok wypalonego ogniska','przy krysztale','nad samą wodą'][[...f][0]]))err('opis nie zgadza się z miejscem: '+B);return[...f][0]});
+  const gone=place.indexOf(-1);if(place.filter(x=>x>=0).length!=3||gone==3||gone<0){err('ciała '+place);continue}gones.add(gone);
+  const ent=X.t_ent();if(!ent){err('brak notatki przy wejściu');continue}
+  let at=-1;for(let j=0;j<N;j++)if(G[j]==12&&gl[j]==ent){at=j;break}
   const d=Math.max(Math.abs(at%W-home%W),Math.abs((at/W|0)-(home/W|0)));if(at<0||d>5)err('notatka przy wejściu za daleko: '+d);
-  const E=str(X.t_note(ent));role.forEach((n,r)=>{if(!E.includes(n))err('wejście bez imienia '+n)});
-  const L=X.t_fact(1),Wy=X.t_fact(2),D=X.t_fact(3);lead.add(L);why.add(Wy);firsts.add(X.t_fact(4));
-  if(!E.includes('Prowadzę ja, '+role[L]))err('wejście: zły prowadzący');if(!E.includes('Powód: '+WHYS[Wy]))err('wejście: zły powód');if(!E.includes('za '+D+' dni'))err('wejście: zła liczba dni');
-  if(!E.trimEnd().endsWith(role[L][0]+'.'))err('wejście: podpis nie prowadzącego');
-  const lies=[];let nreg=X.get(34)-1;
-  for(let i=1;i<=X.get(34);i++){const t=str(X.t_note(i));if(!t)err('pusta notatka '+i);if(new TextEncoder().encode(t).length>=296)tooLong++;if(/[{}\[\]<>|]/.test(t)){leftover++;err('nierozwinięty znacznik: '+t)}
-   if(!/[.!?”]( [A-ZŁ]\.)?$/.test(t.trim()))err('notatka obcięta: '+t);
-   const c=X.t_claim(i),ck=c>>8,cv=c&255;if(ck&&i!=ent){claims++;kinds[ck]=(kinds[ck]||0)+1;if(cv!=X.t_fact(ck))lies.push(i)}}
-  const B=str(X.t_body());if(B){const c=X.t_claim(0),ck=c>>8,cv=c&255;claims++;kinds[ck]=(kinds[ck]||0)+1;if(!ck)err('kartka bez twierdzenia');else if(cv!=X.t_fact(ck))lies.push(-1)}
-  if(lies.length!=1)err('kłamstw: '+lies.length+' '+JSON.stringify(lies));else if(lies[0]!=X.t_lie())err('t_lie='+X.t_lie()+' a kłamie '+lies[0]);else lies[0]<0?lieBody++:lieStory++;
-  const f=X.t_first();if(f<1||f>3)err('zniknął pierwszy: '+f);}
- console.log('fabuła: jaskiń',seeds,'| kłamie notatka',lieStory,'kartka',lieBody,'| twierdzeń',claims,JSON.stringify(kinds),'| imion',names.size,'prowadzących',lead.size,'powodów',why.size,'pierwszych',firsts.size,'| za długich',tooLong,'znaczników',leftover,'| błędów',bad.length);
+  const E=str(X.t_note(ent));if(!E.includes(WHYS[X.t_tale(2)]))err('wejście bez powodu: '+E);if(named(E).length||/czworo|znaki|mapy|zapasy/.test(E))err('wejście zdradza skład: '+E);
+  // dokąd da się dojść bez tajemnych przejść
+  const seen=new Uint8Array(N);seen[home]=1;for(let q=[home],a=0;a<q.length;a++)for(const d of[1,-1,W,-W]){const j=q[a]+d;if(!seen[j]&&T[j]!=0&&T[j]!=13&&T[j]!=9){seen[j]=1;q.push(j)}}
+  const clues=[];for(let i=1;i<=X.get(34);i++){const t=str(X.t_note(i));if(!t)err('pusta notatka '+i);if(new TextEncoder().encode(t).length>=296)tooLong++;if(/[{}\[\]<>|]/.test(t)){leftover++;err('nierozwinięty znacznik: '+t)}
+   if(!/[.!?”]$/.test(t.trim()))err('notatka obcięta: '+t);
+   const c=X.t_claim(i),q=c>>16,n=c>>8&255,a=c&255;if(!q){if(named(t).length)err('imię poza zagadką: '+t);continue}
+   clues.push({i,q,n,a});kinds[q]=(kinds[q]||0)+1;
+   let p=-1;for(let j=0;j<N;j++)if(G[j]==12&&gl[j]==i){p=j;break}if(p<0||!seen[p])err('kartka za tajnym przejściem albo jej brak '+i);
+   const who=named(t);if(q<9?who.length!=1||who[0]!=role[n]:who.length)err('zdanie mówi o kim innym: '+t);
+   if((q==1||q==2||q>=9)&&!THINGS[a].test(t))err('zdanie o innym przedmiocie ('+a+'): '+t);if((q==3||q==4)&&!t.includes(PLACE[a]))err('zdanie o innym miejscu: '+t)}
+  sizes[clues.length]=(sizes[clues.length]||0)+1;if(clues.length<5)err('za mało kartek: '+clues.length);
+  if(new Set(clues.filter(c=>c.q<9).map(c=>c.n)).size<4)err('nie każde imię pada');
+  const holds=(c,P,f)=>{const r=P[c.n],at=r!=gone&&place[r]==c.a;return[0,r==c.a,r!=c.a,at,!at,r==gone,r!=gone,f==c.n,f!=c.n,P[f]==c.a,P[f]!=c.a][c.q]};
+  const sol=[];for(const P of perms)for(let f=0;f<4;f++){const no=clues.filter(c=>!holds(c,P,f));if(no.length==1)sol.push({P,f,lie:no[0].i})}
+  const x=sol[0];if(sol.length!=1)err('rozwiązań: '+sol.length);else{if(x.P.join()!='0,1,2,3'||x.f!=X.t_tale(1))err('rozwiązanie inne niż prawda '+x.P+' '+x.f);if(x.lie!=X.t_lie())err('kłamie '+x.lie+' a t_lie='+X.t_lie());fells.add(x.f)}}
+ console.log('zagadka: jaskiń',seeds,'| kartek na zagadkę',JSON.stringify(sizes),'| rodzaje zdań',JSON.stringify(kinds),'| imion',names.size,'| z zawałem',rubble,'na trasie',onRoad,'| za długich',tooLong,'znaczników',leftover,'| błędów',bad.length);
  if(bad.length){console.log(bad.slice(0,12).join('\n'));process.exit(1)}
- if(names.size<12||lead.size<4||why.size<4||firsts.size<3||lieStory<20||lieBody<5){console.log('fabuła za mało zróżnicowana');process.exit(1)}}
+ if(names.size<12||gones.size<3||fells.size<4||Object.keys(kinds).length<10||rubble<seeds*.95||onRoad<seeds*.8){console.log('za mało zróżnicowane albo brak zawałów');process.exit(1)}}
