@@ -9,8 +9,8 @@ const log=()=>[0,1,2,3].map(n=>str(X.t_log(n))).join(' | ');
 // 1. w każdej jaskini leży geolog z kilofem i jest choć jeden kryształ; kilof → kryształ → odłamek, raz
 {let caves=0,noGeo=0,noCrystal=0,took=0,mined=0,dark=0;for(let s=0;s<120;s++){start('g'+s,[60,150,300,900][s%4]);caves++;
   const g=X.t_geo(0),O=u8(1);if(g<0||!X.t_geo(1)||O[g]!=3){noGeo++;continue}const c=O.indexOf(2);if(c<0){noCrystal++;continue}
-  X.t_set(4,0);X.t_set(0,300);X.t_set(3,1);X.t_set(1,g);X.act(5);if(bag().join()!=''+PICK){bad.push('g'+s+': nie wziął kilofa: '+bag()+' '+log());continue}took++;
-  X.t_set(1,c);use(0);if(bag().join()!=''+SHARD||u8(1)[c]){bad.push('g'+s+': nie wydobył: '+bag()+' '+log());continue}mined++;
+  X.t_set(4,0);X.t_set(0,300);X.t_set(3,1);X.t_set(1,g);X.act(5);X.act(12);if(bag().join()!=''+PICK){bad.push('g'+s+': nie wziął kilofa: '+bag()+' '+log());continue}took++;
+  X.t_set(1,c);use(0);X.act(12);if(bag().join()!=''+SHARD||u8(1)[c]){bad.push('g'+s+': nie wydobył: '+bag()+' '+log());continue}mined++;
   X.t_set(3,0);if(X.light_at((c%W)+1,c/W|0)>0||X.light_at((c%W)-1,c/W|0)>0)dark++;
   if(s<8){for(let k=0;k<1500&&X.get(5)==1;k++){X.t_set(6,0);X.act(4)}if(!bag().includes(SHARD))bad.push('g'+s+': odłamek zgasł')}}
  console.log('jaskiń',caves,'bez geologa',noGeo,'bez kryształu',noCrystal,'| wzięty kilof',took,'wydobyty kryształ',mined,'świeci po ciemku',dark);
@@ -24,7 +24,7 @@ const log=()=>[0,1,2,3].map(n=>str(X.t_log(n))).join(' | ');
 // 3. oznaczona notatka rozstrzyga się po wyjściu
 {let right=0,wrong=0;for(let s=0;s<80&&(right<10||wrong<10);s++){start('m'+s,[150,300][s%2]);const lie=X.t_lie(),want=right<=wrong?lie:X.t_ent();if(lie<=0||want<=0)continue;
    const G=u8(2),gl=new Int16Array(mem(),X.t_ptr(10),N);let at=-1;for(let i=0;i<N;i++)if(G[i]==NOTE&&gl[i]==want){at=i;break}
-   X.t_set(4,0);X.t_set(0,300);X.t_set(3,1);X.t_set(6,0);X.t_set(1,at);X.act(5);X.t_set(0,300);X.t_set(3,1);use(0);X.act(14);if(!str(X.t_log(0)).startsWith('Znaczysz')){bad.push('m'+s+': brak znaku: '+log());continue}
+   X.t_set(4,0);X.t_set(0,300);X.t_set(3,1);X.t_set(6,0);X.t_set(1,at);X.act(5);X.act(12);X.t_set(0,300);X.t_set(3,1);use(0);X.act(14);if(!str(X.t_log(0)).startsWith('Znaczysz')){bad.push('m'+s+': brak znaku: '+log());continue}
    const T=u8(0),x=T.indexOf(9),side=[[W,0],[-W,2],[1,1],[-1,3]].find(([d])=>T[x+d]==1||T[x+d]==5||T[x+d]==2);if(!side)continue;
    X.t_set(1,x+side[0]);X.act(side[1]);if(X.get(5)==1)X.act(side[1]);
    const L=log();if(want==lie&&L.includes('rzeczywiście kłamała'))right++;else if(want!=lie&&L.includes('mówiła prawdę'))wrong++;else bad.push('m'+s+' faza '+X.get(5)+': '+L)}
@@ -44,7 +44,7 @@ const log=()=>[0,1,2,3].map(n=>str(X.t_log(n))).join(' | ');
   const run=(seed,right)=>{start(seed,150);X.t_set(4,0);
     // przeczytaj wszystkie kartki, żeby poznać imiona
     const G=u8(2),gl=new Int16Array(mem(),X.t_ptr(10),N),at=[];for(let i=0;i<N;i++)if(G[i]==NOTE)at.push([gl[i],i]);
-    for(const[id,i]of at){if(!(X.t_claim(id)>>16))continue;X.t_set(4,0);X.t_set(0,300);X.t_set(3,1);X.t_set(6,0);if(u8(0)[i]==12)u8(0)[i]=2;X.t_set(1,i);X.act(5);X.t_set(3,1);use(0);if(X.get(5)!=1)return 0}
+    for(const[id,i]of at){if(!(X.t_claim(id)>>16))continue;X.t_set(4,0);X.t_set(0,300);X.t_set(3,1);X.t_set(6,0);if(u8(0)[i]==12)u8(0)[i]=2;X.t_set(1,i);X.act(5);X.act(12);X.t_set(3,1);use(0);if(X.get(5)!=1)return 0}
     X.t_set(4,0);X.t_set(2,6);const want=[0,1,2,3,X.t_tale(1)].map(n=>str(X.t_name(n)));
     X.act(57);if(!X.get(40))bad.push(seed+': arkusz się nie otwiera');const turns=X.get(3);
     // każdy wiersz: klikaj dalej, aż stanie właściwe imię (−1 → pierwsze poznane)

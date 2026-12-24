@@ -54,6 +54,7 @@ Częstości w jaskini: `build()` w `gen.c`. Dopiski przy nieodczytanych napisach
 Ogień i woda: `BURN_MAX` (tury w ogniu na całą wyprawę), `AIR_MAX` (tury z rzędu pod wodą). Tajemne przejścia (`DOOR`) zamykają tylko ślepe odnogi.
 
 Ryzyka: lampka iskrzy na rozlanym oleju (22% na turę), wysokiej trawie (9%) i trawie (5%); przy skręconym knocie 30% tego, nigdy zero (`endTurn()`). Kamień, którego gracz nie rozpoznał w świetle (`known`), przy wejściu na niego w ciemności daje 10% zgonu (rozbita głowa lub skręcony kark, fazy 7 i 8), a 30% potknięcia (`step()`). „?” (`odd`) pojawia się tylko na polu, na którym coś naprawdę jest. Dzikie sale (`wild()`): nierówna gwiazda z sześciu harmonicznych plus 1–2 zatoki. `risk-test.mjs` pilnuje tych liczb; boty w `walk-test` i `return-test` chodzą z zapaloną lampką i czekają, aż dopalą się ogniska od własnej lampki.
+Plecak: rzecz wkłada się od góry i spada prosto, dopóki coś jej nie zatrzyma (`dropY()`). Podniesiona trafia najpierw do ręki: obracanie i przesuwanie nie zabiera czasu, a `Esc` zostawia ją na ziemi. Zabranie rzeczy ze środka sprawia, że reszta osiada (`settle()`). Warstwa to rząd nad rzeczą, w którym cokolwiek leży (`cover()`), niekoniecznie dokładnie nad nią. Od `BURY` (3) warstw rzeczy nie da się użyć, upuścić, spalić ani przełożyć, a grzyb i odłamek przestają świecić na zewnątrz. Przy trzech warstwach jej nazwa jest domysłem, przy czterech zostaje sam kształt (`bagName()`). Przysypany Artefakt nadal się liczy. Pilnuje tego `bag-test.mjs`.
 Kilof i odłamek: geolog leży w każdej jaskini (`placeCrew()`). Jego kilof to litera T na 14 z 20 pól plecaka (4 na 5), więc nie mieści się razem z Artefaktem. Użyty (`R`) przy krysztale pęka i zostawia odłamek, który świeci bez końca, ale blisko (`SHARD_R`). Grzybów jest za to mniej.
 Ogniki (`guideTurn()`): przy zapalonej lampce uciekają. Po ciemku najbliższy (do `GUIDE_R` pól) podpływa, a potem prowadzi do Artefaktu albo nad najbliższą głęboką wodę i czeka, gdy gracz zostaje w tyle. `extras-test.mjs` sprawdza te trzy rzeczy.
 
@@ -79,7 +80,7 @@ Układ włącza się, gdy głównym wskaźnikiem jest palec (`pointer: coarse`):
 - Przytrzymanie opisuje pole pod palcem. Dwa palce powiększają mapę i ją przesuwają.
 - Woda gasząca lampkę, głębia, ogień, spękany strop i wyjście bez Artefaktu wymagają drugiego, osobnego gestu. Marsz sam tam nie wchodzi.
 - Duży przycisk pokazuje to, co da się zrobić w tym miejscu (`actions()`).
-- Plecak: przeciąganie klocków, stuknięcie zaznaczonego obraca. Koszt w turach jak na komputerze.
+- Plecak: palec przesuwa klocek w poziomie, stuknięcie zaznaczonego obraca, „Wrzuć” go puszcza. Podniesienie rzeczy samo otwiera plecak, a po schowaniu go zamyka. Koszt w turach jak na komputerze.
 - Strzałki na ekranie włącza ustawienie „Ruch” na ekranie startowym.
 
 Test: `touch-test.mjs`, a `TOUCH=1 node walk-test.mjs` przechodzi jaskinie układem dotykowym.

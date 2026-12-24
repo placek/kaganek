@@ -25,7 +25,7 @@ const wait=n=>{for(let k=0;k<n&&X.get(5)==1;k++){X.t_set(6,0);X.act(4)}};
 {start('p1',300);let c=calm();const read=()=>X.t_set(0,300);
  const G=u8(2),gl=new Int16Array(mem(),X.t_ptr(10),N),find=k=>{for(let i=0;i<N;i++)if(G[i]==k)return i;return -1};
  const m=find(MAP),nt=find(NOTE);if(u8(0)[m]==12)u8(0)[m]=1;if(u8(0)[nt]==12)u8(0)[nt]=1;
- read();X.t_set(3,1);X.t_set(1,m);X.act(5);X.t_set(3,1);X.t_set(1,nt);X.act(5);if(bag().join()!=MAP+','+NOTE)bad.push('plecak przed paleniem: '+bag());
+ read();X.t_set(3,1);X.t_set(1,m);X.act(5);X.act(12);X.t_set(3,1);X.t_set(1,nt);X.act(5);X.act(12);if(bag().join()!=MAP+','+NOTE)bad.push('plecak przed paleniem: '+bag());
  X.t_set(3,1);X.act(6);X.act(21);const sk=()=>u8(9).reduce((a,v)=>a+(v>0),0),drawn=sk();if(!drawn)bad.push('mapa nic nie narysowała: '+log());
  c=calm.call(null);X.t_set(4,0);                                   // calm() opróżnia plecak, więc kartki wracają przez t_set
  X.t_set(2,NOTE);X.act(13);X.act(12);if(!bag().includes(NOTE)||X.get(45))bad.push('zapaliła się bez ognia');X.act(11);
@@ -34,7 +34,7 @@ const wait=n=>{for(let k=0;k<n&&X.get(5)==1;k++){X.t_set(6,0);X.act(4)}};
  // od płonącej kartki odpala się lampkę
  X.t_set(4,0);X.t_set(2,NOTE);X.t_set(2,FLINT);X.act(13);X.act(12);X.t_set(0,100);X.act(8);if(!X.get(6)||!log(2).includes('kartki'))bad.push('lampka nie zajęła się od kartki: '+log());
  // spalona mapa zabiera swój rysunek
- start('p1',300);const m2=find(MAP);if(u8(0)[m2]==12)u8(0)[m2]=1;X.t_set(4,0);X.t_set(1,m2);X.act(5);X.act(6);X.act(21);const a=sk();X.act(13);X.act(12);let q=1;const b=sk();for(;X.get(45)&&q<60;q++){X.t_set(6,0);X.act(4)}
+ start('p1',300);const m2=find(MAP);if(u8(0)[m2]==12)u8(0)[m2]=1;X.t_set(4,0);X.t_set(1,m2);X.act(5);X.act(12);X.act(6);X.act(21);const a=sk();X.act(13);X.act(12);let q=1;const b=sk();for(;X.get(45)&&q<60;q++){X.t_set(6,0);X.act(4)}
  console.log('kartka pali się tur',k,'| mapa',q,'| zarys z mapy przed',a,'po',b);if(!a||b||q<17||q>21)bad.push('spalona mapa: '+[a,b,q])}
 // 4. odblaskowy kamyk widać daleko poza zasięgiem światła, ale tylko gdy gracz ma jakiekolwiek światło; sam niczego nie oświetla
 {let caves=0,none=0,tried=0,shine=0,dark=0,spill=0,mx=0;for(let s=0;s<80;s++){start('k'+s,[60,150,300,900][s%4]);caves++;const G=u8(2),T=u8(0);if(!G.includes(GLINT))none++;u8(11).fill(0);
