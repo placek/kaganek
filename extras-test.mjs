@@ -59,4 +59,10 @@ const log=()=>[0,1,2,3].map(n=>str(X.t_log(n))).join(' | ');
   console.log('trofea',trof()[0],'po 3 wyprawach; powtórka nie dubluje');if(n<3)bad.push('za mało wypraw z Artefaktem: '+n);
   X.act(12);X.act(90);X.frame(.016);X.act(2);X.act(2);X.act(0);X.frame(.016);X.act(11);X.frame(.016);if(X.get(5)!=0)bad.push('Trofea wypuściły z ekranu startowego');
   X.set_lex(ALL_);X.act(91);if(X.get(33)!=ALL_||!X.get(41))bad.push('zapomina bez potwierdzenia');X.act(70);X.act(91);if(X.get(33)!=ALL_)bad.push('potwierdzenie nie gaśnie po innej czynności');X.act(91);if(X.get(33)!=0||!X.get(32))bad.push('nie zapomniał znaków');console.log('zapominanie znaków: po potwierdzeniu 0')}
+// 6. dziennik mówi o rzeczy pod stopami raz: powrót na pole milczy, dopóki rzeczy nie widać lepiej; w jednej turze najwyżej jedno takie zdanie
+{let n=0,first=0,again=0,better=0,two=0;for(let s=0;s<60;s++){start('u'+s,300);const T=u8(0),G=u8(2),r=new Int32Array(mem(),X.t_ptr(5),X.t_n(0)).slice();let c=-1;
+   for(let k=r.length>>1;k<r.length-3;k++)if(T[r[k]]==1&&T[r[k]+1]==1&&!G[r[k]]&&!G[r[k]+1]){c=r[k];break}if(c<0)continue;n++;
+   const go=a=>{X.t_set(6,0);X.t_set(0,300);const l=X.get(26);X.act(a);const e=[];for(let k=0;k<X.get(26)-l;k++)e.push(str(X.t_log(k)));const u=e.filter(t=>/pod stop/i.test(t)).length;if(u>1)two++;return u};
+   X.t_set(4,0);X.t_set(3,0);G[c+1]=5;X.t_set(1,c);first+=go(3);go(1);again+=go(3);go(1);X.t_set(3,1);better+=go(3);go(1);again+=go(3)}
+ console.log('pod stopami: prób',n,'pierwszy wpis',first,'przy lepszym świetle',better,'powtórzony',again,'dwa w turze',two);if(n<40||first<n*.95||better<n*.95||again||two)bad.push('wpisy pod stopami: '+[n,first,better,again,two])}
 if(bad.length){console.log(bad.slice(0,15).join('\n'));process.exit(1)}

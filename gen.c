@@ -216,7 +216,7 @@ static int wayBack(int from,int home){
   while(a!=b&&cnt++<N*8){ int i=qq[a]; a=(a+1)%(N*2); if(i==home) return 1; for(int k=0;k<4;k++){ int j=i+N4[k]; if(!freeC(j)||T[j]==EXIT) continue; int v=T[j]==DEEP?best[i]+1:0; if(v>AIR_MAX-3||v>=best[j]) continue; best[j]=v; qq[b]=j; b=(b+1)%(N*2); } }
   return 0; }
 static int build(int K,int L_,int*home){
-  for(int i=0;i<N;i++){ T[i]=WALL; O[i]=G[i]=mark[i]=mpos[i]=mica[i]=shown[i]=glint[i]=odd[i]=sure[i]=crack[i]=burn[i]=vis[i]=mem[i]=known[i]=onfire[i]=0; life[i]=glife[i]=0; own[i]=0; L[i]=S[i]=(C3){0,0,0}; }
+  for(int i=0;i<N;i++){ T[i]=WALL; O[i]=G[i]=mark[i]=mpos[i]=told[i]=mica[i]=shown[i]=glint[i]=odd[i]=sure[i]=crack[i]=burn[i]=vis[i]=mem[i]=known[i]=onfire[i]=0; life[i]=glife[i]=0; own[i]=0; L[i]=S[i]=(C3){0,0,0}; }
   wisps=0; nins=1; crossing=0; for(int k=0;k<4;k++) txtAt[k]=rnd()%7;
   if(!layout(K)) return 0;
   // rodzaje komnat: co kilka węzłów trasy głównej coś, co ktoś kiedyś uporządkował

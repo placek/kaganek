@@ -91,7 +91,8 @@ static void underLine(int x,int y,int w,int h){      // opis pod palcem, wskazó
   if(hmx>=0&&c>=0&&!bagOpen&&!logOpen){ n=cat(b,0,"Pod palcem: "); cat(b,n,look(c%W,c/W)); f=P[B7]; }
   else if(now-tipAt<3){ cat(b,0,tip); f=P[ORANGE]; }
   else if(phase>1) cat(b,0,"Przesuwaj mapę palcem. Stuknij dziennik, by go rozwinąć.");
-  else { n=cat(b,0,"Pod stopami: "); n=cat(b,n,G[i]?(depth(i)>1?"coś na dnie":onfire[i]?"płonąca pochodnia":name(G[i],i,0,&u)):O[i]?(O[i]==O_BODY?"ktoś tu leży":O[i]==O_CRYSTAL?"kryształ w skale":"palenisko"):crack[i]&&sees()?"świeży gruz, spękany strop":T[i]==OIL&&!sees()?"coś śliskiego":TD[T[i]]); cat(b,n,u); }
+  else { n=cat(b,0,"Pod stopami: "); n=cat(b,n,G[i]?(depth(i)>1?"coś na dnie":onfire[i]?"płonąca pochodnia":name(G[i],i,0,&u)):O[i]?(O[i]==O_BODY?"ktoś tu leży":O[i]==O_CRYSTAL?"kryształ w skale":"palenisko"):crack[i]&&sees()?"świeży gruz, spękany strop":T[i]==OIL&&!sees()?"coś śliskiego":TD[T[i]]); cat(b,n,u);
+    const char*q=last(); int m=0; while(b[m]&&q[m]==b[m]) m++; if(!b[m]&&!logOpen) b[0]=0; }      // dopiero co stoi to w dzienniku, wiersz wyżej
   clip0=y;clip1=y+h; wrap(x,y,w,b,f,1,999); clip0=0;clip1=1<<20; }
 static void sheet(void){                             // plecak wysunięty na mapę
   int land=touchUI==2,gw,x,y,w; BCW=ci((cols-2)/BAG_W,4,6); BCH=3; if(land&&rows<20) BCH=2; gw=BCW*BAG_W; w=land?ci(cols-(arrows_?22:12)-14,gw+18,cols):cols; x=land?ci(arrows_?22:12,0,cols-w):0; int h=1+1+BCH*BAG_H+(land?1:4); y=land?0:rows-h; if(y<0) y=0; if(land) h=rows;

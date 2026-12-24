@@ -23,8 +23,8 @@ typedef unsigned char u8; typedef unsigned short u16; typedef unsigned int u32;
 #define FIRE_COST   8      // oliwa zużyta na podpalenie
 #define SHROOM_TURNS (3*FUEL_MAX)  // zerwany grzyb świeci trzy razy dłużej niż pełna lampka
 #define FAINT_R     2.6f   // grzyby i kryształy: światło sięga najwyżej dwóch pól
-#define BAG_W 5            // plecak: szerokość i wysokość; liczbę sztuk ogranicza tylko miejsce
-#define BAG_H 4
+#define BAG_W 4            // plecak: szerokość i wysokość; liczbę sztuk ogranicza tylko miejsce
+#define BAG_H 5
 #define BAG_MAX (BAG_W*BAG_H)
 #define FLINT_USES 2       // tyle razy krzemień da iskrę, potem się rozsypuje; gra tego nie zdradza
 #define SUNK_SEEN  .50f   // tyle światła musi paść na wodę po pas i głębszą, żeby było widać, że coś leży na dnie
@@ -158,7 +158,7 @@ enum {I_NONE,I_FLASK,I_SHROOM,I_FLINT,I_PEBBLE,I_BONE,I_SEAL,I_TORCH,I_STUB,I_ST
 enum {S_DOT,S_BAR,S_ELL,S_TEE,S_BOX,S_SQ,S_PICK,SN};
 #define CELLS 14           // największy klocek: kilof
 static const struct {u8 n,x[CELLS],y[CELLS];const char*feel;} SH[SN]={
-  {1,{0},{0},"coś małego"},{3,{0,0,0},{0,1,2},"coś podłużnego"},{4,{0,0,0,1},{0,1,2,2},"coś kanciastego"},{4,{0,1,2,1},{0,0,0,1},"coś miękkiego"},{6,{0,1,0,1,0,1},{0,0,1,1,2,2},"coś ciężkiego"},{4,{0,1,0,1},{0,0,1,1},"coś cienkiego"},{14,{0,1,2,3,4,0,1,2,3,4,1,2,3,2},{0,0,0,0,0,1,1,1,1,1,2,2,2,3},"coś wielkiego i ciężkiego"}};
+  {1,{0},{0},"coś małego"},{3,{0,0,0},{0,1,2},"coś podłużnego"},{4,{0,0,0,1},{0,1,2,2},"coś kanciastego"},{4,{0,1,2,1},{0,0,0,1},"coś miękkiego"},{6,{0,1,0,1,0,1},{0,0,1,1,2,2},"coś ciężkiego"},{4,{0,1,0,1},{0,0,1,1},"coś cienkiego"},{14,{0,1,2,3,0,1,2,3,1,2,1,2,1,2},{0,0,0,0,1,1,1,1,2,2,3,3,4,4},"coś wielkiego i ciężkiego"}};
 typedef struct {const char*nom,*acc; char g; u8 sh,col; const char*desc;} Kind;
 static const Kind K[IN_]={{"","",' ',0,B4,""},
   {"flakonik oliwy","flakonik oliwy",'!',S_ELL,YELLOW,"flakonik oliwy"},
@@ -181,6 +181,7 @@ static struct {const char*sign,*text;int col,at,n;u8 sg[6],cold;char buf[28];} i
  static int nins=1;
 static u8 T[N],O[N],G[N],odd[N],sure[N],crack[N],mark[N],mpos[N],vis[N],mem[N],known[N],burn[N],onfire[N];
 static short life[N],glife[N];     // zapas światła: ogniska oraz leżącego przedmiotu (pochodnia; grzyb: 0 = jeszcze rośnie)
+static u8 told[N];                 // co dziennik mówił już o rzeczy na tym polu: rodzaj i pewność (0 dotyk, 1 domysł, 2 pewne)
 static u8 mica[N],shown[N],glint[N];   // tafla miki w skale; czy napis widać w tym świetle; czy kamyk odbija teraz światło gracza
 static float trans[N];
 static float CL[N];                // ile z L daje światło inne niż ogień i dzień: grzyby, kryształy, ogniki
@@ -547,7 +548,7 @@ static void endTurn(void){
   if(burn[me]||(onfire[me]&&O[me]==O_PIT)){ static const char*const M[]={"Ogień parzy dłonie.","Ubranie tli się na rękawach.","Skóra piecze przy każdym ruchu.","Ledwie trzymasz się na nogach. Następnego płomienia nie przetrzymasz."};
     if(++burns>=BURN_MAX) dead=4; else say(M[ci(burns-1+(burns==BURN_MAX-1?9:0),0,3)],burns>=BURN_MAX-2?2:1); }
   if(flame()&&!burn[me]){ float pr=T[me]==OIL?.22f:T[me]==TALL?.09f:T[me]==GRASS?.05f:0; if(wick&&!paperT) pr*=.3f;           // iskra z lampki: rozlany olej i sucha trawa pod stopami; krótki knot iskrzy rzadziej, ale nie wcale
-    if(pr>0&&rf()<pr){ ignite(me); say(T[me]==OIL?(paperT?"Płonący strzęp kartki spada w rozlany olej. Zajmuje się ogniem.":"Iskra z lampki wpada w rozlany olej. Zajmuje się ogniem."):paperT?"Płonący strzęp kartki spada w trawę pod stopami.":"Iskra z lampki zajmuje trawę pod stopami.",2); } }
+    if(pr>0&&rf()<pr){ ignite(me); say(T[me]==OIL?(paperT?"Płonący strzęp kartki spada w rozlany olej. Zajmuje się ogniem.":"Iskra z lampki wpada w rozlany olej. Zajmuje się ogniem."):paperT?"Płonący strzęp kartki spada w trawę, na której stoisz.":"Iskra z lampki zajmuje trawę, na której stoisz.",2); } }
   if(T[me]==DEEP){ if(++air>=AIR_MAX) dead=5; else if(air==AIR_MAX/2) say("W piersi zaczyna brakować powietrza.",1); else if(air==AIR_MAX-2) say("Musisz się wynurzyć. Teraz.",2); }
   else { if(air>=AIR_MAX/2) say("Łapiesz oddech.",0); air=0; }
   if(roofTurn(me)&&!dead) dead=6;
@@ -575,7 +576,7 @@ static void step(int dx,int dy){
   int trip=0; if(G[i]==I_STONE&&d1<2&&T[i]!=TALL&&!known[i]&&clarity(x,y,lum(L[i]))<.5f){ float r=rf(); trip=r<.10f?2:r<.40f?1:0; }       // nieznany kamień po ciemku: potknięcie, czasem ostatnie
   px=x;py=y;warned=0;dirty=1; int tall=T[i]==TALL;
   if(trip==2){ observe(); finish(7+(int)((rnd()>>9)&1)); return; }
-  if(trip==1) say("Potykasz się o kamień. Ledwie utrzymujesz równowagę.",1); if(tall){ T[i]=GRASS; if(dark) say("Wysokie źdźbła kładą się pod stopami.",0); }   // zdeptana już nie zasłania
+  if(trip==1) say("Potykasz się o kamień. Ledwie utrzymujesz równowagę.",1); if(tall){ T[i]=GRASS; if(dark) say("Wysokie źdźbła kładą się z szelestem.",0); }   // zdeptana już nie zasłania
   if(d1>1&&paperT){ paperT=0; say("Kartka gaśnie w wodzie.",1); }
   if(d1>1&&lampOn){ setLamp(0); say("Woda zalewa lampkę. Płomień gaśnie z sykiem.",2); }
   else if(d1!=d0&&d1==3) say("Grunt ucieka spod nóg. Woda zamyka się nad głową.",1);
@@ -583,8 +584,11 @@ static void step(int dx,int dy){
   else if(d1==1&&!d0&&dark) say("Zimna woda sięga kostek.",0);
   endTurn(); if(phase!=1) return;
   noticeGap();
-  if(T[i]==PAVE&&own[i]<=OWN_BRANCH){ int k=own[i]/2; if(k<256&&!hall[k]){ hall[k]=1; say(k==nk?"Cisza jest tu gęstsza. Wszystko stoi w równych odstępach.":dark?"Pod stopami masz równe płyty.":k&1?"Ściany są tu zbyt równe jak na skałę.":"Płyty pod stopami leżą równo.",3); } }
+  if(T[i]==PAVE&&own[i]<=OWN_BRANCH){ int k=own[i]/2; if(k<256&&!hall[k]){ hall[k]=1; say(k==nk?"Cisza jest tu gęstsza. Wszystko stoi w równych odstępach.":dark?"Stoisz na równych płytach.":k&1?"Ściany są tu zbyt równe jak na skałę.":"Płyty leżą tu równo.",3); } }
   if(O[i]==O_BODY&&d1<2) meetBody(i);
+  // o tej samej rzeczy drugi raz tylko wtedy, gdy widać ją lepiej niż poprzednio; co leży pod stopami, i tak stoi obok dziennika
+  int sure_=G[i]?(d1>1?0:glows(G[i])?2:sees()):0,again=G[i]&&told[i]>>2==G[i]&&(told[i]&3)>=sure_; if(!again) told[i]=G[i]<<2|sure_;
+  if(again) return;
   if(G[i]&&d1>1) say("Trącasz nogą coś, co leży na dnie.",0);
   else if(G[i]){ const char*u,*n=name(G[i],i,0,&u); say3("Pod stopami: ",n,sees()==1&&!glows(G[i])?"?":".",G[i]==I_SEAL&&sees()?3:0); }
 }
@@ -601,13 +605,13 @@ static void take(void){
   if(onfire[i]||burn[i]){ say("Płonie. Nie schowasz tego do plecaka.",1); return; }
   const char*u,*n=name(k,i,1,&u); int r=stow(k,k==I_SHROOM&&!glife[i]?SHROOM_TURNS:glife[i]);
   if(r<1){ say3(sees()==2?K[k].nom:feel(k),r?": tego już nie da się upakować.":": nie wchodzi przy takim ułożeniu.",r?" Upuść coś (Q).":" Przełóż rzeczy (G).",1); return; }
-  G[i]=0;glife[i]=0;known[i]=0;
+  G[i]=0;glife[i]=0;known[i]=told[i]=0;
   if(k==I_SEAL&&sees()) say("Masz Artefakt. Jest cięższy, niż wygląda, i ciepły. Wyjście jest tam, skąd przyszedłeś.",3); else say3(depth(i)>1?"Wyławiasz ":"Podnosisz ",n,sees()==1&&!glows(k)?"… chyba.":".",3);
   endTurn();
 }
 static void leave(int e){
   int i=AT(px,py),k=bag[e].k; if(G[i]||O[i]){ say("To pole jest zajęte. Odejdź krok dalej.",0); return; }
-  const char*u,*n=name(k,k*31+e,1,&u); G[i]=k; glife[i]=bag[e].life; known[i]=sees()==2; bagDel(e); say3("Upuszczasz ",n,sees()==1&&!glows(k)?"… chyba.":".",0); endTurn();
+  const char*u,*n=name(k,k*31+e,1,&u); G[i]=k; glife[i]=bag[e].life; known[i]=sees()==2; told[i]=k<<2|2; bagDel(e); say3("Upuszczasz ",n,sees()==1&&!glows(k)?"… chyba.":".",0); endTurn();
 }
 // Co w zasięgu ręki da się zapalić: pochodnia lub ognisko, potem korzenie, olej, trawa.
 static int tinder(int*dead){
@@ -1002,7 +1006,7 @@ static void turnTag(int right,int y){ char b[12]; int n=turns,k=0; char t[12]; d
 #define LOGH 5
 static int wideUI(void){ return cols>=80&&rows>=28; }
 static int paneW(void){ return wideUI()?cols-SIDE:cols; }
-static int paneH(void){ return ci(wideUI()?rows-1-(LOGH+4):rows-27,5,rows); }
+static int paneH(void){ return ci(wideUI()?rows-1-(LOGH+4):rows-19-BAG_H*2,5,rows); }
 #include "trophy.c"
 #include "touch.c"
 
@@ -1021,12 +1025,12 @@ static void ui(void){
     feetText(2,y,m-4); wrap(m+2,y,w-m-4,lk,on?P[B5]:P[B3],1,999);
     int x=w,X=x+2,sw=SIDE-4; panel(x,0,SIDE,rows); for(int j=0;j<rows;j++) setc(x,j,0x2502,seam(x,j));
     rule(x+1,0,SIDE-1,"Lampka"); setc(x,0,0x251C,LINE()); lampRow(X,1,sw); text(X,2,lampText(),lampOn&&fuel>=30?P[B4]:P[ORANGE]);
-    setc(x,4,0x251C,LINE()); bagHead(x+1,4,SIDE-1); bagGrid(X+2,5); if(mode) text(X,13,bagHint(),P[B4]); bagList(X,14+(rows>30),sw,ci(rows-15-(rows>30),3,20),0);
+    setc(x,4,0x251C,LINE()); bagHead(x+1,4,SIDE-1); bagGrid(X+(sw-BAG_W*BCW)/2,5); int by=5+BAG_H*BCH; if(mode) text(X,by,bagHint(),P[B4]); by+=1+(rows>30); bagList(X,by,sw,ci(rows-by-1,3,20),0);
     setc(w,h+1,0x2524,LINE()); setc(w,h+2+LOGH,0x2524,LINE());
   } else {                           // wąski ekran: wszystko pod mapą, z przyciskami na palce
     panel(0,y,cols,rows-y); rule(0,y,cols,"Dziennik"); turnTag(cols-1,y); y++; logPane(1,y,cols-2,4); y+=4;
     int m=cols/2; rule(0,y,m,phase>1?"Po wyprawie":"Pod stopami"); rule(m,y,cols-m,"Pod kursorem"); y++; feetText(1,y,m-2); wrap(m+1,y,cols-m-2,lk,on?P[B5]:P[B3],1,999); y+=2;
-    rule(0,y++,cols,"Lampka"); lampRow(1,y++,cols-2); bagHead(0,y++,cols); bagGrid(1,y); int dx=24,bw=(cols-dx-1)/3;
+    rule(0,y++,cols,"Lampka"); lampRow(1,y++,cols-2); bagHead(0,y++,cols); bagGrid(1,y); int dx=BAG_W*BCW+4,bw=(cols-dx-1)/3;
     button(dx+bw,y,bw,2,"▲",0,0); button(dx,y+2,bw,2,"◄",1,0); button(dx+bw,y+2,bw,2,"▼",2,0); button(dx+bw*2,y+2,bw,2,"►",3,0); button(dx,y+4,bw*3,2,mode?"anuluj":"czekaj",mode?11:4,0); if(mode>2) button(dx,y+6,bw*3,2,"obróć",15,1); y+=BAG_H*2;
     bagList(1,y,cols-2,4,1); y+=4;
     static const struct{const char*t;int a;} Q[8]={{"podnieś",5},{"użyj",6},{"upuść",7},{"zapal",8},{"knot",10},{"układaj",9},{"mapa",53},{"zatwierdź",12}};
@@ -1092,7 +1096,7 @@ EXPORT(bag_at) int bag_at(int e){ return e<nbag?bag[e].k|bag[e].x<<4|bag[e].y<<8
 #ifdef TEST
 EXPORT(t_set) void t_set(int k,int v){ if(k==0)fuel=v; if(k==1){px=v%W;py=v/W;dirty=1;observe();} if(k==2) stow(v,v==I_SHROOM?SHROOM_TURNS:v==I_TORCH?TORCH_TURNS:0); if(k==3){setLamp(v);observe();} if(k==8) adapt=v; if(k==9) paperT=v; if(k==4) nbag=0; if(k==6) burns=v; if(k==7) O[AT(px,py)]=v; if(k==5) G[AT(px,py)]=v; }
 EXPORT(t_gen) int t_gen(u32 s,int len){ return generate(s,len); }
-EXPORT(t_ptr) void*t_ptr(int k){ return k==0?(void*)T:k==1?(void*)O:k==2?(void*)G:k==3?(void*)own:k==4?(void*)mark:k==6?(void*)odd:k==7?(void*)L:k==8?(void*)crack:k==9?(void*)sketch:k==10?(void*)glife:k==11?(void*)mica:k==12?(void*)glint:k==13?(void*)shown:k==14?(void*)known:(void*)route; }
+EXPORT(t_ptr) void*t_ptr(int k){ return k==0?(void*)T:k==1?(void*)O:k==2?(void*)G:k==3?(void*)own:k==4?(void*)mark:k==6?(void*)odd:k==7?(void*)L:k==8?(void*)crack:k==9?(void*)sketch:k==10?(void*)glife:k==11?(void*)mica:k==12?(void*)glint:k==13?(void*)shown:k==14?(void*)known:k==15?(void*)told:(void*)route; }
 EXPORT(t_n) int t_n(int k){ return k==0?nroute:k==1?nk:k==2?nn:k==3?nins:wisps; }
 EXPORT(t_cell) int t_cell(int x,int y){ return cellAt(x,y); }
 EXPORT(t_grid) int t_grid(int k){ int w=ci((cols-2)/BAG_W,4,6); return k==0?ox+gx0*cw:k==1?oy+gy0*ch:k==2?w*cw:3*ch; }
