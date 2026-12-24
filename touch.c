@@ -126,14 +126,15 @@ static void startTouch(void){
     if(i==0){ bigField(c,y,15,seedS,focus==F_SEED,70); key(c+16,y,8,3,"losuj","",71,0); }
     else if(i==1){ key(c,y,6,3,"−","",72,0); bigField(c+6,y,12,b,focus==F_LEN,75); key(c+18,y,6,3,"+","",73,0); }
     else if(i==2){ key(c,y,6,3,"◄","",76,0); key(c+6,y,12,3,palName,"",77,0); key(c+18,y,6,3,"►","",77,0); }
-    else if(i==3) key(c,y,24,3,remember?"tak":"nie","",78,0); else if(i==4) key(c,y,24,3,arrows_?"strzałki i gesty":"gesty","",79,0); else key(two?c:x,y,two?24:cwid,3,"WEJDŹ","",74,1); }
+    else if(i==3) key(c,y,24,3,remember?"tak":"nie","",78,0); else if(i==4) key(c,y,24,3,arrows_?"strzałki i gesty":"gesty","",79,0); else { key(x,y,11,3,"Instrukcja","",92,0); key(c,y,24,3,"WEJDŹ","",74,1); } }
   { int y=y0+(two?3:6)*sp,W_=two?2*cwid+3:cwid; char s[40],t[40]; signsLabel(s); trophLabel(t);
     if(y+3<=rows){ key(x0,y,W_/2,3,"Znaki",s,91,forgetArm); key(x0+W_/2+1,y,W_-W_/2-1,3,"Trofea",t,90,0); } } }
 static void helpTouch(void){
   static const char*Q[][2]={{"przesuń","krok, przytrzymaj: idź"},{"stuknij pole","idź tam"},{"stuknij @","czekaj turę"},{"przytrzymaj","opis pola"},{"dwa palce","powiększ, rozejrzyj się"},{"stuknij wpis","cały dziennik"}};
-  int w=ci(cols-2,36,66),x=(cols-w)/2,kn=__builtin_popcount(lex),per=w>=56?3:2,dr=kn?(kn+per-1)/per:1,h=1+6+1+1+dr+1+3+1; int y=ci((rows-h)/2,0,99);
+  int w=ci(cols-2,36,66),x=(cols-w)/2,kn=__builtin_popcount(lex),per=w>=56?3:2,dr=kn?(kn+per-1)/per:1,h=1+6+1+1+dr+1+3+1,more=h+3<=rows; h+=3*more; int y=ci((rows-h)/2,0,99);
   for(int i=0;i<cols*rows;i++) if(scr[i].g!=HOLE){ scr[i].bg=sc(scr[i].bg,.45f); scr[i].fg=sc(scr[i].fg,.35f); } nbtn=0; box(x,y,w,h);
   for(int i=0;i<6;i++){ text(x+2,y+1+i,Q[i][0],P[YELLOW]); text(x+15,y+1+i,Q[i][1],P[B5]); } text(x+2,y+8,"Znaki",P[YELLOW]);
   int q=0; for(int z=0;z<ZN_;z++) if(lex>>z&1){ int X=x+2+q%per*((w-4)/per),Y=y+9+q/per; q++; text(X,Y,SG[z].g,P[ORANGE]); text(X+2,Y,SG[z].nom,P[B5]); } if(!q) text(x+2,y+9,"żadnego jeszcze nie rozumiesz",P[B3]);
+  if(more) key(x+1,y+h-7,w-2,3,"Instrukcja","",92,0);
   int c=(w-2)/3; key(x+1,y+h-4,c,3,"Wróć","",11,1); key(x+1+c,y+h-4,c,3,hideMem?"Mapa: nie":"Mapa: tak","",53,0); key(x+1+2*c,y+h-4,w-2-2*c,3,"Od nowa","",20,0); }
 EXPORT(set_touch) void set_touch(int mode_,int arr){ if(mode==4&&!mode_!=!touchUI) arrange(11); touchUI=mode_; arrows_=arr; if(!mode_){ bagOpen=logOpen=0;BCW=4;BCH=2; } }

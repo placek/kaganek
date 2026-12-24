@@ -10,7 +10,9 @@ Everything else is a make target; `make help` lists them with descriptions.
 The shell comes from `shell.nix` via `.envrc` (`use nix`).
 
 The page to edit is `page.html`: `build.sh` pastes the compiled wasm and the
-font into it and writes `index.html`. `core.c` is a single translation unit —
+font into it and writes `index.html`. The player manual is `manual/page.html`,
+built the same way into `instrukcja.html`; its numbers come from the `#define`s
+in `core.c`, but its prose is by hand: update it when a rule of play changes. `core.c` is a single translation unit —
 it includes `gen.c`, `story.c`, `trophy.c` and `touch.c`.
 
 A push to `main` publishes the page: `.github/workflows/pages.yml` rebuilds it

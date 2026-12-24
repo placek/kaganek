@@ -12,10 +12,10 @@ help:
 	@echo "kaganek — make targets:"
 	@echo ""
 	@echo "  help   this list"
-	@echo "  build  compile core.c to core.wasm, inline it + the font into index.html"
+	@echo "  build  compile core.c to core.wasm, write index.html (the game) and instrukcja.html (the manual)"
 	@echo "  test   the full suite (test.sh): builds with -DTEST, runs every *-test.mjs"
 	@echo "  check  the gate: the same as test (test.sh builds before and after)"
-	@echo "  site   build the published page into $(SITE)/index.html"
+	@echo "  site   build the published pages into $(SITE)/"
 	@echo "  run    build the site, then serve it on http://localhost:$(PORT)"
 	@echo "  clean  remove core.wasm, test.html and $(SITE)/"
 
@@ -27,7 +27,7 @@ test:
 
 check: test
 
-# what GitHub Pages publishes: one directory, one self-contained file
+# what GitHub Pages publishes: one directory, two self-contained files: the game and its manual
 site:
 	@mkdir -p $(SITE)
 	OUT=$(SITE)/index.html ./build.sh
