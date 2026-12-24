@@ -72,7 +72,9 @@ for(let i=1;i<10;i++)KEY['Digit'+i]=KEY['Numpad'+i]=20+i;
 const held=new Map(),inp=$('inp');            // przytrzymany kierunek lub czekanie powtarza się w stałym tempie
 const putSeed=s=>{const b=new Uint8Array(mem.buffer,X.seed_ptr(),16);b.fill(0);[...s.toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,12)].forEach((c,i)=>b[i]=c.charCodeAt(0))};
 let hurt=0,alarm=0,dazed=0,walking=false,nextWalk=0;
+const guide=()=>open('instrukcja.html','_blank');   // obok gry; osobna karta, żeby nie przerwać wyprawy
 function act(a){
+  if(a===92)return guide();
   if(a===17||a===18)return zoom(a===17?1:-1);
   const p=X.get(5);X.act(a);after(p)}
 function after(p){                            // po każdej czynności: zapis tego, co ma przetrwać, i czytnik ekranu
@@ -87,12 +89,13 @@ function after(p){                            // po każdej czynności: zapis te
 const press=(id,a)=>{if(held.has(id))return;act(a);if(!X.get(13)&&(a===50||a===51||(a<5&&!X.get(10)&&X.get(5)>=1)))held.set(id,{a,t:performance.now()+230})};
 addEventListener('keydown',e=>{
   if(e.ctrlKey||e.metaKey||e.altKey)return;
+  if(e.key==='F1'){e.preventDefault();if(!e.repeat)guide();return}
   if(X.get(5)===0){                           // ekran początkowy: strzałki i Tab wybierają pole, reszta to pisanie
     const a=e.key==='Tab'?(e.shiftKey?0:19):e.code==='Space'?undefined:DIR[e.code];
     if(a!==undefined){e.preventDefault();act(a)}else if(e.target===inp)return;
     else if(e.key==='Backspace'){e.preventDefault();X.type(8)}else if(e.key.length===1){e.preventDefault();X.type(e.key.toLowerCase().charCodeAt(0))}
     return}
-  let a=e.key==='?'||e.key==='F1'?16:e.key==='+'||e.key==='='?17:e.key==='-'||e.key==='_'||e.key==='−'?18:KEY[e.code];
+  let a=e.key==='?'?16:e.key==='+'||e.key==='='?17:e.key==='-'||e.key==='_'||e.key==='−'?18:KEY[e.code];
   if(X.get(13)&&e.code==='KeyN')a=20;
   if(a===undefined)return;e.preventDefault();if(!e.repeat||a===17||a===18)a===17||a===18?act(a):press(e.code,a)});
 addEventListener('keyup',e=>held.delete(e.code));addEventListener('blur',()=>held.clear());
@@ -113,7 +116,7 @@ function touchDown(e){
   if(X.bag_down(...p)){g={kind:'bag'};return}
   const a=X.click(...p);
   if(X.over_log(...p)&&X.get(5)>0&&!X.get(13)&&(a<0||a===58)){g={kind:'log',p,y:p[1],a};return}
-  if(a>=0){X.hover(...p);g={kind:'key'};
+  if(a>=0){X.hover(...p);g={kind:a===92?'guide':'key'};if(a===92)return;      // nową kartę wolno otworzyć dopiero po podniesieniu palca
     if(a<4&&X.get(5)===1){const go=step(a,1);g.dir=go?a:-1;g.next=performance.now()+260;if(!go)g=null;return}
     press('ptr',a);if((a===70||a===75)){e.preventDefault();inp.value='';inp.inputMode=a===75?'numeric':'text';inp.focus()}return}
   if(!X.over_map(...p))return;
@@ -134,6 +137,7 @@ function touchMove(e){
   if(len>44){const k=1-44/len;g.o=[g.o[0]+dx*k,g.o[1]+dy*k]}}                                  // środek „gałki” podąża za palcem
 function touchUp(e,cancel){
   if(!fingers.delete(e.pointerId))return;held.delete('ptr');if(fingers.size<2)pinch=null;const q=g;if(!q)return X.hover(-1,-1);g=null;clearTimeout(q.timer);X.hover(-1,-1);if(cancel&&q.kind!=='bag')return;
+  if(q.kind==='guide')return guide();
   if(q.kind==='bag'){const p=X.get(5);X.bag_up();after(p)}
   else if(q.kind==='log'){if(!q.moved)act(58)}
   else if(q.kind==='map'&&q.dir<0&&X.get(5)===1){const p=X.get(5);walking=!!X.tap(...q.p);after(p);nextWalk=performance.now()}}

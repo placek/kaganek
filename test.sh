@@ -1,6 +1,7 @@
 #!/bin/sh
 set -e
 CFLAGS=-DTEST OUT=/tmp/kaganek-test.html ./build.sh
+MANUAL=/tmp/instrukcja.html node manual-test.mjs
 node gen-test.mjs
 node walk-test.mjs
 TOUCH=1 node walk-test.mjs

@@ -783,7 +783,7 @@ EXPORT(init) void init(int reduced,u32 e){ calm=reduced; ent=e|1; if(!seedS[0]) 
 
 // Kody czynności: 0–3 kierunki, 4 czekaj, 5 podnieś, 6 użyj (w układaniu: obróć), 7 upuść, 8 zapal, 9 układaj, 10 knot, 11 anuluj,
 // 12 zatwierdź, 14 oznacz kłamstwo, 15 obróć klocek, 16 pomoc, 19 następne pole, 20 nowa wyprawa, 21+n przedmiot n, 50 i 51 przewiń dziennik, 53 ukryj lub pokaż pamięć mapy, 70–78 ekran początkowy.
-// 13 spal kartkę, 54 zasłoń albo odsłoń lampkę, 57 zagadka, 80–84 jej wiersze, 90 Trofea, 91 zapomnij znaki.
+// 13 spal kartkę, 54 zasłoń albo odsłoń lampkę, 57 zagadka, 80–84 jej wiersze, 90 Trofea, 91 zapomnij znaki, 92 instrukcja (otwiera ją JS).
 // 17 i 18 (powiększenie mapy) obsługuje JS.
 static int inTouch; static int touchAct(int a);
 EXPORT(act) void act(int a){
@@ -1013,12 +1013,12 @@ static void modal(void){
   for(int i=0;i<cols*rows;i++) if(scr[i].g!=HOLE){ scr[i].bg=sc(scr[i].bg,.45f); scr[i].fg=sc(scr[i].fg,.35f); }
   nbtn=0; char b[8]; digits(length_,b);
   {
-    static const char*Q[][2]={{"W S A D","idź, odgarniaj głazy"},{"spacja","odczekaj turę"},{"E","podnieś to, na czym stoisz"},{"R","użyj czegoś z plecaka"},{"K","ostatnia kartka kłamie"},{"Z","zagadka: kto jest kto"},{"Q","upuść coś z plecaka"},{"F","zapal, przesuń kamień"},{"C  X","skręć knot, zasłoń lampkę"},{"P","spal kartkę, da trochę światła"},{"G","układaj rzeczy w plecaku:"},{"","WSAD przesuwa, R obraca"},{"","spacja chwyta i kładzie"},{"+  −","powiększ, pomniejsz mapę"},{"M","ukryj albo pokaż pamięć mapy"},{"PgUp/Dn","przewiń dziennik"},{"?","ta pomoc"}};
+    static const char*Q[][2]={{"W S A D","idź, odgarniaj głazy"},{"spacja","odczekaj turę"},{"E","podnieś to, na czym stoisz"},{"R","użyj czegoś z plecaka"},{"K","ostatnia kartka kłamie"},{"Z","zagadka: kto jest kto"},{"Q","upuść coś z plecaka"},{"F","zapal, przesuń kamień"},{"C  X","skręć knot, zasłoń lampkę"},{"P","spal kartkę, da trochę światła"},{"G","układaj rzeczy w plecaku:"},{"","A D przesuwa, R obraca"},{"","spacja chwyta i wrzuca"},{"+  −","powiększ, pomniejsz mapę"},{"M","ukryj albo pokaż pamięć mapy"},{"PgUp/Dn","przewiń dziennik"},{"?  F1","ta pomoc, cała instrukcja"}};
     int kn=__builtin_popcount(lex),per=w>=56?3:2,dr=kn?(kn+per-1)/per:1,h=2+2+17+2+2+dr+1+3+1,y=ci((rows-h)/2,0,99); box(x,y,w,h); text(x+2,y+2,"Sterowanie",P[YELLOW]);
     for(int i=0;i<17;i++){ text(x+2,y+4+i,Q[i][0],P[YELLOW]); text(x+12,y+4+i,Q[i][1],P[B5]); }
     int e=text(x+2,y+22,"Ziarno ",P[B4]); e=text(e,y+22,seedS,P[B7]); e=text(e+3,y+22,"Długość ",P[B4]); text(e,y+22,b,P[B7]);
     text(x+2,y+24,"Znaki",P[YELLOW]); int q=0; for(int z=0;z<ZN_;z++) if(lex>>z&1){ int X=x+2+q%per*((w-4)/per),Y=y+25+q/per; q++; text(X,Y,SG[z].g,P[ORANGE]); text(X+2,Y,SG[z].nom,P[B5]); } if(!q) text(x+2,y+25,"żadnego jeszcze nie rozumiesz",P[B3]);
-    button(x+2,y+h-4,14,3,"Esc  wróć",11,1); button(x+17,y+h-4,18,3,"N  nowa wyprawa",20,0);
+    button(x+2,y+h-4,14,3,"Esc  wróć",11,1); button(x+17,y+h-4,18,3,"N  nowa wyprawa",20,0); if(w>=56) button(x+36,y+h-4,17,3,"F1  instrukcja",92,0);
   }
 }
 static void startScreen(void){
@@ -1030,7 +1030,7 @@ static void startScreen(void){
   ROW(F_MEM,"Pamięć mapy"); button(x+13,y,3,1,"◄",78,0); button(x+16,y,13,1,remember?"tak":"nie",78,focus==F_MEM); button(x+29,y,3,1,"►",78,0); y+=2;
   ROW(F_SIGNS,"Znaki"); signsLabel(b); button(x+13,y,19,1,b,91,focus==F_SIGNS); y+=2;
   ROW(F_TROF,"Trofea"); trophLabel(b); button(x+13,y,19,1,b,90,focus==F_TROF); y+=2;
-  button(x+13,y,19,3,"WEJDŹ",74,focus==F_GO); y+=4;
+  button(x,y,12,3,"instrukcja",92,0); button(x+13,y,19,3,"WEJDŹ",74,focus==F_GO); y+=4;
   if(note_[0]&&y<rows) wrap(x,y,w,note_,P[B4],1,999);
 }
 static const char*bagTitle(void){ return mode==5?"Spalić co?":mode==1?"Użyj czego?":mode==2?"Upuść co?":mode==3?"Co przełożyć?":mode==4?(hand?"Gdzie schować?":"Przekładasz"):"Plecak"; }

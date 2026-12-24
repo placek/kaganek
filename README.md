@@ -5,6 +5,7 @@
 - `story.c` – słownik znaków (`SG`), zagadka o czwórce (`makeTale()`, `placeCrew()`, `makePuzzle()`), notatki (`fillStory()`), mapy (`readMap()`), włączany do `core.c`
 - `trophy.c` – arkusz zagadki, rozstrzygnięcie po wyjściu i Trofea, włączany do `core.c`
 - `page.html` – powłoka: klawisze, atlasy znaków, powiększenie mapy, schematy barw; `build.sh` wkleja do niej wasm i czcionkę i tworzy `index.html`
+- `manual/page.html` – instrukcja dla gracza; `build.sh` robi z niej `instrukcja.html` obok gry. Liczby w `@@NAZWA@@` pochodzą z `#define` w `core.c`, więc zmiana stałej zmienia też instrukcję. Obrazy (`manual/*.webp`) robi z silnika `manual/shots.cjs`
 - `iosevka.woff2` – podzbiór Iosevki (SIL OFL 1.1, zob. `iosevka-LICENSE.txt`)
 - `*-test.mjs` – testy w Node, uruchamia je `./test.sh`; każdy opisuje w pierwszej linii, czego pilnuje
 
@@ -87,7 +88,7 @@ Test: `touch-test.mjs`, a `TOUCH=1 node walk-test.mjs` przechodzi jaskinie ukła
 
 ## Wydawanie
 
-Strona to jeden samowystarczalny plik: wasm i czcionka siedzą w `index.html`, nic nie jest dociągane z sieci.
+Gra to jeden samowystarczalny plik: wasm i czcionka siedzą w `index.html`, nic nie jest dociągane z sieci. Obok leży `instrukcja.html`, też samowystarczalna; gra otwiera ją klawiszem `F1`, z ekranu początkowego i z pomocy. Wysyłając grę plikiem, dołącz oba.
 Działa więc pod dowolnym adresem — w podkatalogu (`/kaganek/`) i z dysku też.
 
 `.github/workflows/pages.yml` na każdy push do `main` wchodzi do powłoki z `shell.nix`, buduje jaskinię ze źródeł,
