@@ -37,7 +37,7 @@ Podgląd jaskini jako tekstu: `node gen-test.mjs show <liczba> <długość>` (po
 Znaki nigdy nie kłamią: `fact()` szuka czegoś prawdziwego w okolicy napisu, a `story-test.mjs` sprawdza każde zdanie na mapie. Podgląd tekstów jaskini: `node story-test.mjs <ziarno> <długość>`.
 Fabuła jest zagadką. `makeTale()` losuje z ziarna czwórkę z imionami i płcią; każdy nosi co innego (rylec, kompas, flakoniki, młotek). Jedna osoba zawróciła (nigdy geolog), trzy leżą w jaskini, każda przy czym innym (wypalone ognisko, kryształ, woda), i ktoś z czwórki zawalił przejście. Przy ciałach nie ma imion (`bodyDesc()`): widać przedmiot i miejsce. Notatka przy wejściu podaje tylko powód wyprawy.
 Imiona łączą z przedmiotami i miejscami kartki, po jednym zdaniu na kartce (`Q_*`), leżące tam, dokąd da się dojść bez tajnych przejść. Dokładnie jedna kłamie. `makePuzzle()` dobiera 5–9 zdań tak, że przy tym założeniu pasuje jedno przypisanie imion i jeden sprawca zawału; `story-test.mjs` rozwiązuje każdą zagadkę sam, z mapy i treści kartek, w 240 jaskiniach.
-Odpowiedzi wpisuje się w arkuszu (`Z`; w dotyku: przycisk pod rozwiniętym dziennikiem), wybierając spośród imion, które padły w przeczytanych kartkach. `K` znaczy ostatnio przeczytaną kartkę jako kłamliwą. Po wyjściu na światło dziennik mówi, ile odpowiedzi było trafnych i czy kłamca się zgadza.
+Odpowiedzi wpisuje się w arkuszu (`Z`; w dotyku: przycisk pod rozwiniętym dziennikiem), wybierając spośród imion, które padły w przeczytanych kartkach. `K` znaczy wybraną w plecaku albo ostatnio przeczytaną kartkę jako kłamliwą. Po wyjściu na światło dziennik mówi, ile odpowiedzi było trafnych i czy kłamca się zgadza.
 Dziennik tylko opisuje zdarzenia i to, co gracz widzi (`say()`); nie prowadzi narracji: opowieść niosą wyłącznie notatki, napisy i ciała, a wnioski wyciąga gracz. O rzeczy pod stopami mówi raz, a potem dopiero wtedy, gdy widać ją lepiej (`told`). Notatki o znakach, o tajnych przejściach i pozostałe zapiski nie wymieniają imion.
 Zawały (`&`) leżą też od początku: przewężenie na trasie głównej i kilka przed odnogami (`gen.c`). Odgarnia się je rękami.
 Trofea: każdy wyniesiony Artefakt dostaje wygląd wyliczony z ziarna i długości (`artName()`) i trafia na listę z turami i wynikiem zagadki (`kaganek.trofea`, do 48). Lista i zapominanie znaków są na ekranie startowym.
@@ -73,19 +73,22 @@ Tafle miki (`mica`, `reflect()`): pola skały, które oddają padające światł
 Knot (`C`): połowa zasięgu, 2/3 zużycia. Strop: `roofTurn()` w `core.c`, rozmieszczenie `roof()` w `gen.c`. Poprzednik: `placeBody()`.
 Artefakt niesiony w plecaku wpływa na: kierunek płomienia lampki, blask grzybów (`shy()`), ruch ogników (`wispTurn()`), kolejność znaków (`artShift`), swój opis (`sealLook()`).
 
-## Sterowanie dotykiem (`touch.c`)
+## Interfejs
 
-Układ włącza się, gdy głównym wskaźnikiem jest palec (`pointer: coarse`): pionowy albo poziomy, zależnie od proporcji ekranu. Komputer korzysta ze starego układu.
+Są trzy układy: szeroki ekran (`ui()` w `core.c`) oraz pionowy i poziomy (`touch.c`), dla telefonu i dla wąskiego okna na komputerze. Rządzą nimi te same zasady:
 
-- Przesunięcie po mapie to krok, przytrzymanie palca po przesunięciu to dalszy marsz.
-- Stuknięcie w znane pole to marsz tura po turze; staje przy każdym nowym wpisie i przy każdej nowej rzeczy. Stuknięcie w siebie to czekanie.
-- Przytrzymanie opisuje pole pod palcem. Dwa palce powiększają mapę i ją przesuwają.
-- Woda gasząca lampkę, głębia, ogień, spękany strop i wyjście bez Artefaktu wymagają drugiego, osobnego gestu. Marsz sam tam nie wchodzi.
-- Duży przycisk pokazuje to, co da się zrobić w tym miejscu (`actions()`).
-- Plecak: palec przesuwa klocek w poziomie, stuknięcie zaznaczonego obraca, „Wrzuć” go puszcza. Podniesienie rzeczy samo otwiera plecak, a po schowaniu go zamyka. Koszt w turach jak na komputerze.
-- Strzałki na ekranie włącza ustawienie „Ruch” na ekranie startowym.
+- Świeży krok (klawisz, gest, stuknięcie obok, przycisk) zawsze się wykonuje, także w ogień, pod wodę i do wyjścia. Nie ma ostrzeżeń, które go połykają, ani próśb o powtórzenie.
+- Groźne sąsiednie pola opisuje `danger()`, a pokazuje stale wiersz ze strzałkami (`dangerLine()`). Tylko marsz i przytrzymany klawisz lub palec (`swipe(d,0)`) same stają przed takim polem.
+- Głazy i kamień w szczelinie ustępują zwykłym krokiem (`clearWay()`): jedno naciśnięcie, tyle tur, ile trzeba. Przerywa je nowy wpis w dzienniku.
+- To, co da się zrobić na miejscu, zbiera jedna lista (`actions()`): ręce `E`, ogień `F`, oliwa `O`. Każda czynność ma stałe miejsce na ekranie i nazwę tego, co zrobi.
+- W plecaku zawsze coś jest wybrane, a przyciski obok mówią, co z tym zrobić (`verb()`). Nazwa czynności nie zdradza rzeczy, której nie widać. Przygaszony przycisk po naciśnięciu wyjaśnia, czemu nie działa.
+- Po włożeniu, użyciu i upuszczeniu plecak zostaje otwarty; zamyka go przycisk albo krok.
+- Stuknięcie albo kliknięcie dalej to marsz (`tap()`, `walk()`): najbliżej, jak się da. Staje przy każdym nowym wpisie i przy każdej nowej rzeczy. Stuknięcie w siebie podnosi to, co leży pod nogami, albo czeka turę.
+- Tła są jednolite, bez gradientów: `panel()`, `button()`, `key()`, `lampBar()`.
 
-Test: `touch-test.mjs`, a `TOUCH=1 node walk-test.mjs` przechodzi jaskinie układem dotykowym.
+Gesty na telefonie: przesunięcie to krok, przytrzymanie opisuje pole, dwa palce powiększają i przesuwają mapę. Strzałki na ekranie włącza ustawienie „Ruch”.
+
+Testy: `ui-test.mjs` sprawdza te zasady we wszystkich układach, `touch-test.mjs` marsz, a `TOUCH=1 node walk-test.mjs` przechodzi jaskinie układem dotykowym.
 
 ## Wydawanie
 

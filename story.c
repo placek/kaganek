@@ -230,10 +230,11 @@ static void readNote(int id){
   if(id<1||id>nnote) return; char b[320]; int k=cat(b,0,"„"); k=cat(b,k,paper[id].s); cat(b,k,"”"); say(b,3);
   if(paper[id].kind==K_CLUE&&paper[id].ck<Q_FELLR) heard|=1<<paper[id].cn;
   lastRead=id; learn(paper[id].learn); paper[id].read=1; }
+static int suspect(void){ return nbag&&sel<nbag&&bag[sel].k==I_READ&&reach(sel)?bag[sel].life:lastRead; }   // wybrana w plecaku, a gdy to nie kartka, ostatnio przeczytana
 static void accuse(void){                          // gracz wskazuje, która z przeczytanych kartek kłamie; rozstrzyga się po wyjściu
-  if(!lastRead){ say("Nie ma czego oznaczyć: najpierw przeczytaj notatkę.",0); return; }
-  if(accused==lastRead){ accused=0; say("Cofasz znak z ostatnio przeczytanej kartki.",0); return; }
-  accused=lastRead; say3("Znaczysz jako kłamstwo: „",paper[lastRead].s,"”",3); }
+  int id=suspect(); if(!id){ say("Nie ma czego oznaczyć: najpierw przeczytaj notatkę.",0); return; }
+  if(accused==id){ accused=0; say("Cofasz znak z tej kartki.",0); return; }
+  accused=id; say3("Znaczysz jako kłamstwo: „",paper[id].s,"”",3); }
 static void cluesRead(int*got,int*all){ *got=*all=0; for(int i=1;i<=nnote;i++) if(paper[i].kind==K_CLUE){ (*all)++; *got+=paper[i].read; } }
 static void drawChart(int id){ int c=chart[id].at,f=chart[id].flip,cx=c%W,cy=c/W; anySketch=1;
   for(int y=-13;y<=13;y++)for(int x=-24;x<=24;x++){ if(x*x*.3f+y*y>172) continue; int sx=cx+(f&1?-x:x),sy=cy+(f&2?-y:y),X=cx+x,Y=cy+y; if(sx<1||sy<1||sx>=W-1||sy>=H-1||X<1||Y<1||X>=W-1||Y>=H-1) continue;
