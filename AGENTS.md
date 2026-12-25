@@ -13,7 +13,11 @@ The page to edit is `page.html`: `build.sh` pastes the compiled wasm and the
 font into it and writes `index.html`. The player manual is `manual/page.html`,
 built the same way into `instrukcja.html`; its numbers come from the `#define`s
 in `core.c`, but its prose is by hand: update it when a rule of play changes. `core.c` is a single translation unit —
-it includes `gen.c`, `story.c`, `trophy.c` and `touch.c`.
+it includes `gen.c`, `story.c`, `trophy.c`, `touch.c` and `save.c`.
+
+`VERSION` is the number the game shows: raise it in every change that gets published.
+A new variable that changes during play belongs in `PART` or `GRID` in `save.c`,
+or saved games will lose it (`save-test.mjs` compares a loaded game move by move).
 
 A push to `main` publishes the page: `.github/workflows/pages.yml` rebuilds it
 from source behind `make check` and deploys it to GitHub Pages.

@@ -38,7 +38,7 @@ const log=()=>[0,1,2,3].map(n=>str(X.t_log(n))).join(' | ');
    if(X.get(5)==1){X.t_set(0,300);X.t_set(3,1);X.act(4);if(X.t_wisp(0)>=0)lit++}}
  console.log('ogniki: szukały',tried,'podpłynęły',met,'doprowadziły',arrived,'(nad wodę',water,') | prowadzi przy lampce',lit);
  if(met<tried*.8||arrived<met*.7||!water||water==arrived||lit)bad.push('ogniki nie prowadzą jak trzeba')}
-// 5. arkusz zagadki, Trofea i zapominanie znaków: tylko przez czynności, które ma gracz
+// 5. arkusz zagadki, Trofea i pamięć znaków: tylko przez czynności, które ma gracz
 {const trof=()=>[...new Int32Array(mem(),X.trophy_ptr(),289)];new Int32Array(mem(),X.trophy_ptr(),289).fill(0);
   const outside=()=>{const T=u8(0),x=T.indexOf(9),[d,a]=[[W,0],[-W,2],[1,1],[-1,3]].find(([d])=>T[x+d]==1||T[x+d]==5||T[x+d]==2||T[x+d]==11);X.t_set(1,x+d);X.act(a)};
   const run=(seed,right)=>{start(seed,150);X.t_set(4,0);
@@ -58,7 +58,16 @@ const log=()=>[0,1,2,3].map(n=>str(X.t_log(n))).join(' | ');
   const before=trof()[0];run(last,true);if(trof()[0]!=before)bad.push('ta sama wyprawa dała drugie trofeum');
   console.log('trofea',trof()[0],'po 3 wyprawach; powtórka nie dubluje');if(n<3)bad.push('za mało wypraw z Artefaktem: '+n);
   X.act(12);X.act(90);X.frame(.016);X.act(2);X.act(2);X.act(0);X.frame(.016);X.act(11);X.frame(.016);if(X.get(5)!=0)bad.push('Trofea wypuściły z ekranu startowego');
-  X.set_lex(ALL_);X.act(91);if(X.get(33)!=ALL_||!X.get(41))bad.push('zapomina bez potwierdzenia');X.act(70);X.act(91);if(X.get(33)!=ALL_)bad.push('potwierdzenie nie gaśnie po innej czynności');X.act(91);if(X.get(33)!=0||!X.get(32))bad.push('nie zapomniał znaków');console.log('zapominanie znaków: po potwierdzeniu 0')}
+  // nic nie znika: długa lista z przeglądarki dochodzi do tej w pamięci, bez powtórek, a z dwóch wyników zostaje lepszy
+  const add=l=>{new Int32Array(mem(),X.trophy_in(),l.length*6).set(l.flat());X.trophy_merge(l.length)},mine=trof().slice(1,7),many=[...Array(300)].map((_,i)=>[1000+i,0,0,200,50,1]);
+  add([[...mine.slice(0,4),9,0],...many]);const all=()=>{const n=new Int32Array(mem(),X.trophy_ptr(),1)[0];return[...new Int32Array(mem(),X.trophy_ptr(),1+n*6)]};let L=all();
+  if(L[0]!=before+300||L.slice(1,7).join()!=mine.join())bad.push('łączenie trofeów: '+L[0]);add([[1005,0,0,200,9,5]]);add([[1005,0,0,200,9,2]]);L=all();if(L[0]!=before+300||L[1+(before+5)*6+5]!=5)bad.push('z dwóch wyników nie został lepszy');
+  run(last,false);L=all();if(L[0]!=before+300||(L[6]&15)!=5)bad.push('gorsza powtórka zepsuła trofeum: '+L.slice(0,7));
+  // pamięć znaków: wyłączona daje wyprawę od zera, ale listy poznanych nigdy nie rusza; nauka w takiej wyprawie listę powiększa
+  X.act(12);X.set_lex(6);X.act(91);if(X.get(48))bad.push('przełącznik pamięci znaków nie działa');start('zn',300);if(X.get(47)||X.get(33)!=6)bad.push('pamięć znaków wyłączona: '+X.get(47)+' '+X.get(33));
+  {const G=u8(2),g=new Int16Array(mem(),X.t_ptr(10),N);for(let i=0;i<N;i++)if(G[i]==NOTE&&X.t_kind(g[i])&&X.get(5)==1){X.t_set(4,0);X.t_set(6,0);X.t_set(0,300);X.t_set(3,1);if(u8(0)[i]==12)u8(0)[i]=2;X.t_set(1,i);X.act(5);X.act(12);X.t_set(3,1);use(0)}}
+  const now=X.get(47);if(!now||(X.get(33)|6|now)!=X.get(33)||!X.get(32))bad.push('nauka znaków: '+now+' '+X.get(33));X.act(16);X.act(90);if(!X.get(49))bad.push('Trofea nie otwierają się w grze');X.frame(.016);X.act(3);X.frame(.016);X.act(11);X.act(11);if(X.get(49)||X.get(13)||X.get(5)!=1)bad.push('Trofea w grze nie zamykają się');
+  X.act(16);X.act(20);X.act(91);start('zn',300);if(X.get(47)!=X.get(33))bad.push('pamięć znaków włączona nie działa');console.log('trofea: 300 dopisanych, żadne nie zginęło; znaki poznane bez pamięci',now)}
 // 6. dziennik mówi o rzeczy pod stopami raz: powrót na pole milczy, dopóki rzeczy nie widać lepiej; w jednej turze najwyżej jedno takie zdanie
 {let n=0,first=0,again=0,better=0,two=0;for(let s=0;s<60;s++){start('u'+s,300);const T=u8(0),G=u8(2),r=new Int32Array(mem(),X.t_ptr(5),X.t_n(0)).slice();let c=-1;
    for(let k=r.length>>1;k<r.length-3;k++)if(T[r[k]]==1&&T[r[k]+1]==1&&!G[r[k]]&&!G[r[k]+1]){c=r[k];break}if(c<0)continue;n++;

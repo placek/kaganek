@@ -164,7 +164,7 @@ static void picture(int cx,int y,int tier){    // rysunek kilkurzędowy nad pod�
 // ── zawartość komnat ──
 static int column(int x,int y){ int i=AT(x,y); if(!bare(i)) return 0; for(int k=0;k<8;k++) if(!freeC(i+N8[k])) return 0; T[i]=WALL; return 1; }
 static void item(int i,int k){ if(!bare(i)) return; G[i]=k; if(k==I_TORCH) glife[i]=TORCH_TURNS; }
-static void addWisp(int x,int y){ if(wisps>=WISPS) return; int k=wisps++; wisp[k].cx=wisp[k].px=x;wisp[k].cy=wisp[k].py=y;wisp[k].x=x+.5f;wisp[k].y=y+.5f;wisp[k].lv=wisp[k].eye=1+2*rf();wisp[k].will=1+4*rf(); }
+static void addWisp(int x,int y){ if(wisps>=WISPS) return; int k=wisps++; wisp[k].cx=wisp[k].px=x;wisp[k].cy=wisp[k].py=y;wisp[k].x=x+.5f;wisp[k].y=y+.5f;wisp[k].lv=wisp[k].eye=1+.25f*(int)(8*rf());wisp[k].will=1+.25f*(int)(16*rf()); }
 static void pit(int i){ if(bare(i)){O[i]=O_PIT;life[i]=PIT_TURNS;} }
 static void centre(Node*n){ int i=AT(n->cx,n->cy); switch(rnd()%4){ case 0:case 1: if(bare(i))O[i]=O_CRYSTAL; break; case 2: addWisp(n->cx,n->cy); break; default: if(yes(.5f)) pit(i); else item(i,I_SHROOM); } }
 static void furnishMade(Node*n){

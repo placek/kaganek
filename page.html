@@ -26,7 +26,36 @@ const {instance}=await WebAssembly.instantiate(Uint8Array.from(atob("@@WASM@@"),
 const X=instance.exports,mem=X.memory;let img,scale=1;
 const str=p=>{const b=new Uint8Array(mem.buffer,p);return dec.decode(b.subarray(0,b.indexOf(0)))};
 const note=s=>{const b=new TextEncoder().encode(s).subarray(0,190),m=new Uint8Array(mem.buffer,X.note_ptr(),200);m.fill(0);m.set(b);X.note()};
-const store=(k,v)=>{try{return v===undefined?localStorage.getItem(k):localStorage.setItem(k,v)}catch{return null}};
+const ram={};                                      // gdy przeglądarka nie daje niczego zapisać, zostaje pamięć karty
+const store=(k,v)=>{try{if(v===undefined)return ram[k]??localStorage.getItem(k);localStorage.setItem(k,v);delete ram[k]}catch{if(v===undefined)return ram[k]??null;ram[k]=String(v)}};
+const drop=k=>{delete ram[k];try{localStorage.removeItem(k)}catch{}};
+
+// ── Trofea i znaki: tylko przybywa. Przed każdym zapisem łączymy je z tym, co już leży w przeglądarce (druga karta, dawniejszy zapis). ──
+const TROF='kaganek.trofea',LEX='kaganek.slownik',ints=(p,n)=>new Int32Array(mem.buffer,p,n);
+function trophies(write){
+  const raw=store(TROF);let t=null;try{t=JSON.parse(raw)}catch{}
+  if(Array.isArray(t)&&t.length%6===1&&t.every(Number.isInteger)){const n=Math.max(0,Math.min(t[0],(t.length-1)/6,X.trophy_max()));ints(X.trophy_in(),n*6).set(t.slice(1,1+n*6));X.trophy_merge(n)}
+  else if(raw)store(TROF+'.kopia',raw);        // nieczytelnego zapisu nie nadpisujemy bez śladu
+  if(write)store(TROF,JSON.stringify([...ints(X.trophy_ptr(),1+6*ints(X.trophy_ptr(),1)[0])]))}
+function signs(write){X.set_lex((+store(LEX)||0)|X.get(33));if(write)store(LEX,X.get(33))}
+
+// ── Wyprawa przerwana i przekazana: zapis sam się odświeża, znika z końcem wyprawy; link niesie go w adresie po #. ──
+const OWN='kaganek.wyprawa',GUEST='kaganek.przekazana',LINK=/wyprawa=([\d.]+~[\w-]{20,})\s*$/;let slot=OWN,savedAt=-1;
+const pack=n=>X.save(n)?str(X.version())+'~'+str(X.save_ptr()):'';
+const keep=()=>{const s=pack(60);if(s)store(slot,s);savedAt=X.get(3)};
+const slots=go=>X.set_slots((store(OWN)?1:0)|(store(GUEST)?2:0),go);
+function resume(k){
+  const[v,s='']=(store(k)||'').split('~');let e=1;if(s&&s.length<X.save_max()){const m=new Uint8Array(mem.buffer,X.save_ptr(),s.length+1);for(let i=0;i<s.length;i++)m[i]=s.charCodeAt(i);m[s.length]=0;e=X.load()}
+  if(!e){slot=k;savedAt=X.get(3);return}
+  drop(k);slots(0);note(e===2?`Ta wyprawa pochodzi z wersji ${v} gry i w tej się nie otworzy.`:'Zapis tej wyprawy jest niepełny albo uszkodzony.')}
+function arrive(text){                       // link z wyprawą: z adresu albo wklejony na ekranie początkowym
+  const m=text.match(LINK);if(!m)return false;
+  if(X.get(5)){const p=X.get(5);X.act(98);after(p)}
+  store(GUEST,m[1]);history.replaceState(null,'',location.pathname+location.search);slots(2);note('W linku jest przerwana wyprawa. Podejmiesz ją tam, gdzie stanęła.');return true}
+function share(){
+  if(X.get(5)!==1)return;const s=pack(12);if(X.get(13))X.act(11);if(!s)return;
+  const url=location.href.split('#')[0]+'#wyprawa='+s,copy=()=>(navigator.clipboard?navigator.clipboard.writeText(url):Promise.reject()).then(()=>note('Link do wyprawy jest w schowku. Kto go otworzy, stanie dokładnie tutaj.'),()=>prompt('Skopiuj link do wyprawy:',url));
+  if(touch&&navigator.share)navigator.share({title:'Kaganek',url}).catch(e=>{if(e.name!=='AbortError')copy()});else copy()}
 
 let cur='gruvbox';
 function paint(name){cur=name;new Uint32Array(mem.buffer,X.pal_ptr(),16).set(SCHEMES[name].split(' ').map(h=>parseInt(h,16)));const b=new Uint8Array(mem.buffer,X.pal_name(),24);b.fill(0);b.set(new TextEncoder().encode(name).subarray(0,23));X.repaint();store('kaganek.barwy',name)}
@@ -69,22 +98,24 @@ function layout(){
   cv.width=w;cv.height=h;uiH=ch;atlas(0,cw,ch);X.resize(w,h,cw,ch);zoom(0);img=new ImageData(new Uint8ClampedArray(mem.buffer,X.fb_ptr(),w*h*4),w,h)}
 
 const DIR={ArrowUp:0,ArrowLeft:1,ArrowDown:2,ArrowRight:3,Space:4,Escape:11,Enter:12,NumpadEnter:12};
-const KEY={...DIR,KeyW:0,KeyA:1,KeyS:2,KeyD:3,KeyE:5,KeyR:6,KeyQ:7,KeyF:8,KeyG:9,KeyC:10,KeyX:54,KeyO:41,KeyP:13,KeyM:53,KeyK:14,KeyZ:57,Tab:19,PageUp:50,PageDown:51};
+const KEY={...DIR,KeyW:0,KeyA:1,KeyS:2,KeyD:3,KeyE:5,KeyR:6,KeyQ:7,KeyF:8,KeyG:9,KeyC:10,KeyX:54,KeyO:41,KeyP:13,KeyM:53,KeyK:14,KeyZ:57,KeyL:95,KeyT:90,Tab:19,PageUp:50,PageDown:51};
 for(let i=1;i<10;i++)KEY['Digit'+i]=KEY['Numpad'+i]=20+i;
 const held=new Map(),inp=$('inp');            // przytrzymany kierunek lub czekanie powtarza się w stałym tempie
 const putSeed=s=>{const b=new Uint8Array(mem.buffer,X.seed_ptr(),16);b.fill(0);[...s.toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,12)].forEach((c,i)=>b[i]=c.charCodeAt(0))};
 let hurt=0,alarm=0,dazed=0,walking=false,nextWalk=0;
 const guide=()=>open('instrukcja.html','_blank');   // obok gry; osobna karta, żeby nie przerwać wyprawy
 function act(a){
-  if(a===92)return guide();
+  if(a===92)return guide();if(a===95)return share();
   if(a===17||a===18)return zoom(a===17?1:-1);
   const p=X.get(5);X.act(a);after(p)}
 function after(p){                            // po każdej czynności: zapis tego, co ma przetrwać, i czytnik ekranu
-  const q=X.get(5),d=X.pal_req();if(d)cycle(d);if(p===0){store('kaganek.pamiec',X.get(22));if(touch&&(store('kaganek.strzalki')==='1')!==!!X.get(36)){store('kaganek.strzalki',X.get(36));layout()}}
+  const go=X.get(41);if(go)resume(go===2?GUEST:OWN);else if(!p&&X.get(5)===1)slot=OWN;
+  const q=X.get(5),d=X.pal_req();if(d)cycle(d);if(p===0){store('kaganek.pamiec',X.get(22));store('kaganek.znaki',X.get(48));if(touch&&(store('kaganek.strzalki')==='1')!==!!X.get(36)){store('kaganek.strzalki',X.get(36));layout()}}
+  if(p===1&&q===0)keep();if(p===1&&q>1)drop(slot);if(p&&!q)slots(p===1?slot===GUEST?2:1:0);
   if(p!==q){held.clear();walking=false;inp.blur();if(q===1)try{location.hash=str(X.seed_ptr())+'-'+X.get(14)}catch{}}
   if(X.get(23)!==hurt||X.get(24)>4||X.get(28)!==alarm||X.get(43)>dazed)held.clear();dazed=X.get(43);hurt=X.get(23);alarm=X.get(28);
-  if(X.get(32))store('kaganek.slownik',X.get(33));                      // poznane znaki przechodzą do następnych wypraw
-  if(X.get(39))store('kaganek.trofea',JSON.stringify([...new Int32Array(mem.buffer,X.trophy_ptr(),289)]));
+  if(X.get(32))signs(true);
+  if(X.get(39)){trophies(true);navigator.storage?.persist?.().catch(()=>{})}      // prośba, żeby przeglądarka sama tego nie sprzątała
   if(X.get(27))store('kaganek.poprzednik',JSON.stringify([...new Int32Array(mem.buffer,X.grave_ptr(),12)]));   // kto zginął ostatnio i co miał przy sobie
   // ogień, brak tchu i trzask stropu przerywają marsz na przytrzymanym klawiszu
   const s=str(X.last());if($('sr').textContent!==s)$('sr').textContent=s}
@@ -101,7 +132,7 @@ addEventListener('keydown',e=>{
   if(X.get(13)&&e.code==='KeyN')a=20;
   if(a===undefined)return;e.preventDefault();if(!e.repeat||a===17||a===18)a===17||a===18?act(a):press(e.code,a)});
 addEventListener('keyup',e=>held.delete(e.code));addEventListener('blur',()=>held.clear());
-addEventListener('paste',e=>{const t=e.clipboardData?.getData('text')||'';if(X.get(5)!==0)return;if(scheme(t)){note('Wczytano własny schemat barw.');return}
+addEventListener('paste',e=>{const t=e.clipboardData?.getData('text')||'';if(X.get(5)!==0)return;if(arrive(t)){e.preventDefault();return}if(scheme(t)){note('Wczytano własny schemat barw.');return}
   if(/^\s*[a-z0-9]{1,12}(-\d{2,4})?\s*$/i.test(t)){const[s,n]=t.trim().split('-');putSeed(s);if(n)X.set_len(+n);return}
   note('To nie wygląda na schemat base16. Potrzeba szesnastu kolorów, od base00 do base0F.')});
 inp.addEventListener('input',()=>{if(X.get(21)===1)X.set_len(+(inp.value.replace(/\D/g,'').slice(0,4)||0));else putSeed(inp.value)});   // klawiatura ekranowa telefonu
@@ -118,7 +149,7 @@ function touchDown(e){
   if(X.bag_down(...p)){g={kind:'bag'};return}
   const a=X.click(...p);
   if(X.over_log(...p)&&X.get(5)>0&&!X.get(13)&&(a<0||a===58)){g={kind:'log',p,y:p[1],a};return}
-  if(a>=0){X.hover(...p);g={kind:a===92?'guide':'key'};if(a===92)return;      // nową kartę wolno otworzyć dopiero po podniesieniu palca
+  if(a>=0){X.hover(...p);g={kind:a===92||a===95?'late':'key',a};if(g.kind==='late')return;      // nową kartę i okno udostępniania wolno otworzyć dopiero po podniesieniu palca
     if(a<4&&X.get(5)===1&&X.get(10)!==4){const go=step(a,1);g.dir=go?a:-1;g.next=performance.now()+260;if(!go)g=null;return}
     press('ptr',a);if((a===70||a===75)){e.preventDefault();inp.value='';inp.inputMode=a===75?'numeric':'text';inp.focus()}return}
   if(!X.over_map(...p))return;
@@ -139,7 +170,7 @@ function touchMove(e){
   if(len>44){const k=1-44/len;g.o=[g.o[0]+dx*k,g.o[1]+dy*k]}}                                  // środek „gałki” podąża za palcem
 function touchUp(e,cancel){
   if(!fingers.delete(e.pointerId))return;held.delete('ptr');if(fingers.size<2)pinch=null;const q=g;if(!q)return X.hover(-1,-1);g=null;clearTimeout(q.timer);X.hover(-1,-1);if(cancel&&q.kind!=='bag')return;
-  if(q.kind==='guide')return guide();
+  if(q.kind==='late')return act(q.a);
   if(q.kind==='bag'){const p=X.get(5);X.bag_up();after(p)}
   else if(q.kind==='log'){if(!q.moved)act(58)}
   else if(q.kind==='map'&&q.dir<0&&X.get(5)===1){const p=X.get(5);walking=!!X.tap(...q.p);after(p);nextWalk=performance.now()}}
@@ -170,8 +201,10 @@ await document.fonts.load('20px Iosevka','aż⊙').catch(()=>{});
 const own=store('kaganek.wlasny');if(/^#?[0-9a-f]{6}( #?[0-9a-f]{6}){15}$/i.test(own||''))SCHEMES['własny']=own;const z=parseInt(store('kaganek.zoom'));if(z>=0&&z<ZOOM.length)zi=z;
 const from=location.hash.match(/^#([a-z0-9]{1,12})-(\d{2,4})$/);putSeed(from?from[1]:'');if(from)X.set_len(+from[2]);   // #ziarno-długość w adresie odtwarza jaskinię
 X.set_mem(+(store('kaganek.pamiec')==='1'));try{const g=JSON.parse(store('kaganek.poprzednik'));if(Array.isArray(g)&&g.length===12&&g.every(Number.isInteger))new Int32Array(mem.buffer,X.grave_ptr(),12).set(g)}catch{}
-try{const t=JSON.parse(store('kaganek.trofea'));if(Array.isArray(t)&&t.length===289&&t.every(Number.isInteger))new Int32Array(mem.buffer,X.trophy_ptr(),289).set(t)}catch{}
-X.set_lex(+store('kaganek.slownik')||0);X.recolor();X.init(calm,(Math.random()*2**32)>>>0);layout();const was=store('kaganek.barwy');paint(SCHEMES[was]?was:'gruvbox');
+trophies(false);signs(false);X.set_signs(+(store('kaganek.znaki')!=='0'));X.recolor();X.init(calm,(Math.random()*2**32)>>>0);layout();const was=store('kaganek.barwy');paint(SCHEMES[was]?was:'gruvbox');
+slots(1);arrive(location.hash);addEventListener('hashchange',()=>arrive(location.hash));
+setInterval(()=>{if(X.get(5)===1&&X.get(3)!==savedAt)keep()},3000);const leave=()=>{if(X.get(5)===1)keep()};addEventListener('pagehide',leave);document.addEventListener('visibilitychange',()=>{if(document.hidden)leave()});
+addEventListener('storage',e=>{if(e.key===TROF)trophies(false);else if(e.key===LEX)signs(false);else if(e.key===OWN||e.key===GUEST)slots(0)});
 addEventListener('resize',layout);requestAnimationFrame(loop);
 window.kaganek=Object.assign(Object.create(X),{scheme,SCHEMES});   // do podglądania z konsoli
 </script></body></html>

@@ -107,20 +107,19 @@ static void bigField(int x,int y,int w,const char*s,int on,int a){ fill(x,y,w,3,
 static void startTouch(void){
   char b[8]; digits(length_,b); nbtn=0; int two=touchUI==2,cwid=36,ty=two?0:ci((rows-34)/2,0,6),y0=ty+(two?8:9),x0=two?ci((cols-2*cwid-3)/2,0,40):ci((cols-cwid)/2,0,40); titleScene(ty); panel(0,y0-1,cols,rows-y0+1);
   int sp=two&&rows<24?3:4;
-  static const char*const NM[5]={"Ziarno","Długość","Barwy","Pamięć mapy","Ruch"};
+  static const char*const NM[5]={"Ziarno","Długość","Barwy","Pamięć","Ruch"};
   for(int i=0;i<6;i++){ int x=x0+(two&&i>2?cwid+3:0),y=y0+(two?i%3:i)*sp; if(y+3>rows) break; if(i<5) text(x,y+1,NM[i],P[B4]); int c=x+12;
     if(i==0){ bigField(c,y,15,seedS,focus==F_SEED,70); key(c+16,y,8,3,"losuj","",71,0); }
     else if(i==1){ key(c,y,6,3,"−","",72,0); bigField(c+6,y,12,b,focus==F_LEN,75); key(c+18,y,6,3,"+","",73,0); }
     else if(i==2){ key(c,y,6,3,"◄","",76,0); key(c+6,y,12,3,palName,"",77,0); key(c+18,y,6,3,"►","",77,0); }
-    else if(i==3) key(c,y,24,3,remember?"tak":"nie","",78,0); else if(i==4) key(c,y,24,3,arrows_?"strzałki i gesty":"gesty","",79,0); else { key(x,y,11,3,"Instrukcja","",92,0); key(c,y,24,3,"WEJDŹ","",74,1); } }
-  { int y=y0+(two?3:6)*sp,W_=two?2*cwid+3:cwid; char s[40],t[40]; signsLabel(s); trophLabel(t);
-    int h=y+4<=rows?4:3; if(y+3<=rows){ key(x0,y,W_/2,h,"Znaki",s,91,forgetArm); key(x0+W_/2+1,y,W_-W_/2-1,h,"Trofea",t,90,0); } } }
+    else if(i==3){ key(c,y,12,3,memOn?"mapa: tak":"mapa: nie","",78,memOn); key(c+12,y,12,3,lexOn?"znaki: tak":"znaki: nie","",91,lexOn); } else if(i==4) key(c,y,24,3,arrows_?"strzałki i gesty":"gesty","",79,0); else { key(x,y,11,3,"Instrukcja","",92,0); key(c,y,24,3,"WEJDŹ","",74,1); } }
+  { int y=y0+(two?3:6)*sp,W_=two?2*cwid+3:cwid,n=1+(slots&1)+(slots>>1),k=0;      // najpierw to, co można wznowić
+    int h=y+4<=rows?4:3; if(y+3<=rows){ if(slots&1) key(x0,y,W_/n,h,"Wróć",n>2?"do swojej":"do wyprawy",96,1),k++; if(slots&2) key(x0+k*(W_/n),y,W_/n,h,"Podejmij",n>2?"przekazaną":"przekazaną wyprawę",97,1),k++; key(x0+k*(W_/n),y,W_-k*(W_/n),h,"Trofea","i znaki",90,0); } }
+  version_(cols-1,0); if(note_[0]){ clip1=ty?ty+1:2; fill(0,0,cols-12,ci(wrap(1,0,cols-14,note_,P[B5],0,999),0,clip1),VOID); wrap(1,0,cols-14,note_,P[B5],1,999); clip1=1<<20; } }
 static void helpTouch(void){
   static const char*Q[][2]={{"przesuń","krok, przytrzymaj: idź"},{"stuknij pole","idź tam, głazy ustąpią"},{"stuknij @","podnieś albo czekaj"},{"przytrzymaj","opis pola"},{"dwa palce","powiększ, przesuń mapę"},{"stuknij wpis","dziennik i zagadka"}};
-  int w=ci(cols-2,36,66),x=(cols-w)/2,kn=__builtin_popcount(lex),per=w>=56?3:2,dr=kn?(kn+per-1)/per:1,h=1+6+1+1+dr+1+3+1,more=h+3<=rows; h+=3*more; int y=ci((rows-h)/2,0,99);
-  for(int i=0;i<cols*rows;i++) if(scr[i].g!=HOLE){ scr[i].bg=sc(scr[i].bg,.45f); scr[i].fg=sc(scr[i].fg,.35f); } nbtn=0; box(x,y,w,h);
-  for(int i=0;i<6;i++){ text(x+2,y+1+i,Q[i][0],P[YELLOW]); text(x+15,y+1+i,Q[i][1],P[B5]); } text(x+2,y+8,"Znaki",P[YELLOW]);
-  int q=0; for(int z=0;z<ZN_;z++) if(lex>>z&1){ int X=x+2+q%per*((w-4)/per),Y=y+9+q/per; q++; text(X,Y,SG[z].g,P[ORANGE]); text(X+2,Y,SG[z].nom,P[B5]); } if(!q) text(x+2,y+9,"żadnego jeszcze nie rozumiesz",P[B3]);
-  if(more) key(x+1,y+h-7,w-2,3,"Instrukcja","",92,0);
-  int c=(w-2)/3; key(x+1,y+h-4,c,3,"Wróć","",11,1); key(x+1+c,y+h-4,c,3,hideMem?"Mapa: nie":"Mapa: tak","",53,0); key(x+1+2*c,y+h-4,w-2-2*c,3,"Od nowa","",20,0); }
+  int w=ci(cols-2,36,66),x=(cols-w)/2,one=w>=62&&rows<17,h=one?13:16,y=ci((rows-h)/2,0,99),B=y+h-4,go=phase==1?0:-1; dimAll(); box(x,y,w,h); version_(x+w-2,y+1);
+  for(int i=0;i<6;i++){ text(x+2,y+2+i,Q[i][0],P[YELLOW]); text(x+15,y+2+i,Q[i][1],P[B5]); }
+  int c=one?(w-2)/6:(w-2)/3,U=one?B:B-3,e=one?x+1+3*c:x+1; key(e,U,c,3,"Przekaż",one||c<17?"wyprawę":"wyprawę dalej",95,go); key(e+c,U,c,3,"Znaki","i trofea",90,0); key(e+2*c,U,x+w-1-e-2*c,3,"Instrukcja","",92,0);
+  key(x+1,B,c,3,"Wróć","",11,1); key(x+1+c,B,c,3,hideMem?"Mapa: nie":"Mapa: tak","",53,0); key(x+1+2*c,B,one?c:w-2-2*c,3,"Od nowa","",20,0); }
 EXPORT(set_touch) void set_touch(int mode_,int arr){ if(mode==4&&!mode_!=!touchUI) arrange(11); touchUI=mode_; arrows_=arr; if(!mode_){ bagOpen=logOpen=0;BCW=4;BCH=2; } }
