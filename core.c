@@ -198,6 +198,7 @@ static int px,py,turns,used,phase,lampOn,fuel,remember,dirty,calm,fuelStage,burn
 
 #define ZONES 40
 static int zoneT[ZONES],nzone,goalAt,alarm_;   // spękany strop: ile tur do zawału (0 cisza, -1 już runął)
+static int memOn,lexOn=1;                       // ustawienia z ekranu początkowego: czy wyprawa pamięta mapę i czy zaczyna się ze znakami z poprzednich (remember i lex dotyczą trwającej)
 static int touchUI,arrows_,bagOpen,logOpen,BCW=4,BCH=2;   // układ dotykowy (touch.c) i rozmiar pola plecaka
 static int hideMem;                            // pamięć mapy włączona na starcie, ale schowana klawiszem M
 static int wick,wickN;                         // skręcony knot: połowa zasięgu, dwie trzecie zużycia
@@ -467,7 +468,7 @@ static void wispTurn(void){
       if(s>best){best=s;bx=nx;by=ny;} }
     wisp[k].px=cx;wisp[k].py=cy;wisp[k].cx=bx;wisp[k].cy=by;
     // blask: ognik obiera sobie nowy cel i dochodzi do niego powoli
-    float d=wisp[k].will-wisp[k].lv; wisp[k].lv+=cl(d,-WISP_STEP,WISP_STEP); if(ab(d)<.05f&&rf()<.25f) wisp[k].will=1+4*rf(); }
+    float d=wisp[k].will-wisp[k].lv; wisp[k].lv+=cl(d,-WISP_STEP,WISP_STEP); if(ab(d)<.05f&&rf()<.25f) wisp[k].will=1+.25f*(int)(16*rf()); }
 }
 static void rect(void){ vx0=ci(camx,0,W-1); vy0=ci(camy,0,H-1); vx1=ci(camx+mw-1,0,W-1); vy1=ci(camy+mh-1,0,H-1); }
 static void view(void){
@@ -498,11 +499,11 @@ static u8 gapSeen; static void noticeGap(void){ int c=AT(px,py),g=0; for(int k=0
 static int blen(const char*s){ int n=0; while(s[n]) n++; return n; }
 static int cat(char*b,int n,const char*s){ while(*s&&n<300) b[n++]=*s++; b[n]=0; return n; }
 static int catn(char*b,int n,int v){ char t[12]; int k=0; do{t[k++]='0'+v%10;v/=10;}while(v); while(k) b[n++]=t[--k]; b[n]=0; return n; }
-static int riddle,trophOpen,trophPage,forgetArm,trophNew;
-static void trophKey(int a),riddleKey(int a),signsLabel(char*b),trophLabel(char*b),trophScreen(void),riddleScreen(void);
+static int riddle,trophOpen,trophPage,trophTab,trophHelp,trophNew;   // trophTab: 0 Artefakty, 1 znaki; trophHelp: czy pod Trofeami czeka pomoc
+static void trophKey(int a),riddleKey(int a),trophLabel(char*b),trophScreen(void),riddleScreen(void);
 // ── Poprzednik ── W jaskini może leżeć ktoś, kto był tu wcześniej: ktoś obcy albo gracz z poprzedniej, przegranej wyprawy.
 // grave: [0] 7 = ważny, [1] rodzaj śmierci, [2] długość, [3] pole, [4] liczba rzeczy, [5..7] rzeczy, [8..10] ich stan, [11] skrót ziarna. JS przechowuje to między wyprawami.
-static int grave[12],graveNew; static int bodyAt,bodyWho,bodyN,bodyHow,bodyRead,bodyK[3],bodyL[3]; static u32 seedHash; static int length_;
+static int grave[12],graveNew,first0[12]; static int bodyAt,bodyWho,bodyN,bodyHow,bodyRead,bodyK[3],bodyL[3]; static u32 seedHash; static int length_;
 static struct {int at,item,life,read;} crew[4];    // ciała czwórki wg przedmiotu (3: geolog); at −1: ten ktoś zawrócił
 static int geoPick;                                // kilof leży jeszcze przy geologu
 static int lastRead,accused;                       // ostatnio przeczytana i oznaczona jako kłamliwa: numer notatki, 0 nic
@@ -643,7 +644,7 @@ static void take(void){
 static void stowed(void){                          // rzecz z ręki wpadła do plecaka: znika stamtąd, gdzie leżała
   int from=hand,i=AT(px,py),k=bag[nbag-1].k; const char*u,*n=name(k,i,1,&u); hand=mode=0; bagOpen=touchUI!=0; if(from==4){ endTurn(); return; }
   if(from==1){ geoPick=0; say("Zabierasz kilof.",3); endTurn(); return; }
-  if(from==2){ int r_=crewAt(i); if(r_>=0) crew[r_].item=0; else { bodyN--; if(grave[0]){ grave[0]=0; graveNew=1; } } say3("Zabierasz ",n,sees()==1&&!glows(k)?"… chyba.":".",3); endTurn(); return; }
+  if(from==2){ int r_=crewAt(i); if(r_>=0) crew[r_].item=0; else { bodyN--; if(grave[0]){ int same=1; for(int k=0;k<12;k++) same&=grave[k]==first0[k]; if(same){ grave[0]=0; graveNew=1; } } } say3("Zabierasz ",n,sees()==1&&!glows(k)?"… chyba.":".",3); endTurn(); return; }
   G[i]=0;glife[i]=0;known[i]=told[i]=0;
   if(k==I_SEAL&&sees()) say("Masz Artefakt. Jest cięższy, niż wygląda, i ciepły. Wyjście jest tam, skąd przyszedłeś.",3); else say3(depth(i)>1?"Wyławiasz ":"Podnosisz ",n,sees()==1&&!glows(k)?"… chyba.":".",3);
   endTurn();
@@ -755,37 +756,42 @@ static void arrange(int a){
 // Ziarno to dowolne litery i cyfry; długość to przybliżona liczba kroków do Artefaktu.
 static char seedS[16]="kaganek"; static int length_=200; static int focus,help,palReq; static char palName[24]="gruvbox"; static u32 ent=1;
 
+static u32 lex0; static int remember0; static void snapshot(void),blank(void);
 static void begin(int ph){       // najpierw fabuła, potem poprzednik: to samo ziarno daje tę samą zagadkę bez względu na wcześniejsze wyprawy
-  u32 h=2166136261u; for(const char*s=seedS;*s;s++) h=(h^(u8)*s)*16777619u;
-  length_=ci(length_,LEN_MIN,LEN_MAX); seedHash=h; for(int z=0;z<ZONES;z++) zoneT[z]=0; wick=wickN=artShift=hideMem=bagOpen=logOpen=0; int home=generate(h,length_); px=home%W; py=home/W; nbag=0; fillStory(); placeBody(); lastRead=accused=0; guide=-1; riddle=trophOpen=forgetArm=0;
+  blank(); u32 h=2166136261u; for(const char*s=seedS;*s;s++) h=(h^(u8)*s)*16777619u;
+  length_=ci(length_,LEN_MIN,LEN_MAX); seedHash=h; remember=remember0=memOn; lex=lex0=lexOn?lexAll:0; for(int k=0;k<12;k++) first0[k]=grave[k]; for(int z=0;z<ZONES;z++) zoneT[z]=0; wick=wickN=artShift=hideMem=bagOpen=logOpen=0; int home=generate(h,length_); px=home%W; py=home/W; nbag=0; fillStory(); placeBody(); lastRead=accused=0; guide=-1; riddle=trophOpen=0;
   nbag=0;fuel=FUEL_MAX;turns=used=0;setLamp(1);paperT=adapt=blind=eyeTick=0;nightLvl=blindLvl=0;fuelStage=burns=air=0;felt=-1;mode=sel=help=hand=0;lampLvl=0;lgn=0;flash=0; for(int i=0;i<MARKS;i++) seen[i]=0; for(int i=0;i<256;i++) hall[i]=0;
   now=0; tipAt=-99; walkTo=-1; gapSeen=guideMet=guideGo=0; for(int i=0;i<N;i++) doorLit[i]=0;   // zegar od zera: po wielu godzinach float gubiłby klatki
   logUp=0;camx=px-mw/2;camy=py-mh/2;dirty=1;phase=ph;
-  observe();
+  snapshot(); observe();
 }
 // Przesuwa mapę po zakończonej wyprawie, w granicach tego, co gracz widział.
 static void pan(int dx,int dy){
   int x0=W,x1=0,y0=H,y1=0; for(int i=0;i<N;i++) if(mem[i]||vis[i]){ int x=i%W,y=i/W; if(x<x0)x0=x; if(x>x1)x1=x; if(y<y0)y0=y; if(y>y1)y1=y; } if(x0>x1) return;
   camx=ci(camx+dx,x0-mw/2,x1-mw/2); camy=ci(camy+dy,y0-mh/2,y1-mh/2); rect(); }
 static void randomSeed(void){ u32 v=hash(ent,(u32)(now*1000),77)%900000+100000; for(int i=5;i>=0;i--){seedS[i]='0'+v%10;v/=10;} seedS[6]=0; }
-enum {F_SEED,F_LEN,F_RAND,F_PAL,F_MEM,F_SIGNS,F_TROF,F_GO,FN};
+enum {F_SEED,F_LEN,F_RAND,F_PAL,F_MEM,F_SIGNS,F_TROF,F_GO,F_OWN,F_GUEST,FN};   // F_OWN i F_GUEST stoją na ekranie najwyżej, a widać je tylko wtedy, gdy jest co wznowić
+static int slots,slotReq;        // bity: 1 przerwana wyprawa, 2 przekazana linkiem; slotReq: którą wznowić (zapisy trzyma JS)
+static int shownRow(int f){ return f==F_OWN?slots&1:f==F_GUEST?slots&2:1; }
+EXPORT(set_slots) void set_slots(int m,int go){ slots=m; if(go&&shownRow(F_OWN+go-1)) focus=F_OWN+go-1; else if(!shownRow(focus)) focus=F_GO; }
 static void setup(int a){       // ekran początkowy: wszystko, co ustala się przed wejściem i czego potem nie można zmienić
   if(trophOpen){ trophKey(a); return; }
-  if(a==90||(a==12&&focus==F_TROF)){ focus=F_TROF; trophOpen=1; trophPage=forgetArm=0; return; }
-  if(a==91||(a==12&&focus==F_SIGNS)){ focus=F_SIGNS; if(!lex) forgetArm=0; else if(!forgetArm) forgetArm=1; else { lex=0; lexNew=1; forgetArm=0; } return; }
-  forgetArm=0;
-  if(a==0) focus=(focus+FN-1)%FN; else if(a==2||a==19) focus=(focus+1)%FN;
+  if(a==90||(a==12&&focus==F_TROF)){ focus=F_TROF; trophOpen=1; trophPage=trophTab=0; return; }
+  if(a==96||a==97||(a==12&&focus>=F_OWN)){ if(a!=12) focus=F_OWN+a-96; slotReq=focus-F_OWN+1; return; }
+  if(a==0||a==2||a==19) do focus=(focus+(a?1:FN-1))%FN; while(!shownRow(focus));
   else if((a==1||a==3)&&focus==F_LEN) length_=ci(length_+(a==3?20:-20),LEN_MIN,LEN_MAX);
   else if((a==1||a==3||a==12)&&focus==F_PAL) palReq=a==1?-1:1;
-  else if((a==1||a==3||a==12)&&focus==F_MEM) remember=!remember;
+  else if((a==1||a==3||a==12)&&focus==F_MEM) memOn=!memOn;
+  else if((a==1||a==3||a==12)&&focus==F_SIGNS) lexOn=!lexOn;
   else if(a==70) focus=F_SEED; else if(a==75) focus=F_LEN; else if(a==71||(a==12&&focus==F_RAND)){ randomSeed(); focus=F_GO; }
   else if(a==72||a==73){ focus=F_LEN; length_=ci(length_+(a==73?20:-20),LEN_MIN,LEN_MAX); }
-  else if(a==76||a==77){ focus=F_PAL; palReq=a==76?-1:1; } else if(a==78){ focus=F_MEM; remember=!remember; } else if(a==79) arrows_=!arrows_;
+  else if(a==76||a==77){ focus=F_PAL; palReq=a==76?-1:1; } else if(a==78){ focus=F_MEM; memOn=!memOn; } else if(a==91){ focus=F_SIGNS; lexOn=!lexOn; } else if(a==79) arrows_=!arrows_;
   else if(a==74||a==12){ if(!seedS[0]) randomSeed(); note_[0]=0; begin(1); }
 }
 EXPORT(pal_name) char*pal_name(void){ return palName; }
 EXPORT(pal_req) int pal_req(void){ int q=palReq; palReq=0; return q; }
-EXPORT(set_mem) void set_mem(int v){ remember=v; }
+EXPORT(set_mem) void set_mem(int v){ memOn=v; }
+EXPORT(set_signs) void set_signs(int v){ lexOn=v; }
 EXPORT(type) void type(int c){  // pisanie w polu na ekranie początkowym; 8 = kasuj
   if(phase||trophOpen) return; if(focus>F_LEN){ if(c==8) return; focus=F_SEED; }
   if(focus==1){ if(c==8) length_/=10; else if(c>='0'&&c<='9'&&length_<1000) length_=length_*10+c-'0'; return; }
@@ -803,6 +809,9 @@ EXPORT(init) void init(int reduced,u32 e){ calm=reduced; ent=e|1; if(!seedS[0]) 
 static int inTouch; static int touchAct(int a);
 EXPORT(act) void act(int a){
   if(phase==0){ setup(a); return; }
+  if(trophOpen){ trophKey(a); return; }
+  if(a==98){ if(mode==4) arrange(11); help=riddle=mode=bagOpen=logOpen=phase=0; focus=F_GO; return; }     // na ekran początkowy: przyszedł link
+  if(a==90){ if(mode==4) arrange(11); if(riddle||phase==0) return; trophHelp=help; trophOpen=help=1; trophPage=0; trophTab=phase==1; mode=0; return; }
   if(a==50||a==51){ logUp+=a==50?1:-1; if(logUp<0) logUp=0; return; }
   if(help&&a==53) help=0;
   if(help){ if(a==20){ help=0; phase=0; focus=F_GO; } else if(a==11||a==12||a==16||a==4) help=0; return; }
@@ -1032,28 +1041,34 @@ static void box(int x,int y,int w,int h){
 }
 static int field(int x,int y,int w,const char*s,int on,int a){ fill(x,y,w,1,mix(P[B1],P[B2],on?.9f:.25f)); int e=text(x+1,y,s,on?P[B7]:P[B5]); if(on&&(calm||vn(now*2.2f,60)>.35f)) setc(e,y,0x258F,P[YELLOW]); hot(x,y,w,1,a); return x+w; }
 static void digits(int n,char*b){ char t[8]; int k=0; do{t[k++]='0'+n%10;n/=10;}while(n); while(k) *b++=t[--k]; *b=0; }
+EXPORT(version) const char*version(void){ return VERSION; }
+static void version_(int x,int y){ static const char v[]="wersja " VERSION; text(x-(int)sizeof v+1,y,v,P[B4]); }     // kończy się przed kolumną x
 static void modal(void){
   int w=ci(cols-2,36,64),x=(cols-w)/2;
   for(int i=0;i<cols*rows;i++) if(scr[i].g!=HOLE){ scr[i].bg=sc(scr[i].bg,.45f); scr[i].fg=sc(scr[i].fg,.35f); }
   nbtn=0; {
     static const char*Q[][2]={{"W A S D","idź; głazy i luźny kamień ustąpią po drodze"},{"mysz","kliknij pole, a tam dojdziesz"},{"spacja","odczekaj turę"},{"E","podnieś, przeszukaj, odłup"},{"F","ogień: zapal coś obok albo lampkę"},{"C  X","skręć knot, zasłoń lampkę"},{"",""},
-      {"1–9  Tab","wybierz rzecz w plecaku"},{"R  Q","użyj jej, upuść ją"},{"G","weź ją do ręki i ułóż"},{"P  K","spal kartkę, oznacz ją jako kłamstwo"},{"",""},{"Z","zagadka: kto jest kto"},{"M","pokaż albo ukryj pamięć mapy"},{"+  −","powiększ, pomniejsz mapę"}}; enum {NQ=sizeof Q/sizeof*Q};
-    int kn=__builtin_popcount(lex),per=w>=56?3:2,dr=kn?(kn+per-1)/per:1,h=2+2+NQ+1+2+dr+1+3+1,y=ci((rows-h)/2,0,99); box(x,y,w,h); text(x+2,y+2,"Sterowanie",P[YELLOW]);
-    for(int i=0;i<NQ;i++){ text(x+2,y+4+i,Q[i][0],P[YELLOW]); text(x+13,y+4+i,Q[i][1],P[B5]); }
-    int Z=y+5+NQ; text(x+2,Z,"Znaki",P[YELLOW]); int q=0; for(int z=0;z<ZN_;z++) if(lex>>z&1){ int X=x+2+q%per*((w-4)/per),Y=Z+1+q/per; q++; text(X,Y,SG[z].g,P[ORANGE]); text(X+2,Y,SG[z].nom,P[B5]); } if(!q) text(x+2,Z+1,"żadnego jeszcze nie rozumiesz",P[B3]);
-    button(x+2,y+h-4,14,3,"Esc  wróć",11,1); button(x+17,y+h-4,18,3,"N  nowa wyprawa",20,0); if(w>=56) button(x+36,y+h-4,17,3,"F1  instrukcja",92,0);
+      {"1–9  Tab","wybierz rzecz w plecaku"},{"R  Q","użyj jej, upuść ją"},{"G","weź ją do ręki i ułóż"},{"P  K","spal kartkę, oznacz ją jako kłamstwo"},{"",""},{"Z  T","zagadka, znaki i trofea"},{"L","przekaż wyprawę linkiem: sobie albo komuś"},{"M","pokaż albo ukryj pamięć mapy"},{"+  −","powiększ, pomniejsz mapę"}}; enum {NQ=sizeof Q/sizeof*Q};
+    int h=NQ+9,y=ci((rows-h)/2,0,99); box(x,y,w,h); text(x+2,y+1,"Sterowanie",P[YELLOW]); version_(x+w-2,y+1);
+    for(int i=0;i<NQ;i++){ text(x+2,y+3+i,Q[i][0],P[YELLOW]); text(x+13,y+3+i,Q[i][1],P[B5]); }
+    int Y=y+NQ+4,go=phase==1; button(x+2,Y,17,1,"Esc  wróć",11,1); button(x+20,Y,w-22,1,"T  znaki i trofea",90,0);
+    button(x+2,Y+2,17,1,"N  nowa wyprawa",20,0); int e=x+20; if(go){ button(e,Y+2,(w-23)/2,1,w>=60?"L  przekaż wyprawę":"L  przekaż",95,0); e+=(w-23)/2+1; } button(e,Y+2,x+w-2-e,1,"F1  instrukcja",92,0);
   }
 }
 static void startScreen(void){
-  char b[40]; digits(length_,b); nbtn=0; int w=ci(cols-4,34,44),x=(cols-w)/2,ty=ci((rows-27)/2,0,20),y=ty+11; titleScene(ty); panel(0,ty+9,cols,rows-ty-9);
+  char b[40]; digits(length_,b); nbtn=0; int w=ci(cols-4,34,44),x=(cols-w)/2,n=6+(slots&1)+(slots>>1),ty=ci((rows-15-2*n)/2,0,20),y=ty+11,st=15+2*n<=rows?2:1; titleScene(ty); panel(0,ty+9,cols,rows-ty-9);
   #define ROW(f,name) { text(x,y,name,focus==f?P[YELLOW]:P[B4]); }
-  ROW(F_SEED,"Ziarno"); int e=field(x+13,y,14,seedS,focus==F_SEED,70); button(e+1,y,7,1,"losuj",71,focus==F_RAND); y+=2;
-  ROW(F_LEN,"Długość"); button(x+13,y,3,1,"−",72,0); field(x+16,y,8,b,focus==F_LEN,75); button(x+24,y,3,1,"+",73,0); y+=2;
-  ROW(F_PAL,"Barwy"); button(x+13,y,3,1,"◄",76,0); button(x+16,y,13,1,palName,77,focus==F_PAL); button(x+29,y,3,1,"►",77,0); y+=2;
-  ROW(F_MEM,"Pamięć mapy"); button(x+13,y,3,1,"◄",78,0); button(x+16,y,13,1,remember?"tak":"nie",78,focus==F_MEM); button(x+29,y,3,1,"►",78,0); y+=2;
-  ROW(F_SIGNS,"Znaki"); signsLabel(b); button(x+13,y,19,1,b,91,focus==F_SIGNS); y+=2;
-  ROW(F_TROF,"Trofea"); trophLabel(b); button(x+13,y,19,1,b,90,focus==F_TROF); y+=2;
-  button(x,y,12,3,"instrukcja",92,0); button(x+13,y,19,3,"WEJDŹ",74,focus==F_GO); y+=4;
+  if(slots&1){ ROW(F_OWN,"Przerwana"); button(x+14,y,19,1,"wróć do wyprawy",96,focus==F_OWN); y+=st; }
+  if(slots&2){ ROW(F_GUEST,"Przekazana"); button(x+14,y,19,1,"podejmij wyprawę",97,focus==F_GUEST); y+=st; }
+  ROW(F_SEED,"Ziarno"); int e=field(x+14,y,14,seedS,focus==F_SEED,70); button(e+1,y,7,1,"losuj",71,focus==F_RAND); y+=st;
+  ROW(F_LEN,"Długość"); button(x+14,y,3,1,"−",72,0); field(x+17,y,8,b,focus==F_LEN,75); button(x+25,y,3,1,"+",73,0); y+=st;
+  ROW(F_PAL,"Barwy"); button(x+14,y,3,1,"◄",76,0); button(x+17,y,13,1,palName,77,focus==F_PAL); button(x+30,y,3,1,"►",77,0); y+=st;
+  ROW(F_MEM,"Pamięć mapy"); button(x+14,y,3,1,"◄",78,0); button(x+17,y,13,1,memOn?"tak":"nie",78,focus==F_MEM); button(x+30,y,3,1,"►",78,0); y+=st;
+  ROW(F_SIGNS,"Pamięć znaków"); button(x+14,y,3,1,"◄",91,0); button(x+17,y,13,1,lexOn?"tak":"nie",91,focus==F_SIGNS); button(x+30,y,3,1,"►",91,0); y+=st;
+  ROW(F_TROF,"Trofea"); trophLabel(b); button(x+14,y,19,1,b,90,focus==F_TROF); y+=st;
+  if(st==1) y++;
+  button(x,y,12,3,"instrukcja",92,0); button(x+14,y,19,3,"WEJDŹ",74,focus==F_GO); y+=4;
+  version_(cols-1,rows-1);
   if(note_[0]&&y<rows) wrap(x,y,w,note_,P[B4],1,999);
 }
 static const char*bagTitle(void){ return mode==4?(hand?"Gdzie schować?":"Przekładasz"):"Plecak"; }
@@ -1064,10 +1079,11 @@ static int paneW(void){ return cols-SIDE; }
 static int paneH(void){ return ci(rows-1-(LOGH+5),5,rows); }
 #include "trophy.c"
 #include "touch.c"
+#include "save.c"
 
 static void ui(void){
   if(phase==0){ if(touchUI) startTouch(); else startScreen(); if(trophOpen) trophScreen(); return; }
-  if(touchUI){ touchScreen(); if(help) helpTouch(); if(riddle) riddleScreen(); return; }
+  if(touchUI){ touchScreen(); if(help&&!trophOpen) helpTouch(); if(riddle) riddleScreen(); if(trophOpen) trophScreen(); return; }
   int X0_,Y0_,w,h; pane(&X0_,&Y0_,&w,&h); nbtn=0; for(int y=0;y<h;y++)for(int x=0;x<w;x++) scr[(y+Y0_)*cols+x].g=HOLE; aim();
   char b[320]; const char*lk="najedź na mapę, a zobaczysz opis; kliknij, żeby tam pójść"; int c_=cellAt(hmx,hmy); if(hmx>=0&&c_>=0) lk=look(c_%W,c_/W); else c_=-1;
   panel(0,0,cols,1); text(2,0,"Kaganek",P[YELLOW]);
@@ -1087,7 +1103,8 @@ static void ui(void){
   else if(nbag&&phase==1){ int on,r=reach(sel)?0:-1; const char*v=verb(sel,&on); actBtn(X,y,sw,"R",v,6,on); actBtn(X,y+st,11,"Q","upuść",7,r); actBtn(X+12,y+st,12,"G","przełóż",9,r);
     if(isPaper(bag[sel].k)&&sees()==2){ actBtn(X,y+2*st,8,"P","spal",13,r); if(bag[sel].k==I_READ&&bag[sel].life) actBtn(X+9,y+2*st,15,"K",accused==bag[sel].life?"nie kłamie":"kłamie!",14,accused==bag[sel].life); } }
   y+=3*st+1; bagList(X,y,sw,ci(rows-y-1,1,20),0);
-  if(help) modal();
+  if(help&&!trophOpen) modal();
+  if(trophOpen) trophScreen();
   if(riddle) riddleScreen();
 }
 
@@ -1147,7 +1164,7 @@ EXPORT(frame) int frame(float dt){
   ui(); return blit();
 }
 // 0 oliwa 1 sztuk w plecaku 2 pieczęć 3 tury 4 spalone 5 faza (0 wstęp,1 gra,2 wygrana,3 porażka) 6 lampka 7 widoczność w rękach×1000 8 x 9 y 10 tryb wyboru 11 kolumny 12 wiersze
-EXPORT(get) int get(int k){ switch(k){case 0:return fuel;case 1:return nbag;case 2:return hasSeal();case 3:return turns;case 4:return used;case 5:return phase;case 6:return lampOn;case 7:return(int)(see*1000);case 8:return px;case 9:return py;case 10:return mode;case 11:return cols;case 12:return rows;case 13:return help;case 14:return length_;case 15:return realLen;case 16:return crossing;case 17:return camx;case 18:return camy;case 19:return mw;case 20:return mh;case 21:return focus;case 22:return remember;case 23:return burns;case 24:return air;case 25:return logUp;case 26:return lgn;case 27:{int g=graveNew;graveNew=0;return g;}case 28:return alarm_;case 29:return bodyAt;case 30:return nzone;case 31:return wick;case 32:{int g=lexNew;lexNew=0;return g;}case 33:return (int)lex;case 34:return nnote;case 35:return nchart;case 36:return arrows_;case 37:return bagOpen;case 38:return logOpen;case 42:return adapt;case 43:return blind;case 44:return hood;case 45:return paperT;case 46:return hand; case 39:{int g=trophNew; trophNew=0; return g;} case 40:return riddle; case 41:return forgetArm;} return 0; }
+EXPORT(get) int get(int k){ switch(k){case 0:return fuel;case 1:return nbag;case 2:return hasSeal();case 3:return turns;case 4:return used;case 5:return phase;case 6:return lampOn;case 7:return(int)(see*1000);case 8:return px;case 9:return py;case 10:return mode;case 11:return cols;case 12:return rows;case 13:return help;case 14:return length_;case 15:return realLen;case 16:return crossing;case 17:return camx;case 18:return camy;case 19:return mw;case 20:return mh;case 21:return focus;case 22:return memOn;case 23:return burns;case 24:return air;case 25:return logUp;case 26:return lgn;case 27:{int g=graveNew;graveNew=0;return g;}case 28:return alarm_;case 29:return bodyAt;case 30:return nzone;case 31:return wick;case 32:{int g=lexNew;lexNew=0;return g;}case 33:return (int)lexAll;case 34:return nnote;case 35:return nchart;case 36:return arrows_;case 37:return bagOpen;case 38:return logOpen;case 42:return adapt;case 43:return blind;case 44:return hood;case 45:return paperT;case 46:return hand; case 39:{int g=trophNew; trophNew=0; return g;} case 40:return riddle; case 41:{int g=slotReq; slotReq=0; return g;} case 47:return (int)lex; case 48:return lexOn; case 49:return trophOpen;} return 0; }
 EXPORT(tile) int tile(int x,int y){ if(!IN(x,y)) return 0; int i=AT(x,y); return T[i]|O[i]<<4|G[i]<<8|(burn[i]?1<<16:0)|vis[i]<<17|onfire[i]<<18; }
 EXPORT(light_at) float light_at(int x,int y){ return IN(x,y)?lum(L[AT(x,y)]):0; }
 EXPORT(wisp_lv) float wisp_lv(int k){return wisp[k].lv;}
@@ -1164,7 +1181,7 @@ EXPORT(t_burn) void t_burn(int i,int v){ burn[i]=v; }
 EXPORT(t_cover) int t_cover(int e){ return cover(e,taken(mode==4?sel:-1)); }
 EXPORT(t_named) const char*t_named(int e){ const char*u; int s; return bagName(e,taken(-1),&s,&u); }
 EXPORT(t_gen) int t_gen(u32 s,int len){ return generate(s,len); }
-EXPORT(t_ptr) void*t_ptr(int k){ return k==0?(void*)T:k==1?(void*)O:k==2?(void*)G:k==3?(void*)own:k==4?(void*)mark:k==6?(void*)odd:k==7?(void*)L:k==8?(void*)crack:k==9?(void*)sketch:k==10?(void*)glife:k==11?(void*)mica:k==12?(void*)glint:k==13?(void*)shown:k==14?(void*)known:k==15?(void*)told:(void*)route; }
+EXPORT(t_ptr) void*t_ptr(int k){ return k==0?(void*)T:k==1?(void*)O:k==2?(void*)G:k==3?(void*)own:k==4?(void*)mark:k==6?(void*)odd:k==7?(void*)L:k==8?(void*)crack:k==9?(void*)sketch:k==10?(void*)glife:k==11?(void*)mica:k==12?(void*)glint:k==13?(void*)shown:k==14?(void*)known:k==15?(void*)told:k==16?(void*)mem:k==17?(void*)sure:k==18?(void*)life:(void*)route; }
 EXPORT(t_n) int t_n(int k){ return k==0?nroute:k==1?nk:k==2?nn:k==3?nins:wisps; }
 EXPORT(t_cell) int t_cell(int x,int y){ return cellAt(x,y); }
 EXPORT(t_grid) int t_grid(int k){ int w=ci((cols-2)/BAG_W,4,6); return k==0?ox+gx0*cw:k==1?oy+gy0*ch:k==2?w*cw:3*ch; }
@@ -1182,6 +1199,8 @@ EXPORT(t_geo) int t_geo(int k){ return k==0?crew[3].at:geoPick; }
 EXPORT(t_ans) void t_ans(int r,int v){ ans[r]=v; }
 EXPORT(t_log) const char*t_log(int n){ return n<lgn?lg[(lgn-1-n)%LOGN].s:""; }
 EXPORT(t_wisp) int t_wisp(int k){ return k==0?guide:k==1?(guide<0?-1:AT(wisp[guide].cx,wisp[guide].cy)):k==2?guideTo:guide>=0&&guideMet; }
+EXPORT(t_part) void*t_part(int k){ return k<NPART?PART[k].p:0; }
+EXPORT(t_partn) int t_partn(int k){ return k<NPART?PART[k].n:0; }
 EXPORT(t_name) const char*t_name(int r){ return nameOf(r); }
 EXPORT(t_body) const char*t_body(int r){ return bodyDesc(r); }
 #endif

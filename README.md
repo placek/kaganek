@@ -4,6 +4,8 @@
 - `gen.c` – generator jaskiń, włączany do `core.c`; na górze pliku opis kolejnych kroków
 - `story.c` – słownik znaków (`SG`), zagadka o czwórce (`makeTale()`, `placeCrew()`, `makePuzzle()`), notatki (`fillStory()`), mapy (`readMap()`), włączany do `core.c`
 - `trophy.c` – arkusz zagadki, rozstrzygnięcie po wyjściu i Trofea, włączany do `core.c`
+- `save.c` – zapis wyprawy: różnice wobec stanu z wejścia, ściśnięte do kilkuset–paru tysięcy znaków, włączany do `core.c`
+- `VERSION` – numer wersji, który pokazują gra i instrukcja; podnosi się go przy każdej zmianie, która idzie na stronę
 - `page.html` – powłoka: klawisze, atlasy znaków, powiększenie mapy, schematy barw; `build.sh` wkleja do niej wasm i czcionkę i tworzy `index.html`
 - `manual/page.html` – instrukcja dla gracza; `build.sh` robi z niej `instrukcja.html` obok gry. Liczby w `@@NAZWA@@` pochodzą z `#define` w `core.c`, więc zmiana stałej zmienia też instrukcję. Obrazy (`manual/*.webp`) robi z silnika `manual/shots.cjs`
 - `iosevka.woff2` – podzbiór Iosevki (SIL OFL 1.1, zob. `iosevka-LICENSE.txt`)
@@ -40,8 +42,15 @@ Imiona łączą z przedmiotami i miejscami kartki, po jednym zdaniu na kartce (`
 Odpowiedzi wpisuje się w arkuszu (`Z`; w dotyku: przycisk pod rozwiniętym dziennikiem), wybierając spośród imion, które padły w przeczytanych kartkach. `K` znaczy wybraną w plecaku albo ostatnio przeczytaną kartkę jako kłamliwą. Po wyjściu na światło dziennik mówi, ile odpowiedzi było trafnych i czy kłamca się zgadza.
 Dziennik tylko opisuje zdarzenia i to, co gracz widzi (`say()`); nie prowadzi narracji: opowieść niosą wyłącznie notatki, napisy i ciała, a wnioski wyciąga gracz. O rzeczy pod stopami mówi raz, a potem dopiero wtedy, gdy widać ją lepiej (`told`). Notatki o znakach, o tajnych przejściach i pozostałe zapiski nie wymieniają imion.
 Zawały (`&`) leżą też od początku: przewężenie na trasie głównej i kilka przed odnogami (`gen.c`). Odgarnia się je rękami.
-Trofea: każdy wyniesiony Artefakt dostaje wygląd wyliczony z ziarna i długości (`artName()`) i trafia na listę razem z tym, jak poszła zagadka (`kaganek.trofea`, do 48). Lista i zapominanie znaków są na ekranie startowym.
-Mapy z pierwszej połowy drogi są wierne, z drugiej odbite lub obrócone. Poznane znaki trzyma przeglądarka (`kaganek.slownik`); na ekranie startowym można je zapomnieć.
+Trofea: każdy wyniesiony Artefakt dostaje wygląd wyliczony z ziarna i długości (`artName()`) i trafia na listę razem z tym, jak poszła zagadka (`kaganek.trofea`). Lista tylko rośnie: przed zapisem `trophies()` w `page.html` łączy ją z tym, co już leży w przeglądarce, a powtórzona wyprawa zostawia lepszy wynik. Druga karta tego ekranu pokazuje poznane znaki.
+Mapy z pierwszej połowy drogi są wierne, z drugiej odbite lub obrócone. Poznane znaki trzyma przeglądarka (`kaganek.slownik`, w C `lexAll`) i też ich nie usuwa. „Pamięć znaków” na ekranie startowym decyduje, czy wyprawa zaczyna się z nimi (`lex`), czy od zera.
+
+## Zapis i przekazywanie
+
+Trwająca wyprawa zapisuje się sama (`kaganek.wyprawa`) i znika z zapisu, gdy się kończy. Link `#wyprawa=wersja~kod` niesie ten sam zapis z krótszym dziennikiem; otwarty trafia do osobnego miejsca (`kaganek.przekazana`), więc nie kasuje własnej wyprawy odbiorcy.
+`save.c` nie zapisuje całej jaskini, tylko ziarno, długość i to, co się od wejścia zmieniło. Skrót stanu z wejścia mówi, czy gra potrafi odtworzyć tę jaskinię. Zmiana generatora, fabuły albo listy pól w `PART` i `GRID` unieważnia więc zaczęte wyprawy i rozdane linki (gra mówi to wprost); zmiana samego interfejsu nie.
+Nowa zmienna, która zmienia się w trakcie wyprawy, musi trafić do `PART` albo `GRID`. `save-test.mjs` odczytuje zapis w drugim egzemplarzu gry, wykonuje w obu te same ruchy i porównuje stan.
+Odczyt nie rusza ustawień, poprzednika, znaków ani trofeów urządzenia.
 
 ## Barwy
 

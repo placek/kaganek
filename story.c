@@ -25,11 +25,11 @@ static const struct {const char*g,*nom,*at,*note,*alt;} SG[ZN_]={
   {"⊥","południe","na południe",0,0},
   {"⊢","wschód","na wschód","⊢ na wschód, ⊣ na zachód. Kreska pokazuje, dokąd iść, a nie skąd.","⊢ to wschód, ⊣ zachód. Kreska wskazuje cel, nie początek. Powtarzam, bo ktoś znów spytał."},
   {"⊣","zachód","na zachód",0,0}};
-static u32 lex; static int lexNew;              // poznane znaki; przechodzą do następnych wypraw (JS przechowuje)
-EXPORT(set_lex) void set_lex(u32 v){ lex=v&((1u<<ZN_)-1); }
+static u32 lex,lexAll; static int lexNew;       // znaki poznane w tej wyprawie; wszystkie poznane kiedykolwiek na tym urządzeniu (JS przechowuje, nic ich nie usuwa)
+EXPORT(set_lex) void set_lex(u32 v){ lexAll=v&((1u<<ZN_)-1); }
 static u32 pairOf(int z){ return z>=Z_E?3u<<Z_E:z>=Z_N?3u<<Z_N:1u<<z; }
 static void learn(u32 m){
-  u32 n=m&~lex; if(!n) return; lex|=m; lexNew=1; char b[200]; int k=cat(b,0,"Znasz teraz: "),c=0;
+  u32 n=m&~lex; if(!n) return; lex|=m; if(m&~lexAll){ lexAll|=m; lexNew=1; } char b[200]; int k=cat(b,0,"Znasz teraz: "),c=0;
   for(int z=0;z<ZN_;z++) if(n>>z&1){ if(c++) k=cat(b,k,", "); k=cat(b,k,SG[z].g); k=cat(b,k," "); k=cat(b,k,SG[z].nom); } cat(b,k,"."); say(b,0); }
 
 // ── napisy ──

@@ -144,6 +144,8 @@ footer{color:var(--cichy);font-size:15px}
 <tr><td><kbd>G</kbd></td><td>weź ją do ręki i ułóż inaczej</td></tr>
 <tr><td><kbd>P</kbd> <kbd>K</kbd></td><td>spal wybraną kartkę, oznacz ją jako kłamstwo</td></tr>
 <tr><td><kbd>Z</kbd></td><td>otwórz arkusz zagadki</td></tr>
+<tr><td><kbd>T</kbd></td><td>znaki, które rozumiesz, i trofea</td></tr>
+<tr><td><kbd>L</kbd></td><td>przekaż wyprawę linkiem</td></tr>
 <tr><td><kbd>M</kbd></td><td>pokaż albo ukryj zapamiętaną mapę</td></tr>
 <tr><td><kbd>+</kbd> <kbd>−</kbd></td><td>powiększ, pomniejsz mapę</td></tr>
 <tr><td><kbd>?</kbd> <kbd>F1</kbd></td><td>krótka pomoc w grze, ta instrukcja</td></tr>
@@ -220,7 +222,7 @@ footer{color:var(--cichy);font-size:15px}
 </div></section>
 
 <section class="band rock" id="slady"><div class="in"><h2>Znaki i kartki</h2><div class="danger">
-<div><h3>Znaki na skale</h3><p>Ktoś zostawił na ścianach rysunki. Wejdź na taką ścianę albo najedź na nią kursorem, żeby je odczytać. Z początku nic nie znaczą. Ich sens poznajesz z notatek i zostaje on z tobą na następne wyprawy. Jeśli wolisz zaczynać od zera, na ekranie początkowym możesz je zapomnieć.</p><p>Znaki nigdy nie kłamią.</p></div>
+<div><h3>Znaki na skale</h3><p>Ktoś zostawił na ścianach rysunki. Wejdź na taką ścianę albo najedź na nią kursorem, żeby je odczytać. Z początku nic nie znaczą. Ich sens poznajesz z notatek i zostaje on z tobą na następne wyprawy. Jeśli wolisz trudniejszą grę, wyłącz na ekranie początkowym pamięć znaków: każda wyprawa zacznie się wtedy od zera. Lista poznanych znaków i tak zostaje w Trofeach.</p><p>Znaki nigdy nie kłamią.</p></div>
 <div><h3>Notatki</h3><p>Czytasz je tylko w dobrym świetle. Jedne objaśniają znaki, inne mówią o przejściach, a jeszcze inne o ludziach z poprzedniej wyprawy. Przeczytane można spalić albo upuścić, bo ich treść zostaje w dzienniku.</p></div>
 <div><h3>Kawałki map</h3><p>Użyty kawałek mapy rysuje w ciemności blady zarys okolicy. Im głębiej powstał, tym mniej warto mu ufać. Porównuj go z tym, co widzisz.</p></div>
 <div><h3>Dziennik</h3><p>Zapisuje tylko to, co się dzieje i co widzisz. Niczego nie podpowiada. Wnioski należą do ciebie.</p></div>
@@ -243,8 +245,11 @@ footer{color:var(--cichy);font-size:15px}
 </div></div></section>
 
 <section class="band" id="koniec"><div class="in two"><div><h2>Po wyprawie</h2>
-<p>Każdy wyniesiony Artefakt wygląda inaczej i trafia do <em>Trofeów</em> na ekranie początkowym, razem z tym, jak poszła ci zagadka.</p>
+<p>Każdy wyniesiony Artefakt wygląda inaczej i trafia do <em>Trofeów</em>, razem z tym, jak poszła ci zagadka. Trofea zostają w tej przeglądarce i gra nigdy ich nie usuwa.</p>
 <p>Kto zginie, zostaje w jaskini. Jeśli wejdziesz do tej samej jeszcze raz, możesz znaleźć poprzednika i część tego, co miał przy sobie.</p>
+<h3>Przerwa i przekazanie</h3>
+<p>Wyprawa zapisuje się sama. Możesz zamknąć kartę, a na ekranie początkowym wrócisz do miejsca, w którym stoisz. Zapis znika, gdy wyprawa się kończy.</p>
+<p>Trwającą wyprawę możesz też przekazać: <kbd>L</kbd> albo <em>Przekaż</em> w pomocy tworzy link. Kto go otworzy, na innym urządzeniu lub u siebie, stanie dokładnie tam, gdzie ty, z tym samym plecakiem i dziennikiem. Od tej chwili obie wyprawy toczą się osobno.</p>
 </div><div>
 <h3 style="margin-top:.6em">Ekran początkowy</h3>
 <table class="keys"><tbody>
@@ -252,12 +257,13 @@ footer{color:var(--cichy);font-size:15px}
 <tr><td>Długość</td><td>od @@LEN_MIN@@ do @@LEN_MAX@@ kroków do Artefaktu</td></tr>
 <tr><td>Barwy</td><td>schemat kolorów</td></tr>
 <tr><td>Pamięć mapy</td><td>„tak”: odwiedzone miejsca zostają na mapie; „nie”: musisz pamiętać sam widok</td></tr>
+<tr><td>Pamięć znaków</td><td>„tak”: rozumiesz znaki z dawniejszych wypraw; „nie”: uczysz się ich od nowa</td></tr>
 <tr><td>Ruch</td><td>na telefonie: same gesty albo także strzałki</td></tr>
 </tbody></table>
 <p class="go" style="margin-top:2.2em"><a href="index.html">Wejdź do jaskini</a></p>
 </div></div></section>
 </main>
-<footer class="band" style="padding-top:0"><div class="in">Kilka rzeczy ta instrukcja przemilcza. Jaskinia pokaże je sama.</div></footer>
+<footer class="band" style="padding-top:0"><div class="in">Kilka rzeczy ta instrukcja przemilcza. Jaskinia pokaże je sama.<br>Wersja gry: @@VERSION@@</div></footer>
 
 <script>
 {const $=i=>document.getElementById(i),BR='#54452f',FL='#3a3022';

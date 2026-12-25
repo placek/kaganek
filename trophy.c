@@ -1,9 +1,15 @@
 // KAGANEK — zagadka (arkusz odpowiedzi), rozstrzygnięcie po wyjściu i Trofea (włączane do core.c).
 
 // ── Trofea: każdy wyniesiony Artefakt znaczy jedną wyprawę i ma własny wygląd, wyliczony z ziarna i długości ──
-#define TRN 48
-static int trof[1+TRN*6];   // [0] liczba; dalej po 6: ziarno (3 × 4 znaki), długość, tury, wynik (trafne w zagadce | kłamca<<4: 0 nie wskazany, 1 trafnie, 2 mylnie)
+#define TRN 4000               // nic stąd nie znika; to granica pamięci, nie listy
+static int trin[TRN*6]; static int trof[1+TRN*6];   // [0] liczba; dalej po 6: ziarno (3 × 4 znaki), długość, tury, wynik (trafne w zagadce | kłamca<<4: 0 nie wskazany, 1 trafnie, 2 mylnie)
 EXPORT(trophy_ptr) int*trophy_ptr(void){ return trof; }
+EXPORT(trophy_in) int*trophy_in(void){ return trin; }
+static int trophAt(const int*e){ for(int i=0;i<trof[0];i++){ const int*t=trof+1+i*6; if(t[0]==e[0]&&t[1]==e[1]&&t[2]==e[2]&&t[3]==e[3]) return i; } return -1; }
+static int riddleRank(int res){ return (res&15)*2+(res>>4==1); }
+EXPORT(trophy_max) int trophy_max(void){ return TRN; }
+// Dopisuje do listy to, czego na niej nie ma (z przeglądarki, także z drugiej karty). Niczego nie usuwa, a z dwóch wyników tej samej wyprawy zostawia lepszy.
+EXPORT(trophy_merge) void trophy_merge(int n){ for(int k=0;k<n&&k<TRN;k++){ const int*e=trin+k*6; int at=trophAt(e); if(at>=0){ if(riddleRank(e[5])>riddleRank(trof[1+at*6+5])) trof[1+at*6+5]=e[5]; } else if(trof[0]<TRN){ for(int q=0;q<6;q++) trof[1+trof[0]*6+q]=e[q]; trof[0]++; } } }
 static const u8 ART_COL[8]={B4,ORANGE,YELLOW,B6,PURPLE,B5,BROWN,RED};
 static u32 artHash(const int*e){ u32 h=2166136261u; const u8*s=(const u8*)e; for(int i=0;i<12&&s[i];i++) h=(h^s[i])*16777619u; return hash(h,e[3],91); }
 static int artName(char*b,int k,const int*e){
@@ -12,11 +18,9 @@ static int artName(char*b,int k,const int*e){
     *const SIGN[8]={"z trzema nacięciami","o siedmiu bokach","z okiem pośrodku","bez żadnego szwu","ze śladem po łańcuchu","w spiralne rowki","z dziurą na wylot","o podwójnym dnie"};
   u32 h=artHash(e); int f=(h>>3)&7; k=cat(b,k,MAT[h&7]); k=cat(b,k,f>=4?"a ":"y "); k=cat(b,k,FORM[f]); k=cat(b,k," "); return cat(b,k,SIGN[(h>>6)&7]); }
 static void thisRun(int*e){ u8*s=(u8*)e; for(int i=0;i<12;i++) s[i]=0; for(int i=0;i<12&&seedS[i];i++) s[i]=seedS[i]; e[3]=length_; }
-static void addTrophy(int res){               // ta sama wyprawa drugi raz tylko odświeża swoje trofeum
-  int e[6]={0}; thisRun(e); e[4]=turns; e[5]=res;
-  int n=ci(trof[0],0,TRN),at=n<TRN?n:TRN-1; for(int i=0;i<n;i++){ int*t=trof+1+i*6; if(t[0]==e[0]&&t[1]==e[1]&&t[2]==e[2]&&t[3]==e[3]){ at=i; break; } }
-  if(at==n) n++; for(int i=at;i>0;i--) for(int k=0;k<6;k++) trof[1+i*6+k]=trof[1+(i-1)*6+k];     // najnowsze na górze
-  for(int k=0;k<6;k++) trof[1+k]=e[k]; trof[0]=n; trophNew=1; }
+static void addTrophy(int res){               // ta sama wyprawa drugi raz tylko odświeża swoje trofeum: lepszy wynik zagadki zostaje
+  int e[6]={0}; thisRun(e); e[4]=turns; e[5]=res; int at=trophAt(e); if(at<0){ if(trof[0]>=TRN) return; at=trof[0]++; } else if(riddleRank(trof[1+at*6+5])>riddleRank(res)) e[5]=trof[1+at*6+5];
+  for(int i=at;i>0;i--) for(int k=0;k<6;k++) trof[1+i*6+k]=trof[1+(i-1)*6+k]; for(int k=0;k<6;k++) trof[1+k]=e[k]; trophNew=1; }      // najnowsze na górze
 
 static void verdict(int ph){                  // po wyjściu: czy kłamca i zagadka się zgadzają; z Artefaktem — trofeum
   if(accused) say(accused==lieId?"Oznaczona notatka rzeczywiście kłamała.":"Oznaczona notatka mówiła prawdę. Skłamała inna.",3);
@@ -27,14 +31,16 @@ static void verdict(int ph){                  // po wyjściu: czy kłamca i zaga
   int e[6]; thisRun(e); k=cat(b,0,"W świetle dnia Artefakt to "); k=artName(b,k,e); cat(b,k,"."); say(b,3);
   addTrophy(ok|(accused?accused==lieId?1:2:0)<<4); }
 
-static void trophLabel(char*b){ cat(b,0,trof[0]>0?"pokaż":"jeszcze żadnych"); }
-static void signsLabel(char*b){ if(forgetArm){ cat(b,0,"na pewno zapomnieć?"); return; } if(!lex){ cat(b,0,"żadnych jeszcze"); return; }
-  cat(b,0,"zapomnij"); }
-static void trophKey(int a){ if(a==11||a==12||a==90) trophOpen=0; else if(a==0||a==1) trophPage--; else if(a==2||a==3||a==4) trophPage++; trophPage=ci(trophPage,0,ci(trof[0],1,TRN)-1); }
+static void trophLabel(char*b){ cat(b,0,trof[0]>0||lexAll?"pokaż":"jeszcze żadnych"); }
+static void trophKey(int a){ if(a==11||a==12||a==90||a==16){ trophOpen=0; if(phase) help=trophHelp; } else if(a==1||a==3) trophTab=!trophTab; else if(a==93||a==94) trophTab=a-93;
+  else if(!trophTab){ if(a==0) trophPage--; else if(a==2||a==4) trophPage++; } trophPage=ci(trophPage,0,ci(trof[0],1,TRN)-1); }
 static void dimAll(void){ for(int i=0;i<cols*rows;i++) if(scr[i].g!=HOLE){ scr[i].bg=sc(scr[i].bg,.45f); scr[i].fg=sc(scr[i].fg,.35f); } nbtn=0; }
-static void trophScreen(void){
-  int w=ci(cols-2,34,68),x=(cols-w)/2,h=ci(rows-2,12,34),y=ci((rows-h)/2,0,99),n=ci(trof[0],0,TRN),end=y+h-5; dimAll(); box(x,y,w,h); text(x+2,y+1,"Trofea",P[YELLOW]);
-  int line=y+3; if(!n) wrap(x+2,line,w-4,"Jeszcze żadnego. Trofeum to Artefakt wyniesiony na światło.",P[B4],1,999);
+static void trophScreen(void){                 // dwie karty: wyniesione Artefakty i znaki. W trakcie wyprawy widać znaki, które rozumie się w niej, poza nią wszystkie poznane.
+  int w=ci(cols-2,34,68),x=(cols-w)/2,h=ci(rows-2,12,34),y=ci((rows-h)/2,0,99),n=trof[0],end=y+h-5,th=touchUI?3:1,hw=(w-5)/2; dimAll(); box(x,y,w,h);
+  button(x+2,y+1,hw,th,"Artefakty",93,!trophTab); button(x+3+hw,y+1,w-5-hw,th,"Znaki",94,trophTab); int line=y+2+th;
+  if(trophTab){ u32 m=phase==1?lex:lexAll; int per=w>=56?3:2,q=0; for(int z=0;z<ZN_;z++) if(m>>z&1){ int X=x+2+q%per*((w-4)/per),Y=line+q/per; q++; if(Y>=end) break; text(X,Y,SG[z].g,P[ORANGE]); text(X+2,Y,SG[z].nom,P[B5]); }
+    if(!q) wrap(x+2,line,w-4,phase==1?"W tej wyprawie nie rozumiesz jeszcze żadnego.":"Jeszcze żadnego. Sens znaków zdradzają notatki.",P[B4],1,999); button(x+2,y+h-4,12,3,"wróć",11,1); return; }
+  if(!n) wrap(x+2,line,w-4,"Jeszcze żadnego. Trofeum to Artefakt wyniesiony na światło.",P[B4],1,999);
   clip1=end;
   for(int i=trophPage;i<n&&line+1<end;i++){ const int*e=trof+1+i*6; char b[200]; int k=0;
     u32 ah=artHash(e); setc(x+2,line,'$',P[ART_COL[ah&7]]); artName(b,0,e); line+=wrap(x+4,line,w-6,b,P[B6],1,999);
