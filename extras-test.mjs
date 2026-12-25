@@ -53,7 +53,7 @@ const log=()=>[0,1,2,3].map(n=>str(X.t_log(n))).join(' | ');
     X.act(11);if(X.get(40)||X.get(3)!=turns)bad.push(seed+': arkusz nie zamyka się albo kosztuje turę');
     X.t_set(6,0);X.t_set(3,1);X.t_set(0,300);outside();return X.get(5)==2?1:0};
   let n=0,last='';for(let s=0;s<30&&n<3;s++){const right=n!=1;if(!run('t'+s,right))continue;n++;const L=[0,1,2,3,4].map(k=>str(X.t_log(k))).join(' | ');
-    if(!L.includes('trafnych odpowiedzi '+(right?5:0)+' z 5'))bad.push('zagadka: '+L);if(!L.includes('W świetle dnia Artefakt to '))bad.push('brak opisu Artefaktu: '+L);
+    if(!L.includes(right?'wszystkie odpowiedzi są trafne':'żadna odpowiedź nie jest trafna'))bad.push('zagadka: '+L);if(!L.includes('W świetle dnia Artefakt to '))bad.push('brak opisu Artefaktu: '+L);
     const t=trof();if(t[0]!=n||(t[6]&15)!=(right?5:0)||t[4]!=150)bad.push('trofeum: '+t.slice(0,7));last='t'+s}
   const before=trof()[0];run(last,true);if(trof()[0]!=before)bad.push('ta sama wyprawa dała drugie trofeum');
   console.log('trofea',trof()[0],'po 3 wyprawach; powtórka nie dubluje');if(n<3)bad.push('za mało wypraw z Artefaktem: '+n);

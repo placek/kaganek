@@ -27,6 +27,11 @@ for(const[lay,set]of Object.entries(LAY)){set();
  // 5. klik w siebie podnosi, klik w dal prowadzi, klik obok to krok
  {let c=arena('u');X.t_set(5,3);const at=i=>X.t_xy(i),go=i=>{const v=at(i);return X.tap(v>>16,v&65535)};X.frame(.02);go(c);no(X.get(10)==4,lay+': klik w siebie nie podniósł');X.act(12);X.act(11);for(let i=0;i<8;i++)X.frame(.05);
   if(go(c+3*W+2)){for(let k=0;k<20&&X.walk();k++);}no(me()==c+3*W+2,lay+': marsz nie doszedł: '+(me()-c));const m=me();go(m-1);no(me()==m-1,lay+': klik obok to nie krok')}
+ // 7. bez liczb i procentów: na szerokim ekranie cyfra to tylko klawisz rzeczy w plecaku; oliwa stoi w naczyniu i jej poziom rośnie z zapasem
+ {const c=arena('u');for(const k of[1,3,7])X.t_set(2,k);X.t_set(5,3);X.act(4);X.act(4);const rows=()=>{X.frame(.02);const o=[];for(let y=0;y<X.t_scr(3);y++){let r='';for(let x=0;x<X.t_scr(2);x++)r+=String.fromCharCode(X.t_ch(x,y)||32);o.push(r)}return o};
+  const side=X.t_scr(2)-28,num=(o,w)=>o.forEach((r,y)=>[...r].forEach((q,x)=>{if(/[0-9%]/.test(q)&&!(lay=='szeroki'&&x>side&&y>6))bad.push(`${lay}: ${w} pokazuje „${r.trim()}”`)}));
+  num(rows(),'gra');let was=-1;for(const f of[0,1,30,75,150,225,300]){X.t_set(0,f);X.t_set(3,1);let v=0;for(const r of rows())for(const q of r)if(q>='\u2581'&&q<='\u2588')v+=q.charCodeAt(0)-0x2580;if(was>=0&&v<=was)bad.push(`${lay}: poziom oliwy nie rośnie przy ${f}: ${was} → ${v}`);was=v}
+  if(lay!='szeroki'){X.act(56);num(rows(),'plecak');X.act(56);X.act(58);num(rows(),'dziennik');X.act(58)}X.act(57);num(rows(),'zagadka');X.act(11)}
  // 6. każdy przycisk widoczny na ekranie da się nacisnąć i nic nie rzuca wyjątku; przycisk wyróżniony nie kończy się samą odmową
  for(let s=0;s<12;s++){const c=arena('p'+s);for(const k of[1,3,7,12,4].slice(0,1+s%5))X.t_set(2,k);if(s&1)X.t_set(5,3);if(s&2){u8(0)[c+2]=6;u8(0)[c+1]=6}if(s&4)X.t_set(0,60);X.t_set(1,c);
   if(lay!='szeroki'&&s%3==0)X.act(56);X.frame(.02);for(const a of btns().keys()){if([20,92,16,17,18].includes(a))continue;const l=X.get(26),t=X.get(3);try{X.act(a);X.frame(.02);if(!X.t_clean())throw Error('niedomalowany obraz')}catch(e){bad.push(`${lay} p${s} przycisk ${a}: ${e.message}`)}if(X.get(40)||X.get(38))X.act(11);if(X.get(5)!=1)break}}}

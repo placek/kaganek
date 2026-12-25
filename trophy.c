@@ -22,14 +22,14 @@ static void verdict(int ph){                  // po wyjściu: czy kłamca i zaga
   if(accused) say(accused==lieId?"Oznaczona notatka rzeczywiście kłamała.":"Oznaczona notatka mówiła prawdę. Skłamała inna.",3);
   int ok=0,asked=0; for(int r=0;r<5;r++){ asked|=ans[r]>=0; ok+=ans[r]==(r<4?r:tale.fell); }
   char b[240]; int k;
-  if(asked){ k=cat(b,0,"Zagadka: trafnych odpowiedzi "); k=catn(b,k,ok); cat(b,k," z 5."); say(b,3); }
+  if(asked)say(ok==5?"Zagadka: wszystkie odpowiedzi są trafne.":ok>2?"Zagadka: większość odpowiedzi jest trafna.":ok?"Zagadka: niewiele odpowiedzi jest trafnych.":"Zagadka: żadna odpowiedź nie jest trafna.",3);
   if(ph!=2) return;
   int e[6]; thisRun(e); k=cat(b,0,"W świetle dnia Artefakt to "); k=artName(b,k,e); cat(b,k,"."); say(b,3);
   addTrophy(ok|(accused?accused==lieId?1:2:0)<<4); }
 
-static void trophLabel(char*b){ int n=ci(trof[0],0,TRN); if(!n){ cat(b,0,"jeszcze żadnych"); return; } int k=cat(b,0,"pokaż ("); k=catn(b,k,n); cat(b,k,")"); }
+static void trophLabel(char*b){ cat(b,0,trof[0]>0?"pokaż":"jeszcze żadnych"); }
 static void signsLabel(char*b){ if(forgetArm){ cat(b,0,"na pewno zapomnieć?"); return; } if(!lex){ cat(b,0,"żadnych jeszcze"); return; }
-  int k=cat(b,0,"zapomnij ("); k=catn(b,k,__builtin_popcount(lex)); cat(b,k,")"); }
+  cat(b,0,"zapomnij"); }
 static void trophKey(int a){ if(a==11||a==12||a==90) trophOpen=0; else if(a==0||a==1) trophPage--; else if(a==2||a==3||a==4) trophPage++; trophPage=ci(trophPage,0,ci(trof[0],1,TRN)-1); }
 static void dimAll(void){ for(int i=0;i<cols*rows;i++) if(scr[i].g!=HOLE){ scr[i].bg=sc(scr[i].bg,.45f); scr[i].fg=sc(scr[i].fg,.35f); } nbtn=0; }
 static void trophScreen(void){
@@ -39,7 +39,7 @@ static void trophScreen(void){
   for(int i=trophPage;i<n&&line+1<end;i++){ const int*e=trof+1+i*6; char b[200]; int k=0;
     u32 ah=artHash(e); setc(x+2,line,'$',P[ART_COL[ah&7]]); artName(b,0,e); line+=wrap(x+4,line,w-6,b,P[B6],1,999);
     char s[13]; const u8*p=(const u8*)e; for(int j=0;j<12;j++) s[j]=p[j]; s[12]=0;
-    k=cat(b,0,s); k=cat(b,k,"-"); k=catn(b,k,e[3]); k=cat(b,k,", tur "); k=catn(b,k,e[4]); k=cat(b,k,", zagadka "); k=catn(b,k,e[5]&15); k=cat(b,k,"/5");
+    k=cat(b,0,s); k=cat(b,k,"-"); k=catn(b,k,e[3]); int ok=e[5]&15; k=cat(b,k,ok==5?", zagadka rozwiązana":ok>2?", zagadka prawie rozwiązana":ok?", zagadka ledwie ruszona":", zagadka nierozwiązana");
     if(e[5]>>4) cat(b,k,(e[5]>>4)==1?", kłamca wskazany":", kłamca chybiony");
     line+=wrap(x+4,line,w-6,b,P[B4],1,999)+1; }
   clip1=1<<20;
@@ -56,8 +56,8 @@ static void riddleKey(int a){
   if(phase==1) ans[riddleRow]=nextName(ans[riddleRow]); }
 static void riddleScreen(void){
   static const char*const Q[5]={"Rylec nosi","Kompas nosi","Flakoniki nosi","Młotek nosi","Kto zawalił"};
-  int tall=touchUI&&rows<30?2:touchUI?3:2,bh=touchUI?tall:1,w=ci(cols-2,34,56),x=(cols-w)/2,h=ci(11+5*tall,12,rows),y=ci((rows-h)/2,0,99),got,all; char b[200]; int k;
+  int tall=touchUI&&rows<30?2:touchUI?3:2,bh=touchUI?tall:1,w=ci(cols-2,34,56),x=(cols-w)/2,h=ci(11+5*tall,12,rows),y=ci((rows-h)/2,0,99),got,all;
   dimAll(); box(x,y,w,h); text(x+2,y+1,"Zagadka",P[YELLOW]); int line=y+2; line+=wrap(x+2,line,w-4,"Dokładnie jedna kartka o ludziach kłamie.",P[B5],1,999);
-  cluesRead(&got,&all); k=cat(b,0,"Przeczytane kartki o ludziach: "); k=catn(b,k,got); k=cat(b,k," z "); catn(b,k,all); line+=wrap(x+2,line,w-4,b,P[B4],1,999)+1;
+  cluesRead(&got,&all); line+=wrap(x+2,line,w-4,got==0?"Nie znasz jeszcze żadnej z nich.":got<all?"Nie wszystkie są już przeczytane.":"Znasz już wszystkie.",P[B4],1,999)+1;
   for(int r=0;r<5;r++,line+=tall){ const char*v=ans[r]<0?"wybierz":nameOf(ans[r]); text(x+2,line+(bh-1)/2,Q[r],r==riddleRow&&!touchUI?P[YELLOW]:P[B4]); button(x+18,line,w-20,bh,v,80+r,r==riddleRow&&!touchUI); if(bh>1) for(int i=0;i<w-20;i++) setc(x+18+i,line+bh-1,0x2581,sc(P[B0],.75f)); }
   button(x+2,y+h-4,12,3,"wróć",11,1); if(!touchUI) text(x+16,y+h-3,"W S wiersz, A D imię",P[B4]); }
