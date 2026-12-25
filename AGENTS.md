@@ -3,7 +3,7 @@
 Commands an agent must know:
 
 - `make check` — the gate: builds with `-DTEST`, then runs every `*-test.mjs`
-  (~2 min: the walk and return tests play out whole caves, move by move)
+  in parallel (~2 min on 4 cores: the walk and return tests play out whole caves, move by move)
 - `make run` — build the published page, then serve it on http://localhost:5173
 
 Everything else is a make target; `make help` lists them with descriptions.

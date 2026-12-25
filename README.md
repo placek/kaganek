@@ -7,7 +7,7 @@
 - `page.html` – powłoka: klawisze, atlasy znaków, powiększenie mapy, schematy barw; `build.sh` wkleja do niej wasm i czcionkę i tworzy `index.html`
 - `manual/page.html` – instrukcja dla gracza; `build.sh` robi z niej `instrukcja.html` obok gry. Liczby w `@@NAZWA@@` pochodzą z `#define` w `core.c`, więc zmiana stałej zmienia też instrukcję. Obrazy (`manual/*.webp`) robi z silnika `manual/shots.cjs`
 - `iosevka.woff2` – podzbiór Iosevki (SIL OFL 1.1, zob. `iosevka-LICENSE.txt`)
-- `*-test.mjs` – testy w Node, uruchamia je `./test.sh`; każdy opisuje w pierwszej linii, czego pilnuje
+- `*-test.mjs` – testy w Node, `./test.sh` uruchamia je wszystkie naraz; każdy opisuje w pierwszej linii, czego pilnuje. `robust-test.mjs` gra losowo w oknach każdej wielkości i sprawdza, czy oszczędne malowanie daje to samo, co malowanie od zera
 
 Budowanie: `./build.sh` (clang, wasm-ld, python3 — wszystkie z `shell.nix`, raz `direnv allow`).
 Testy: `./test.sh`. Pozostałe sposoby użycia projektu wylicza `make help`.
@@ -17,6 +17,7 @@ Stan świata zmienia wyłącznie `endTurn()`. `frame(dt)` rusza tylko tym, co ko
 ## Generator
 
 Jaskinię wyznacza para (ziarno, długość). Długość to przybliżona liczba kroków od wejścia do Artefaktu, z tolerancją 12,5%; zakres 60–2000.
+To samo ziarno daje tę samą jaskinię i tę samą zagadkę, bez względu na wcześniejsze wyprawy i wersję kompilatora: dlatego `build.sh` nie używa `-ffast-math`, a poprzednika (`placeBody()`) kładzie się dopiero po fabule.
 Adres z `#ziarno-długość` (np. `#kaganek-200`) wypełnia ekran początkowy.
 
 Każde wyrzeźbione pole ma właściciela (`own`), a `compat()` pilnuje, by odnogi nie zetknęły się z trasą główną w drugim miejscu.
