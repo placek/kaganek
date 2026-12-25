@@ -184,7 +184,8 @@ static struct {const char*sign,*text;int col,at,n;u8 sg[6],cold;char buf[28];} i
  static int nins=1;
 static u8 T[N],O[N],G[N],odd[N],sure[N],crack[N],mark[N],mpos[N],vis[N],mem[N],known[N],burn[N],onfire[N];
 static short life[N],glife[N];     // zapas światła: ogniska oraz leżącego przedmiotu (pochodnia; grzyb: 0 = jeszcze rośnie)
-static u8 told[N];                 // co dziennik mówił już o rzeczy na tym polu: rodzaj i pewność (0 dotyk, 1 domysł, 2 pewne)
+static u8 told[N];                 // jak dobrze gracz poznał już rzecz, na której stał: rodzaj i pewność (0 dotyk, 1 domysł, 2 pewne)
+static int found;                  // ten krok trafił na rzecz nową albo lepiej widoczną niż dotąd
 static u8 mica[N],shown[N],glint[N];   // tafla miki w skale; czy napis widać w tym świetle; czy kamyk odbija teraz światło gracza
 static float trans[N];
 static float CL[N];                // ile z L daje światło inne niż ogień i dzień: grzyby, kryształy, ogniki
@@ -613,11 +614,10 @@ static void step(int dx,int dy){
   noticeGap();
   if(T[i]==PAVE&&own[i]<=OWN_BRANCH){ int k=own[i]/2; if(k<256&&!hall[k]){ hall[k]=1; say(k==nk?"Cisza jest tu gęstsza. Wszystko stoi w równych odstępach.":dark?"Stoisz na równych płytach.":k&1?"Ściany są tu zbyt równe jak na skałę.":"Płyty leżą tu równo.",3); } }
   if(O[i]==O_BODY&&d1<2) meetBody(i);
-  // o tej samej rzeczy drugi raz tylko wtedy, gdy widać ją lepiej niż poprzednio; co leży pod stopami, i tak stoi obok dziennika
+  // Dziennik milczy o tym, co leży pod stopami: mówi to stały wiersz obok niego (feetLine). found zatrzymuje marsz przy rzeczy nowej albo widzianej lepiej niż poprzednio.
   int sure_=G[i]?(d1>1?0:glows(G[i])?2:sees()):0,again=G[i]&&told[i]>>2==G[i]&&(told[i]&3)>=sure_; if(!again) told[i]=G[i]<<2|sure_;
-  if(again) return;
-  if(G[i]&&d1>1) say("Trącasz nogą coś, co leży na dnie.",0);
-  else if(G[i]){ const char*u,*n=name(G[i],i,0,&u); say3("Pod stopami: ",n,sees()==1&&!glows(G[i])?"?":".",G[i]==I_SEAL&&sees()?3:0); }
+  if(again||!G[i]) return;
+  found=1; if(d1>1) say("Trącasz nogą coś, co leży na dnie.",0);
 }
 static const char*bagName(int e,u32 occ,int*s_,const char**u){   // im głębiej, tym mniej widać: trzy warstwy zostawiają domysł, cztery sam kształt
   int k=bag[e].k,c=mode==4&&e==sel?0:cover(e,occ),s=glows(k)?2:sees(); if(c>=BURY){ int sh=K[k].sh,m=c==BURY&&(sh==S_DOT||sh==S_BAR||sh==S_ELL); s=sees()<m?sees():m; } *s_=s; return nameBy(s,k,k*31+e,0,u); }
@@ -958,10 +958,11 @@ static const char*verb(int e,int*on){                // co znaczy „użyj” dl
   int k=bag[e].k; *on=reach(e)?0:-1; if(!reach(e)||(!glows(k)&&sees()<2)) return "Użyj"; int w=1; const char*v="Użyj";
   switch(k){ case I_FLASK:v="Dolej oliwy";w=fuel<=FUEL_MAX-40;break; case I_FLINT:v="Skrzesz ogień";w=!lampOn&&depth(AT(px,py))<2;break; case I_TORCH:v="Zapal i postaw";break; case I_PICK:v="Odłup kryształ";w=nearCrystal()>=0;break;
     case I_NOTE:case I_READ:v="Przeczytaj";break; case I_MAP:v="Obejrzyj mapę";break; case I_SEAL:v="Obejrzyj";break; default:w=0; } *on=w?1:-1; return v; }
-static int feetLine(char*b){                         // na czym się stoi; zwraca 1, gdy leży tam coś
-  int i=AT(px,py),n; const char*u=""; if(G[i]){ n=cat(b,0,depth(i)>1?"coś na dnie":onfire[i]?"płonąca pochodnia":name(G[i],i,0,&u)); cat(b,n,u); return 1; }
+static int feetLine(char*b){                         // na czym się stoi; zwraca 1, gdy leży tam coś, 2 przy Artefakcie
+  int i=AT(px,py),n; const char*u=""; if(G[i]){ n=cat(b,0,depth(i)>1?"coś na dnie":onfire[i]?"płonąca pochodnia":name(G[i],i,0,&u)); cat(b,n,u); return G[i]==I_SEAL&&depth(i)<2&&sees()?2:1; }
   if(O[i]){ cat(b,0,O[i]==O_BODY?"ktoś tu leży":O[i]==O_CRYSTAL?"kryształ w skale":"palenisko"); return 1; }
   cat(b,0,crack[i]?zoneT[crack[i]]>0?"strop trzeszczy, zaraz runie":"świeży gruz, spękany strop":T[i]==OIL&&!sees()?"coś śliskiego":TD[T[i]]); return 0; }
+EXPORT(feet) const char*feet(void){ static char b[200]; int n=cat(b,0,"Pod stopami: "); if(phase!=1||!feetLine(b+n)) b[0]=0; return b; }      // dla czytnika ekranu
 static void dangerLine(char*b){                      // „► ogień”: kierunki i to, co tam grozi
   static const char*const AR[4]={"▲","◄","▼","►"}; const int D[4]={-W,-1,W,1}; const char*w[4]; int n=0; b[0]=0; for(int k=0;k<4;k++) w[k]=danger(AT(px,py)+D[k]);
   for(int k=0;k<4;k++) if(w[k]){ const char*t=w[k]; if(n) n=cat(b,n,"   "); for(int q=k;q<4;q++) if(w[q]==t){ n=cat(b,n,AR[q]); w[q]=0; } n=cat(b,n," "); n=cat(b,n,t); } }
@@ -1092,7 +1093,7 @@ static void ui(void){
   rule(0,y,m,phase>1?"Po wyprawie":"Pod stopami"); rule(m,y,w-m,"Pod kursorem"); setc(m,y,0x252C,LINE()); for(int j=y+1;j<rows;j++) setc(m,j,0x2502,LINE());
   clip0=y+1;clip1=rows; wrap(m+2,y+1,w-m-3,lk,c_>=0?P[B6]:P[B3],1,999); clip0=0;clip1=1<<20;
   if(phase>1){ text(2,y+1,"Przeciągnij mapę myszą albo przesuń ją WSAD.",P[B4]); actBtn(2,y+3,0,"Enter","Zacznij kolejną przygodę",20,1); }
-  else { int some=feetLine(b); text(2,y+1,b,some?P[B7]:P[B5]); dangerLine(b); clip1=y+3; if(now-tipAt<3) text(2,y+2,tip,P[ORANGE]); else wrap(2,y+2,m-3,b,P[ORANGE],1,999); clip1=1<<20;
+  else { int some=feetLine(b); text(2,y+1,b,some>1?P[YELLOW]:some?P[B7]:P[B5]); dangerLine(b); clip1=y+3; if(now-tipAt<3) text(2,y+2,tip,P[ORANGE]); else wrap(2,y+2,m-3,b,P[ORANGE],1,999); clip1=1<<20;
     Act o[ACTS]; actions(o); int x=2; for(int i=0;i<ACTS;i++) if(o[i].code>=0){ int n=cat(b,0,o[i].a); n=cat(b,n," "); cat(b,n,o[i].b); if(x+slen(b)+4<m) x=actBtn(x,y+3,0,o[i].key,b,o[i].code,o[i].on); } if(x+16<m) actBtn(x,y+3,0,"spacja","czekaj",4,0); }
   int x=w,X=x+2,sw=SIDE-4; panel(x,0,SIDE,rows); for(int j=0;j<rows;j++) setc(x,j,0x2502,seam()); setc(x,h+1,0x2524,LINE()); setc(x,h+2+LOGH,0x2524,LINE());
   rule(x+1,0,SIDE-1,"Lampka"); setc(x,0,0x251C,LINE()); int J=rows>=36?6:4,jr=J/2-1; oilJar(X,1,8,J); text(X+10,1,lampText(),lampOn&&fuel>=30?P[B4]:P[ORANGE]);

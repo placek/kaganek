@@ -68,10 +68,12 @@ const log=()=>[0,1,2,3].map(n=>str(X.t_log(n))).join(' | ');
   {const G=u8(2),g=new Int16Array(mem(),X.t_ptr(10),N);for(let i=0;i<N;i++)if(G[i]==NOTE&&X.t_kind(g[i])&&X.get(5)==1){X.t_set(4,0);X.t_set(6,0);X.t_set(0,300);X.t_set(3,1);if(u8(0)[i]==12)u8(0)[i]=2;X.t_set(1,i);X.act(5);X.act(12);X.t_set(3,1);use(0)}}
   const now=X.get(47);if(!now||(X.get(33)|6|now)!=X.get(33)||!X.get(32))bad.push('nauka znaków: '+now+' '+X.get(33));X.act(16);X.act(90);if(!X.get(49))bad.push('Trofea nie otwierają się w grze');X.frame(.016);X.act(3);X.frame(.016);X.act(11);X.act(11);if(X.get(49)||X.get(13)||X.get(5)!=1)bad.push('Trofea w grze nie zamykają się');
   X.act(16);X.act(20);X.act(91);start('zn',300);if(X.get(47)!=X.get(33))bad.push('pamięć znaków włączona nie działa');console.log('trofea: 300 dopisanych, żadne nie zginęło; znaki poznane bez pamięci',now)}
-// 6. dziennik mówi o rzeczy pod stopami raz: powrót na pole milczy, dopóki rzeczy nie widać lepiej; w jednej turze najwyżej jedno takie zdanie
-{let n=0,first=0,again=0,better=0,two=0;for(let s=0;s<60;s++){start('u'+s,300);const T=u8(0),G=u8(2),r=new Int32Array(mem(),X.t_ptr(5),X.t_n(0)).slice();let c=-1;
-   for(let k=r.length>>1;k<r.length-3;k++)if(T[r[k]]==1&&T[r[k]+1]==1&&!G[r[k]]&&!G[r[k]+1]){c=r[k];break}if(c<0)continue;n++;
-   const go=a=>{X.t_set(6,0);X.t_set(0,300);const l=X.get(26);X.act(a);const e=[];for(let k=0;k<X.get(26)-l;k++)e.push(str(X.t_log(k)));const u=e.filter(t=>/pod stop/i.test(t)).length;if(u>1)two++;return u};
-   X.t_set(4,0);X.t_set(3,0);G[c+1]=5;X.t_set(1,c);first+=go(3);go(1);again+=go(3);go(1);X.t_set(3,1);better+=go(3);go(1);again+=go(3)}
- console.log('pod stopami: prób',n,'pierwszy wpis',first,'przy lepszym świetle',better,'powtórzony',again,'dwa w turze',two);if(n<40||first<n*.95||better<n*.95||again||two)bad.push('wpisy pod stopami: '+[n,first,better,again,two])}
+// 6. o rzeczy pod stopami mówi tylko stały wiersz, dziennik milczy; marsz staje przy niej raz, a potem dopiero wtedy, gdy widać ją lepiej
+{let n=0,said=0,line=0,first=0,again=0,better=0;for(let s=0;s<60;s++){start('u'+s,300);const T=u8(0),G=u8(2),O=u8(1);const c=X.get(9)*W+X.get(8)>W*6?new Int32Array(mem(),X.t_ptr(5),X.t_n(0))[X.t_n(0)>>1]:-1;if(c<0)continue;
+   for(let y=-2;y<=2;y++)for(let x=-6;x<=6;x++){const i=c+y*W+x;T[i]=1;G[i]=O[i]=u8(4)[i]=u8(8)[i]=0}n++;const at=()=>X.get(9)*W+X.get(8),l0=X.get(26);
+   const go=(from,to)=>{X.t_set(6,0);X.t_set(0,300);X.t_set(1,from);const v=X.t_xy(to);let k=0;if(X.tap(v>>16,v&65535))while(X.walk()&&k++<20);const here=at();if(here==c&&/^Pod stopami: ./.test(str(X.feet())))line++;return here==c};
+   X.t_set(4,0);for(const y of[-1,1])for(let x=-6;x<=6;x++)T[c+y*W+x]=0;u8(14)[c]=1;G[c]=5;
+   X.t_set(3,1);first+=go(c-3,c+3);again+=go(c-3,c+3);
+   for(let k=0;k<X.get(26);k++)if(/pod stop/i.test(str(X.t_log(k))))said++}
+ console.log('pod stopami: prób',n,'marsz stanął',first,'ponownie',again,'wiersz mówi',line,'dziennik',said);if(n<40||first<n*.9||again>n*.1||line<first||said)bad.push('pod stopami: '+[n,first,again,line,said])}
 if(bad.length){console.log(bad.slice(0,15).join('\n'));process.exit(1)}

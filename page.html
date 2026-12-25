@@ -102,7 +102,7 @@ const KEY={...DIR,KeyW:0,KeyA:1,KeyS:2,KeyD:3,KeyE:5,KeyR:6,KeyQ:7,KeyF:8,KeyG:9
 for(let i=1;i<10;i++)KEY['Digit'+i]=KEY['Numpad'+i]=20+i;
 const held=new Map(),inp=$('inp');            // przytrzymany kierunek lub czekanie powtarza się w stałym tempie
 const putSeed=s=>{const b=new Uint8Array(mem.buffer,X.seed_ptr(),16);b.fill(0);[...s.toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,12)].forEach((c,i)=>b[i]=c.charCodeAt(0))};
-let hurt=0,alarm=0,dazed=0,walking=false,nextWalk=0;
+let heard=['',''],hurt=0,alarm=0,dazed=0,walking=false,nextWalk=0;
 const guide=()=>open('instrukcja.html','_blank');   // obok gry; osobna karta, żeby nie przerwać wyprawy
 function act(a){
   if(a===92)return guide();if(a===95)return share();
@@ -118,7 +118,7 @@ function after(p){                            // po każdej czynności: zapis te
   if(X.get(39)){trophies(true);navigator.storage?.persist?.().catch(()=>{})}      // prośba, żeby przeglądarka sama tego nie sprzątała
   if(X.get(27))store('kaganek.poprzednik',JSON.stringify([...new Int32Array(mem.buffer,X.grave_ptr(),12)]));   // kto zginął ostatnio i co miał przy sobie
   // ogień, brak tchu i trzask stropu przerywają marsz na przytrzymanym klawiszu
-  const s=str(X.last());if($('sr').textContent!==s)$('sr').textContent=s}
+  const l=str(X.last()),f=str(X.feet()),s=[l!==heard[0]&&l,f!==heard[1]&&f].filter(Boolean).join(' ');heard=[l,f];if(s)$('sr').textContent=s}
 const press=(id,a)=>{if(held.has(id))return;walking=false;X.stop();act(a);if(!X.get(13)&&(a===50||a===51||(a<5&&!X.get(10)&&X.get(5)>=1)))held.set(id,{a,t:performance.now()+230})};
 addEventListener('keydown',e=>{
   if(e.ctrlKey||e.metaKey||e.altKey)return;
