@@ -317,7 +317,7 @@ static int build(int K,int L_,int*home){
 }
 static int generate(u32 seed,int len){     // zwraca pole startowe
   int K=ci((len+10)/20,2,KMAX-2),home=0,bestK=K,bestE=1<<30; u32 bestS=0;
-  for(int t=0;t<14;t++){ u32 s=hash(seed,len,t)|1; rs=s; if(!build(K,len,&home)) continue; int e=realLen>len?realLen-len:len-realLen; if(e<bestE){bestE=e;bestK=K;bestS=s;} if(e*8<=len) return home;
+  for(int t=0;t<14||!bestS;t++){ u32 s=hash(seed,len,t)|1; rs=s; if(!build(K,len,&home)) continue; int e=realLen>len?realLen-len:len-realLen; if(e<bestE){bestE=e;bestK=K;bestS=s;} if(e*8<=len) return home;
     int q=(int)(K*(float)len/realLen+.5f); K=ci(q==K?K+(realLen<len?1:-1):q,2,KMAX-2); }
   rs=bestS; build(bestK,len,&home); return home;
 }

@@ -3,7 +3,8 @@
 set -e
 # -fno-builtin-wcslen: clang >= 21 rozpoznaje jedną z pętli w core.c jako wcslen i wstawia
 # wywołanie, którego w budowie -nostdlib nikt nie dostarcza (wasm-ld: undefined symbol).
-clang --target=wasm32 -O3 -ffast-math -msimd128 -mbulk-memory -nostdlib -fno-builtin-wcslen -Wall -Wno-dangling-else $CFLAGS \
+# Bez -ffast-math: kompilator mógłby przestawiać działania i to samo ziarno dawałoby inną jaskinię po zmianie jego wersji.
+clang --target=wasm32 -O2 -msimd128 -mbulk-memory -nostdlib -fno-builtin-wcslen -Wall -Wno-dangling-else $CFLAGS \
   -Wl,--no-entry -Wl,--strip-all -Wl,-z,stack-size=65536 -o core.wasm core.c
 python3 - "${OUT:-index.html}" <<'P'
 import base64,os,re,sys

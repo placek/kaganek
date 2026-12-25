@@ -157,11 +157,12 @@ let wheel=0;cv.addEventListener('wheel',e=>{e.preventDefault();const d=e.deltaMo
 
 let last=performance.now();
 function loop(t){
+  requestAnimationFrame(loop);               // najpierw: pojedynczy wyjątek nie zatrzyma gry
   const h=[...held.values()].at(-1);if(h&&t>=h.t){h.t=t+110;act(h.a)}
   if(touch)touchTick(t);
-  if(X.frame((t-last)/1000))ctx.putImageData(img,0,0);last=t;requestAnimationFrame(loop)}
+  if(X.frame((t-last)/1000))ctx.putImageData(img,0,0);last=t}
 await document.fonts.load('20px Iosevka','aż⊙').catch(()=>{});
-const own=store('kaganek.wlasny');if(own)SCHEMES['własny']=own;const z=parseInt(store('kaganek.zoom'));if(z>=0&&z<ZOOM.length)zi=z;
+const own=store('kaganek.wlasny');if(/^#?[0-9a-f]{6}( #?[0-9a-f]{6}){15}$/i.test(own||''))SCHEMES['własny']=own;const z=parseInt(store('kaganek.zoom'));if(z>=0&&z<ZOOM.length)zi=z;
 const from=location.hash.match(/^#([a-z0-9]{1,12})-(\d{2,4})$/);putSeed(from?from[1]:'');if(from)X.set_len(+from[2]);   // #ziarno-długość w adresie odtwarza jaskinię
 X.set_mem(+(store('kaganek.pamiec')==='1'));try{const g=JSON.parse(store('kaganek.poprzednik'));if(Array.isArray(g)&&g.length===12&&g.every(Number.isInteger))new Int32Array(mem.buffer,X.grave_ptr(),12).set(g)}catch{}
 try{const t=JSON.parse(store('kaganek.trofea'));if(Array.isArray(t)&&t.length===289&&t.every(Number.isInteger))new Int32Array(mem.buffer,X.trophy_ptr(),289).set(t)}catch{}

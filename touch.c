@@ -4,7 +4,8 @@
 static void pane(int*x,int*y,int*w,int*h){          // prostokąt mapy w polach interfejsu
   if(!touchUI){ *x=0;*y=1;*w=paneW();*h=paneH(); }
   else if(touchUI==1){ *x=0;*y=2;*w=cols;*h=ci(rows-12-(arrows_?6:0),5,rows); }
-  else { int L_=arrows_?22:12; *x=L_;*y=0;*w=ci(cols-L_-14,10,cols);*h=ci(rows-4,5,rows); } }
+  else { int L_=arrows_?22:12; *x=L_;*y=0;*w=ci(cols-L_-14,10,cols);*h=ci(rows-4,5,rows); }
+  *w=ci(*w,1,cols-*x);*h=ci(*h,1,rows-*y); }      // w maleńkim oknie: nigdy poza siatkę
 
 // ── co można zrobić tu i teraz ──
 typedef struct {const char*a;char b[40];int code;} Act;
@@ -21,7 +22,7 @@ static int actions(Act*o){
   return n; }
 
 // ── ryzyko: palec nie wchodzi w nic groźnego za jednym gestem ──
-static int armed=-1,armedAt; static char tip[120]; static float tipAt=-99;
+static int armedAt; static char tip[120];
 static void setTip(const char*s){ cat(tip,0,s); tipAt=now; }
 static const char*risky(int i){
   int me=AT(px,py); if(T[i]==EXIT) return hasSeal()?0:"Za progiem jest dzień, a Artefakt został w głębi.";
@@ -37,7 +38,6 @@ EXPORT(swipe) int swipe(int d,int first){           // 1: przytrzymany palec mo�
   armed=-1; doAct(d); for(;l<lgn;l++) if(lg[l%LOGN].tone) return 0; return phase==1&&(AT(px,py)!=me||T[i]==CAVE); }
 
 // ── marsz do wskazanego pola: tylko przez miejsca, które gracz widzi lub pamięta, i nigdy przez nic groźnego ──
-static int walkTo=-1;
 static int seenCell(int i){ return mem[i]&&(vis[i]||(remember&&!hideMem&&sure[i])); }
 static int mayWalk(int i){ return seenCell(i)&&(!opaque(i)||(T[i]==TALL&&i==walkTo))&&depth(i)<2&&!risky(i)&&T[i]!=EXIT; }
 static int nextStep(void){                           // kierunek pierwszego kroku najkrótszej drogi albo -1
@@ -94,7 +94,7 @@ static void underLine(int x,int y,int w,int h){      // opis pod palcem, wskazó
   clip0=y;clip1=y+h; wrap(x,y,w,b,f,1,999); clip0=0;clip1=1<<20; }
 static void sheet(void){                             // plecak wysunięty na mapę
   int land=touchUI==2,gw,x,y,w; BCW=ci((cols-2)/BAG_W,4,6); BCH=3; if(land&&rows<20) BCH=2; gw=BCW*BAG_W; w=land?ci(cols-(arrows_?22:12)-14,gw+18,cols):cols; x=land?ci(arrows_?22:12,0,cols-w):0; int h=1+1+BCH*BAG_H+(land?1:4); y=land?0:rows-h; if(y<0) y=0; if(land) h=rows;
-  fill(x,y,w,h,sc(P[B0],.85f)); for(int j=y;j<y+h;j++)for(int i=x;i<x+w;i++) if(i<cols&&j<rows) scr[j*cols+i].bg=sc(P[B0],.8f+.1f*hf(i,j,9)); bagHead(x,y,w);
+  fill(x,y,w,h,sc(P[B0],.85f)); for(int j=y;j<y+h;j++)for(int i=x;i<x+w;i++) if(i>=0&&i<cols&&j<rows) scr[j*cols+i].bg=sc(P[B0],.8f+.1f*hf(i,j,9)); bagHead(x,y,w);
   const char*u="",*n="pusty"; int s_; if(nbag) n=bagName(sel,taken(-1),&s_,&u); if(now-tipAt<3) text(x+1,y+1,tip,P[ORANGE]); else { int e=text(x+1,y+1,n,P[YELLOW]); e=text(e,y+1,u,P[YELLOW]); if(nbag&&w-e>17) text(x+w-17,y+1,mode==4?"przesuń palcem":"stuknij: obrót",P[B4]); }
   int m=mode; if(!mode&&nbag) mode=3; bagGrid(land?x+1:x+(w-gw)/2,y+2); if(!m) mode=0;
   int by=y+2+BCH*BAG_H; if(land){ int X=x+gw+3,H_=(BCH*BAG_H+1)/3; if(mode==4){ key(X,y+2,14,H_-1,"Wrzuć","",12,heldFits()); key(X,y+2+H_,14,H_-1,"Obróć","",15,0); key(X,y+2+2*H_,14,H_-1,hand&&hand<4?"Zostaw":"Cofnij","",11,0); } else { key(X,y+2,14,H_-1,"Użyj","",60,nbag&&reach(sel)); key(X,y+2+H_,14,H_-1,"Upuść","",61,0); int p_=nbag&&isPaper(bag[sel].k)?6:0; if(p_) key(X,y+2+2*H_,p_,H_-1,"Spal","",62,0); key(X+p_,y+2+2*H_,p_?8:14,H_-1,"Zamknij","",56,0); } }
