@@ -25,11 +25,11 @@ for(let s=0;s<30;s++){start('b'+s);
    X.act(12);if(y<0){if(X.get(10)!=4||X.get(3)!=t)bad.push(w+': weszło tam, gdzie nie ma drogi');X.act(11);continue}
    put++;const m=items().at(-1);if(m.y!=y||m.x!=h.x||X.get(10)||X.get(3)!=t+1||(X.tile(X.get(8),X.get(9))>>8&15))bad.push(w+': wylądowało '+[m.x,m.y]+' zamiast '+[h.x,y]+' albo zły koszt '+(X.get(3)-t));check(w+' po');continue}
   if(!l.length)continue;const i=l[rnd(l.length)];max=Math.max(max,i.cov);
-  if(what<7){X.act(9);if(X.get(10)==3)X.act(21+i.e);if(i.cov>2){deny++;if(X.get(10)!=3||X.get(3)!=t)bad.push(w+': dało się chwycić zasypane');X.act(11);continue}
+  if(what<7){X.act(21+i.e);X.act(9);if(i.cov>2){deny++;if(X.get(10)||X.get(3)!=t)bad.push(w+': dało się chwycić zasypane');continue}
    if(X.get(10)!=4){bad.push(w+': nie chwyciło '+i.cov);continue}for(let n=rnd(6);n--;)X.act([1,3,15][rnd(3)]);if(X.get(3)!=t)bad.push(w+': przesuwanie zabiera czas');
-   if(rnd(3)==0){X.act(11);X.act(11);if(!same(items(),l)||X.get(3)!=t)bad.push(w+': cofnięcie nie przywróciło układu');continue}
-   X.act(12);if(X.get(10)==4){X.act(11);X.act(11);continue}moved++;X.act(11);if(X.get(3)-t!=(same(items(),l)?0:1))bad.push(w+': koszt przełożenia '+(X.get(3)-t));check(w+' przełożone')}
-  else{X.act(7);X.act(21+i.e);if(i.cov>2){buried++;if(X.get(1)!=l.length||X.get(3)!=t||!log().startsWith('Nie sięgasz'))bad.push(w+': upuściło zasypane');X.act(6);X.act(21+i.e);if(X.get(1)!=l.length||X.get(3)!=t||!log().startsWith('Nie sięgasz'))bad.push(w+': użyło zasypanego')}
+   if(rnd(3)==0){X.act(11);if(!same(items(),l)||X.get(3)!=t)bad.push(w+': cofnięcie nie przywróciło układu');continue}
+   X.act(12);if(X.get(10)==4){X.act(11);continue}moved++;if(X.get(3)-t!=(same(items(),l)?0:1))bad.push(w+': koszt przełożenia '+(X.get(3)-t));check(w+' przełożone')}
+  else{X.act(21+i.e);X.act(7);if(i.cov>2){buried++;if(X.get(1)!=l.length||X.get(3)!=t||!log().startsWith('Nie sięgasz'))bad.push(w+': upuściło zasypane');X.act(6);if(X.get(1)!=l.length||X.get(3)!=t||!log().startsWith('Nie sięgasz'))bad.push(w+': użyło zasypanego')}
    else{drops++;if(X.get(1)!=l.length-1)bad.push(w+': nie upuściło');check(w+' upuszczone')}}}}
 console.log('plecak: schowane',put,'zostawione',left,'bez miejsca',noFit,'przełożone',moved,'upuszczone',drops,'odmowy przy zasypanych',deny+buried,'najwięcej warstw',max);
 if(put<300||moved<80||deny+buried<40||max<4)bad.push('za mało prób');

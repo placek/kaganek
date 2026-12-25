@@ -33,7 +33,7 @@ static void signsLabel(char*b){ if(forgetArm){ cat(b,0,"na pewno zapomnieć?"); 
 static void trophKey(int a){ if(a==11||a==12||a==90) trophOpen=0; else if(a==0||a==1) trophPage--; else if(a==2||a==3||a==4) trophPage++; trophPage=ci(trophPage,0,ci(trof[0],1,TRN)-1); }
 static void dimAll(void){ for(int i=0;i<cols*rows;i++) if(scr[i].g!=HOLE){ scr[i].bg=sc(scr[i].bg,.45f); scr[i].fg=sc(scr[i].fg,.35f); } nbtn=0; }
 static void trophScreen(void){
-  int w=ci(cols-2,34,68),x=(cols-w)/2,h=ci(rows-2,12,34),y=ci((rows-h)/2,0,99),n=ci(trof[0],0,TRN),end=y+h-4; dimAll(); box(x,y,w,h); text(x+2,y+1,"Trofea",P[YELLOW]);
+  int w=ci(cols-2,34,68),x=(cols-w)/2,h=ci(rows-2,12,34),y=ci((rows-h)/2,0,99),n=ci(trof[0],0,TRN),end=y+h-5; dimAll(); box(x,y,w,h); text(x+2,y+1,"Trofea",P[YELLOW]);
   int line=y+3; if(!n) wrap(x+2,line,w-4,"Jeszcze żadnego. Trofeum to Artefakt wyniesiony na światło.",P[B4],1,999);
   clip1=end;
   for(int i=trophPage;i<n&&line+1<end;i++){ const int*e=trof+1+i*6; char b[200]; int k=0;
@@ -43,7 +43,7 @@ static void trophScreen(void){
     if(e[5]>>4) cat(b,k,(e[5]>>4)==1?", kłamca wskazany":", kłamca chybiony");
     line+=wrap(x+4,line,w-6,b,P[B4],1,999)+1; }
   clip1=1<<20;
-  button(x+2,y+h-3,12,2,"wróć",11,1); if(n>1){ button(x+w-12,y+h-3,5,2,"▲",0,0); button(x+w-6,y+h-3,5,2,"▼",2,0); } }
+  button(x+2,y+h-4,12,3,"wróć",11,1); if(n>1){ button(x+w-13,y+h-4,5,3,"▲",0,0); button(x+w-7,y+h-4,5,3,"▼",2,0); } }
 
 // ── zagadka: kto nosił który przedmiot i kto zawalił przejście; imiona do wyboru to te, które padły w przeczytanych kartkach ──
 static int riddleRow;
@@ -56,9 +56,8 @@ static void riddleKey(int a){
   if(phase==1) ans[riddleRow]=nextName(ans[riddleRow]); }
 static void riddleScreen(void){
   static const char*const Q[5]={"Rylec nosi","Kompas nosi","Flakoniki nosi","Młotek nosi","Kto zawalił"};
-  int tall=touchUI?2:1,w=ci(cols-2,34,56),x=(cols-w)/2,h=ci(11+5*tall+(touchUI?0:1),12,rows),y=ci((rows-h)/2,0,99),got,all; char b[200]; int k;
+  int tall=touchUI&&rows<30?2:touchUI?3:2,bh=touchUI?tall:1,w=ci(cols-2,34,56),x=(cols-w)/2,h=ci(11+5*tall,12,rows),y=ci((rows-h)/2,0,99),got,all; char b[200]; int k;
   dimAll(); box(x,y,w,h); text(x+2,y+1,"Zagadka",P[YELLOW]); int line=y+2; line+=wrap(x+2,line,w-4,"Dokładnie jedna kartka o ludziach kłamie.",P[B5],1,999);
   cluesRead(&got,&all); k=cat(b,0,"Przeczytane kartki o ludziach: "); k=catn(b,k,got); k=cat(b,k," z "); catn(b,k,all); line+=wrap(x+2,line,w-4,b,P[B4],1,999)+1;
-  for(int r=0;r<5;r++,line+=tall){ const char*v=ans[r]<0?"…":nameOf(ans[r]); text(x+2,line,Q[r],r==riddleRow&&!touchUI?P[YELLOW]:P[B4]); button(x+18,line,w-20,tall,v,80+r,r==riddleRow&&!touchUI); }
-  line++; if(!touchUI&&line<y+h-3) wrap(x+2,line,w-4,"W S wiersz, A D imię",P[B3],1,999);
-  button(x+2,y+h-3,12,2,"wróć",11,1); }
+  for(int r=0;r<5;r++,line+=tall){ const char*v=ans[r]<0?"wybierz":nameOf(ans[r]); text(x+2,line+(bh-1)/2,Q[r],r==riddleRow&&!touchUI?P[YELLOW]:P[B4]); button(x+18,line,w-20,bh,v,80+r,r==riddleRow&&!touchUI); if(bh>1) for(int i=0;i<w-20;i++) setc(x+18+i,line+bh-1,0x2581,sc(P[B0],.75f)); }
+  button(x+2,y+h-4,12,3,"wróć",11,1); if(!touchUI) text(x+16,y+h-3,"W S wiersz, A D imię",P[B4]); }

@@ -7,7 +7,7 @@ run(){ name=$1; shift; { if "$@" >"$log/$name.out" 2>&1; then echo ok; else echo
 export MANUAL=/tmp/instrukcja.html
 for p in 0 1; do run walk-$p env PART=$p/2 node walk-test.mjs; run walk-touch-$p env PART=$p/2 TOUCH=1 node walk-test.mjs; done
 for p in 0 1 2 3; do run return-$p env PART=$p/4 node return-test.mjs; done
-for t in manual gen touch bag risk light extras story robust; do run $t node $t-test.mjs; done
+for t in manual gen touch bag risk light extras story ui robust; do run $t node $t-test.mjs; done
 wait
 bad=0
 for r in "$log"/*.res; do n=$(basename "$r" .res); echo "── $n: $(cat "$r")"; cat "$log/$n.out"; [ "$(cat "$r")" = ok ] || bad=1; done

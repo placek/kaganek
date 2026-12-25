@@ -12,8 +12,8 @@ function path(from,to,block){                       // najkrótsza droga z limit
   for(let a=0;a<q.length;a++){const i=q[a]>>3,v=q[a]&7;if(i==to){const r=[];for(let k=q[a];k>=0;k=prev[k])r.push(k>>3);return r.reverse()}
     if(v>best[i])continue;for(const d of[1,-1,W,-W]){const j=i+d;if(block(t[j]))continue;const w=t[j]==4?v+1:0;if(w>6||w>=best[j])continue;best[j]=w;prev[j*8+w]=q[a];q.push(j*8+w)}}return null}
 function walk(p,rich){let guard=0;for(let k=1;k<p.length;){const a=D[p[k]-me()];if(a===undefined)return 'zgubiony';if(++guard>6000)return 'utknął na polu typu '+T()[p[k]];
-  if(rich){X.t_set(0,300);X.t_set(3,1);X.t_set(6,0);const c=T()[p[k]];if(c==6||c==13){X.act(8);if(c==6)for(let i=0;i<3;i++)X.act(4);if(T()[p[k]]==13)return 'drzwi się nie otwierają'}}
-  const was=me();X.act(a);if(me()==was&&said().startsWith('Strop przed'))X.act(4);if(X.get(5)>1)return 'koniec '+X.get(5);if(me()==p[k])k++;else if(me()!=was)return 'zgubiony'}return 0}
+  if(rich){X.t_set(0,300);X.t_set(3,1);X.t_set(6,0);const c=T()[p[k]];if(c==6){X.act(8);for(let i=0;i<3;i++)X.act(4)}}
+  const was=me();X.act(a);if(X.get(5)>1)return 'koniec '+X.get(5);if(me()==p[k])k++;else if(me()!=was)return 'zgubiony'}return 0}
 const[part,parts]=(process.env.PART||'0/1').split('/').map(Number);   // PART=1/3: co trzecia czwórka jaskiń, żeby test mógł iść równolegle
 let ok=0,all=0,forced=0,deep=0,dug=0,bad={};
 for(let s=0;s<+(process.argv[2]||150);s++){if((s>>2)%parts!==part)continue;rng=s+1;const len=[60,150,300,600][s%4];

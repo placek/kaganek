@@ -28,10 +28,9 @@ kbd{font:inherit;color:var(--noc);background:var(--plomien);padding:.02em .45em;
 
 /* okładka */
 .cover{position:relative;min-height:min(92vh,860px);display:grid;align-items:end;overflow:clip;background:#0d0f0f}
-.cover img{position:absolute;right:-4%;top:0;height:100%;width:78%;object-fit:cover;object-position:50% 45%;max-width:none}
-.cover::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#0d0f0f 22%,#0d0f0fb8 42%,#0d0f0f00 66%),linear-gradient(0deg,var(--noc),#0b0d0d00 22%)}
+.cover img{position:absolute;right:0;top:0;height:100%;width:56%;object-fit:cover;object-position:50% 45%;max-width:none}
 .cover .in{position:relative;z-index:1;width:100%}
-.cover p{font-size:clamp(18px,2vw,22px);line-height:1.55;max-width:38ch;margin:1.2em 0 0}
+.cover p{font-size:clamp(18px,2vw,22px);line-height:1.55;max-width:min(38ch,40vw);margin:1.2em 0 0}
 .cover .go{margin-top:1.6em}
 .go a{display:inline-block;background:var(--plomien);color:var(--noc);text-decoration:none;padding:.7em 1.3em}
 .go a:hover{background:var(--jasny)}
@@ -42,7 +41,7 @@ nav .row{display:flex;gap:1.6em;overflow-x:auto;padding:12px max(5vw,20px,(100vw
 nav .row::-webkit-scrollbar{display:none}
 nav a{flex:none;color:var(--cichy);text-decoration:none}
 nav a:hover,nav a[aria-current]{color:var(--plomien)}
-#oil{height:3px;background:linear-gradient(90deg,var(--zar),var(--plomien));transform-origin:0 50%}
+#oil{height:3px;background:var(--plomien);transform-origin:0 50%}
 
 .rock{background:var(--skala)}
 .water{background:var(--woda)}
@@ -93,8 +92,7 @@ footer{color:var(--cichy);font-size:15px}
  .four{grid-template-columns:repeat(2,minmax(0,1fr))}
  .cover{min-height:0;display:block;padding-top:0}
  .cover img{position:static;width:100%;height:62vw;max-height:440px;object-position:50% 50%}
- .cover::after{background:linear-gradient(0deg,var(--noc),#0b0d0d00 14%);inset:0 0 auto;height:min(62vw,440px)}
- .cover .in{margin-top:28px}
+ .cover .in{margin-top:28px}.cover p{max-width:38ch}
 }
 @media(max-width:560px){
  body{font-size:16px}
@@ -106,7 +104,7 @@ footer{color:var(--cichy);font-size:15px}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 @media print{
  :root{--noc:#fff;--skala:#fff;--skala2:#fff;--woda:#fff;--tekst:#222;--jasny:#000;--cichy:#555;--linia:#bbb;--plomien:#7a4a00}
- nav,.go{display:none}.cover{min-height:0;display:block;background:#fff}.cover img{position:static;width:100%;height:auto}.cover::after{display:none}
+ nav,.go{display:none}.cover{min-height:0;display:block;background:#fff}.cover img{position:static;width:100%;height:auto}
  .band{padding-block:20px}figure,tr,li{break-inside:avoid}body{font-size:11pt}kbd{background:none;color:#000;border:1px solid #555}
  *{print-color-adjust:exact;-webkit-print-color-adjust:exact}
 }
@@ -126,41 +124,45 @@ footer{color:var(--cichy);font-size:15px}
 </div><ol class="steps">
 <li><span>Przeczytaj kartkę przy wejściu. Mówi, po co ktoś tu przyszedł przed tobą.</span></li>
 <li><span>Podnoś flakoniki oliwy. Pełna lampka pali się @@FUEL_MAX@@ tur, a droga prowadzi w obie strony.</span></li>
-<li><span>Zatrzymuj się, gdy dziennik coś zauważy. Przed pierwszą głębszą wodą i pierwszym ogniem ostrzeże cię, zanim wejdziesz. Potem już nie.</span></li>
+<li><span>Patrz na wiersz pod dziennikiem. Strzałki pokazują w nim, z której strony grozi ogień, woda albo kruchy strop. Nikt cię nie zatrzyma: naciśnięty krok zawsze się wykona.</span></li>
 <li><span>Zapamiętuj drogę. Do Artefaktu prowadzi jedna, reszta to ślepe odnogi, w których leżą zapasy.</span></li>
 <li><span>Zostaw w plecaku miejsce na Artefakt. Zajmuje prostokąt dwa na trzy pola.</span></li>
 <li><span>Zawróć, zanim skończy się oliwa. Po ciemku też da się wyjść, ale to inna wyprawa.</span></li>
 </ol></div></section>
 
 <section class="band rock" id="ster"><div class="in"><h2>Sterowanie</h2><div class="two"><div>
-<h3 style="margin-top:0">Klawiatura</h3>
+<h3 style="margin-top:0">Klawiatura i mysz</h3>
 <table class="keys"><tbody>
-<tr><td><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd></td><td>idź; działają też strzałki. Na zawał po prostu idź, odgarniesz go rękami</td></tr>
+<tr><td><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd></td><td>idź; działają też strzałki. Głazy i luźny kamień w szczelinie ustąpią same</td></tr>
 <tr><td><kbd>spacja</kbd></td><td>odczekaj turę</td></tr>
-<tr><td><kbd>E</kbd></td><td>podnieś to, na czym stoisz, albo przeszukaj ciało</td></tr>
-<tr><td><kbd>R</kbd></td><td>użyj rzeczy z plecaka: dolej oliwy, skrzesz ogień, przeczytaj</td></tr>
-<tr><td><kbd>Q</kbd></td><td>upuść rzecz</td></tr>
-<tr><td><kbd>G</kbd></td><td>przełóż rzeczy w plecaku</td></tr>
-<tr><td><kbd>F</kbd></td><td>zapal coś obok, odpal lampkę od ognia, przesuń kamień</td></tr>
+<tr><td><kbd>E</kbd></td><td>podnieś rzecz, przeszukaj ciało, odłup kryształ; z rzeczą w ręku: włóż ją</td></tr>
+<tr><td><kbd>F</kbd></td><td>odpal lampkę albo zapal coś obok</td></tr>
+<tr><td><kbd>O</kbd></td><td>dolej oliwy z flakonika</td></tr>
 <tr><td><kbd>C</kbd> <kbd>X</kbd></td><td>skręć knot, zasłoń lampkę</td></tr>
-<tr><td><kbd>P</kbd></td><td>spal kartkę albo mapę</td></tr>
-<tr><td><kbd>K</kbd> <kbd>Z</kbd></td><td>oznacz ostatnią kartkę jako kłamstwo, otwórz arkusz zagadki</td></tr>
+<tr><td><kbd>1–9</kbd> <kbd>Tab</kbd></td><td>wybierz rzecz w plecaku</td></tr>
+<tr><td><kbd>R</kbd> <kbd>Q</kbd></td><td>użyj wybranej rzeczy, upuść ją</td></tr>
+<tr><td><kbd>G</kbd></td><td>weź ją do ręki i ułóż inaczej</td></tr>
+<tr><td><kbd>P</kbd> <kbd>K</kbd></td><td>spal wybraną kartkę, oznacz ją jako kłamstwo</td></tr>
+<tr><td><kbd>Z</kbd></td><td>otwórz arkusz zagadki</td></tr>
 <tr><td><kbd>M</kbd></td><td>pokaż albo ukryj zapamiętaną mapę</td></tr>
 <tr><td><kbd>+</kbd> <kbd>−</kbd></td><td>powiększ, pomniejsz mapę</td></tr>
 <tr><td><kbd>?</kbd> <kbd>F1</kbd></td><td>krótka pomoc w grze, ta instrukcja</td></tr>
 </tbody></table>
-<p style="margin-top:1.4em">Najedź myszą na dowolne pole, a pod mapą pojawi się jego opis.</p>
+<p style="margin-top:1.4em">Nie musisz tego pamiętać: to, co da się zrobić w danym miejscu, czeka na przyciskach pod mapą i obok plecaka, razem z klawiszem.</p>
+<p>Najedź myszą na pole, a zobaczysz jego opis. Kliknij je, a tam pójdziesz. Klocki w plecaku można przeciągać, a prawy przycisk bierze je do ręki i obraca.</p>
 </div><div>
 <h3 style="margin-top:0">Dotyk</h3>
 <table class="keys"><tbody>
 <tr><td>przesuń palcem</td><td>krok; przytrzymaj po przesunięciu, by iść dalej</td></tr>
-<tr><td>stuknij pole</td><td>marsz w to miejsce; staje sam, gdy zdarzy się coś nowego</td></tr>
-<tr><td>stuknij siebie</td><td>odczekaj turę</td></tr>
+<tr><td>stuknij pole</td><td>marsz w to miejsce albo najbliżej, jak się da; staje sam, gdy zdarzy się coś nowego</td></tr>
+<tr><td>stuknij siebie</td><td>podnieś to, co leży pod nogami; gdy nic tam nie ma, odczekaj turę</td></tr>
 <tr><td>przytrzymaj</td><td>opis pola pod palcem</td></tr>
-<tr><td>dwa palce</td><td>powiększ i rozejrzyj się</td></tr>
-<tr><td>duży przycisk</td><td>to, co da się zrobić właśnie tutaj</td></tr>
+<tr><td>dwa palce</td><td>powiększ i przesuń mapę</td></tr>
+<tr><td>górny rząd</td><td>to, co da się zrobić właśnie tutaj; każda czynność ma stałe miejsce</td></tr>
+<tr><td>dolny rząd</td><td>knot, zasłona lampki, czekanie i plecak</td></tr>
+<tr><td>stuknij dziennik</td><td>rozwiń go; pod nim jest arkusz zagadki</td></tr>
 </tbody></table>
-<figure style="margin-top:2em"><img class="phone" src="@@IMG:telefon@@" width="640" height="1247" loading="lazy" alt="Gra na telefonie: mapa u góry, pod nią pasek oliwy, dziennik i przyciski."><figcaption style="margin-inline:auto;text-align:center">Groźny krok trzeba na telefonie powtórzyć. Marsz sam nie wejdzie w ogień ani do głębokiej wody.</figcaption></figure>
+<figure style="margin-top:2em"><img class="phone" src="@@IMG:telefon@@" width="640" height="1247" loading="lazy" alt="Gra na telefonie: mapa u góry, pod nią pasek oliwy, dziennik i przyciski."><figcaption style="margin-inline:auto;text-align:center">Świeży ruch zawsze się wykona, nawet w ogień. Marsz i przytrzymany palec same zatrzymają się przed groźnym polem.</figcaption></figure>
 </div></div></div></section>
 
 <section class="band" id="mapa"><div class="in"><h2>Co widać na mapie</h2>
@@ -172,7 +174,7 @@ footer{color:var(--cichy);font-size:15px}
 <div class="two"><div>
 <p>Lampka daje światło i zużywa oliwę. Na ostatnich @@FUEL_LOW@@ turach płomień wyraźnie słabnie. Gdy zgaśnie, sama oliwa nie wystarczy: trzeba ją jeszcze od czegoś odpalić. Nadaje się krzemień, płonąca pochodnia, ognisko albo kartka.</p>
 </div><div>
-<p>Pochodni nie zapalisz w plecaku. Upuść ją, podpal i zostaw: oświetli jedno miejsce, a przy niej odpalisz lampkę, gdy wrócisz. Podpalenie kosztuje @@FIRE_COST@@ tur oliwy.</p>
+<p>Pochodnia nie pali się w plecaku. Użyta, ląduje na ziemi już zapalona i tam zostaje: oświetli jedno miejsce, a przy niej odpalisz lampkę, gdy wrócisz. Podpalenie kosztuje @@FIRE_COST@@ tur oliwy.</p>
 </div></div>
 <div class="four" style="margin:2.2em 0 3.4em">
 <figure><img src="@@IMG:knot@@" width="560" height="729" loading="lazy" alt="Sala jasno oświetlona pełnym płomieniem."><figcaption>Pełny płomień. Widać na ponad dziewięć pól.</figcaption></figure>
@@ -201,11 +203,12 @@ footer{color:var(--cichy);font-size:15px}
 <div><figure style="margin-bottom:1.6em"><img src="@@IMG:ogien@@" width="900" height="1014" loading="lazy" alt="Płonąca trawa w sali jaskini."></figure>
 <h3>Ogień</h3><p>Trawa, korzenie i rozlany olej płoną, a ogień się rozchodzi. Lampka potrafi sama zaprószyć go na trawie, a najłatwiej na oleju. Poparzenia zostają do końca wyprawy: @@BURN_MAX@@ tur w płomieniach, choćby osobno, kończy grę. Postać robi się coraz bardziej czerwona.</p></div>
 <div><h3>Kamień w ciemności</h3><p>Kamień, którego wcześniej nie widać było w świetle, grozi potknięciem. Zwykle kończy się na strachu, ale mniej więcej co dziesiąty raz jest ostatni. Przywykłe oczy albo choćby słabe światło usuwają to ryzyko.</p></div>
-<div><h3>Kruchy strop</h3><p>Gdzie z góry sypie się pył, strop zawali się kilka tur po tym, jak pod niego wejdziesz. Od żaru też pęka. Przejdź szybko i nie zatrzymuj się. Zasypane przejście da się odgarnąć: idź prosto na głazy, każde pole wymaga @@DIG_TURNS@@ prób.</p></div>
+<div><h3>Kruchy strop</h3><p>Gdzie z góry sypie się pył, strop zawali się kilka tur po tym, jak pod niego wejdziesz. Od żaru też pęka. Przejdź szybko i nie zatrzymuj się. Zasypane przejście da się odgarnąć: idź prosto na głazy, a po @@DIG_TURNS@@ turach staniesz na ich miejscu.</p></div>
 </div></div></section>
 
 <section class="band" id="plecak"><div class="in"><h2>Plecak</h2><div class="two"><div>
 <p>Plecak ma @@BAG_W@@ pola szerokości i @@BAG_H@@ wysokości, a każda rzecz ma swój kształt. Podniesiona trafia najpierw do ręki. Możesz ją obracać i przesuwać na boki tak długo, jak chcesz, bo tury wtedy nie płyną. Potem wpada prosto na dno albo na to, co już tam leży.</p>
+<p>Po włożeniu plecak zostaje otwarty, więc od razu możesz użyć tego, co w nim leży. Na telefonie zamyka go przycisk albo pierwszy krok.</p>
 <p>Gdy wyjmiesz coś ze środka, reszta osiada. Przełożenie rzeczy na inne miejsce zabiera jedną turę.</p>
 </div><div>
 <p>Na wierzchu trzymaj to, czego możesz nagle potrzebować. Liczy się każdy rząd powyżej rzeczy, w którym cokolwiek leży, nawet z boku. Przy @@BURY@@ takich rzędach już do niej nie sięgniesz: nie użyjesz jej, nie upuścisz i nie przełożysz, dopóki nie zdejmiesz czegoś z góry.</p>
@@ -231,7 +234,7 @@ footer{color:var(--cichy);font-size:15px}
 </div><figure><div class="sheet"><span style="color:var(--plomien)">Zagadka</span><dl><dt>Rylec nosi</dt><dd>…</dd><dt>Kompas nosi</dt><dd>…</dd><dt>Flakoniki nosi</dt><dd>…</dd><dt>Młotek nosi</dt><dd>…</dd><dt>Kto zawalił</dt><dd>…</dd></dl></div><figcaption>Arkusz otwiera <kbd>Z</kbd>, a na telefonie przycisk pod rozwiniętym dziennikiem. Do wyboru masz imiona, które padły w przeczytanych kartkach.</figcaption></figure></div></div></section>
 
 <section class="band rock" id="odkrycia"><div class="in"><h2>Odkrycia</h2><p>Bez tych rzeczy da się ukończyć wyprawę. Z nimi jest łatwiej, dziwniej albo jedno i drugie.</p><div class="danger" style="margin-top:2.4em">
-<div><h3>Tajne przejścia</h3><p>Bywa, że w skale obok widać szczelinę. Kamień da się wtedy przesunąć. Za takimi przejściami są tylko odnogi, nigdy droga do Artefaktu.</p></div>
+<div><h3>Tajne przejścia</h3><p>Bywa, że w skale obok widać szczelinę. Kamień siedzi tam luźno i ustąpi, gdy na niego wejdziesz. Za takimi przejściami są tylko odnogi, nigdy droga do Artefaktu.</p></div>
 <div><h3>Kilof i kryształ</h3><p>W każdej jaskini leży geolog, a przy nim kilof. Zajmuje prawie cały plecak i działa raz: przy krysztale odłupuje odłamek, który świeci słabo, ale bez końca. Kilof i Artefakt razem się nie zmieszczą.</p></div>
 <div><h3>Odblaskowe kamyki</h3><p>Oddają twoje światło i widać je z daleka, nawet gdy masz tylko grzyba. Upuszczaj je na rozstajach, a w drodze powrotnej same pokażą, gdzie skręcić.</p></div>
 <div><h3>Tafle miki</h3><p>Gładkie, błyszczące miejsca w skale. Odbijają twoje światło i rozjaśniają salę także tam, gdzie lampka nie sięga.</p></div>
@@ -262,7 +265,7 @@ footer{color:var(--cichy);font-size:15px}
 $('legend').innerHTML=[
 ['@','#17130f','#fbf1c7','ty; szare <em>@</em> to ktoś, kto tu został'],['##','#5a4a33','#a08a63','skała'],['.,',FL,'#bdae93','dno i drobny rumosz, chodzi się po nich tak samo'],['&&','#5e4e39','#d5c4a1','zawał, do odgarnięcia'],
 ['"\'','#34351d','#b8bb26','sucha trawa'],['()','#43431c','#d3bd2c','wysoka trawa, zasłania widok'],['%%','#53331a','#e08a22','suche korzenie, zamykają przejście, dopóki ich nie spalisz'],['~~','#16120f','#c4621b','rozlany olej'],
-['~~','#3f7f6a','#a8d8b8','woda, im ciemniejsza, tym głębsza'],['^"','#5a1f10','#fabd2f','ogień'],[":'",'#443728','#ebdbb2','pył z kruchego stropu'],['+',FL,'#fabd2f','szczelina, kamień do przesunięcia'],
+['~~','#3f7f6a','#a8d8b8','woda, im ciemniejsza, tym głębsza'],['^"','#5a1f10','#fabd2f','ogień'],[":'",'#443728','#ebdbb2','pył z kruchego stropu'],['+',FL,'#fabd2f','szczelina, luźny kamień'],
 ['<','#ebdbb2','#1d2021','wyjście, wpada przez nie dzień'],['x*',FL,'#fe8019','ognisko zgaszone i płonące'],['*','#40303a','#d3869b','kryształ wrośnięty w skałę'],['▌','#5a4a33','#fbf1c7','tafla miki'],
 ['Ψ△','#2b231a','#fe8019','znaki na skale'],['?',FL,'#a89984','coś tam jest, ale nie widać co']
 ].map(([g,b,f,t])=>`<div><dt aria-hidden="true">${[...(g.length<2?g+' ':g)].map(c=>`<i style="${c==' '?'':`background:${b};color:${f}`}">${c=='▌'?'<span style="width:55%;height:100%;justify-self:start;background:#fbf1c7"></span>':c.replace('<','&lt;').replace('&&','&amp;')}</i>`).join('')}</dt><dd>${t}</dd></div>`).join('');

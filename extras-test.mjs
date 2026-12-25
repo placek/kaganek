@@ -4,7 +4,7 @@ const X=(await WebAssembly.instantiate(fs.readFileSync('core.wasm'))).instance.e
 const str=p=>{const b=new Uint8Array(mem(),p);return dec.decode(b.subarray(0,b.indexOf(0)))},u8=k=>new Uint8Array(mem(),X.t_ptr(k),N),me=()=>X.get(9)*W+X.get(8);
 X.init(0,3);X.recolor();X.charset();X.resize(1280,800,11,20);X.zoom(11,20);
 const start=(s,l)=>{if(X.get(5)==1){X.act(16);X.act(20)}else if(X.get(5)>1)X.act(12);const b=new Uint8Array(mem(),X.seed_ptr(),16);b.fill(0);[...s].forEach((c,i)=>b[i]=c.charCodeAt(0));X.set_len(l);X.act(74)};
-const ALL_=(1<<17)-1,PICK=10,SHARD=11,NOTE=12,bag=()=>[...Array(X.get(1)).keys()].map(e=>X.bag_at(e)&15),use=e=>{X.act(6);X.act(21+e)},bad=[];
+const ALL_=(1<<17)-1,PICK=10,SHARD=11,NOTE=12,bag=()=>[...Array(X.get(1)).keys()].map(e=>X.bag_at(e)&15),use=e=>{X.act(21+e);X.act(6)},bad=[];
 const log=()=>[0,1,2,3].map(n=>str(X.t_log(n))).join(' | ');
 // 1. w każdej jaskini leży geolog z kilofem i jest choć jeden kryształ; kilof → kryształ → odłamek, raz
 {let caves=0,noGeo=0,noCrystal=0,took=0,mined=0,dark=0;for(let s=0;s<120;s++){start('g'+s,[60,150,300,900][s%4]);caves++;

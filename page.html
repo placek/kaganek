@@ -56,18 +56,19 @@ function atlas(map,cw,ch){
 
 const ZOOM=[.4,.5,.62,.75,.87,1,1.2,1.45,1.75,2.1,2.5];let zi=5,uiH=20;   // powiększenie dotyczy tylko mapy
 function zoom(d){zi=Math.max(0,Math.min(ZOOM.length-1,zi+d));const ch=Math.max(6,Math.min(128,Math.round(uiH*ZOOM[zi]))),cw=Math.max(4,Math.min(72,Math.round(ch*.55)));atlas(1,cw,ch);X.zoom(cw,ch);store('kaganek.zoom',zi)}
-let touch=0,lastW=0;                                 // 0 komputer, 1 telefon pionowo, 2 poziomo
+let touch=0,lastW=0;                                 // 0 szeroki ekran, 1 pionowo, 2 poziomo
 function layout(){
   if(touch&&document.activeElement===$('inp')&&innerWidth===lastW&&X.get(5)===0)return;lastW=innerWidth;   // klawiatura ekranowa nie zmienia układu
   const w0=innerWidth,h0=innerHeight;scale=Math.min(devicePixelRatio||1,2);while(w0*h0*scale*scale>X.fb_max())scale*=.9;
-  const w=Math.max(1,w0*scale|0),h=Math.max(1,h0*scale|0),wide=w0>=860,coarse=matchMedia('(pointer:coarse)').matches;
-  touch=coarse?w0>h0?2:1:0;X.set_touch(touch,+(store('kaganek.strzalki')==='1'));
-  const r=touch===2?Math.min(22,Math.max(12,Math.min(h0/21,w0/76/.55))):touch?Math.min(22,w0/40/.55,h0/40):wide?Math.min(26,Math.max(15,Math.min(h0/37,w0/58))):Math.min(20,w0/40/.55,h0/42);
+  const w=Math.max(1,w0*scale|0),h=Math.max(1,h0*scale|0),wide=w0>=860&&h0>=430&&!matchMedia('(pointer:coarse)').matches;
+  touch=wide?0:w0>h0?2:1;                     // wąskie okno na komputerze ma ten sam układ, co telefon
+  X.set_touch(touch,+(store('kaganek.strzalki')==='1'));
+  const r=touch===2?Math.min(22,Math.max(12,Math.min(h0/21,w0/76/.55))):touch?Math.min(22,w0/40/.55,h0/40):Math.min(26,Math.max(15,Math.min(h0/37,w0/58)));
   const ch=Math.max(8,Math.round(r*scale)),cw=Math.max(4,wide||touch===2?Math.round(ch*.55):Math.min(Math.round(ch*.55),Math.floor(w/40)));
   cv.width=w;cv.height=h;uiH=ch;atlas(0,cw,ch);X.resize(w,h,cw,ch);zoom(0);img=new ImageData(new Uint8ClampedArray(mem.buffer,X.fb_ptr(),w*h*4),w,h)}
 
 const DIR={ArrowUp:0,ArrowLeft:1,ArrowDown:2,ArrowRight:3,Space:4,Escape:11,Enter:12,NumpadEnter:12};
-const KEY={...DIR,KeyW:0,KeyA:1,KeyS:2,KeyD:3,KeyE:5,KeyR:6,KeyQ:7,KeyF:8,KeyG:9,KeyC:10,KeyX:54,KeyP:13,KeyM:53,KeyK:14,KeyZ:57,PageUp:50,PageDown:51};
+const KEY={...DIR,KeyW:0,KeyA:1,KeyS:2,KeyD:3,KeyE:5,KeyR:6,KeyQ:7,KeyF:8,KeyG:9,KeyC:10,KeyX:54,KeyO:41,KeyP:13,KeyM:53,KeyK:14,KeyZ:57,Tab:19,PageUp:50,PageDown:51};
 for(let i=1;i<10;i++)KEY['Digit'+i]=KEY['Numpad'+i]=20+i;
 const held=new Map(),inp=$('inp');            // przytrzymany kierunek lub czekanie powtarza się w stałym tempie
 const putSeed=s=>{const b=new Uint8Array(mem.buffer,X.seed_ptr(),16);b.fill(0);[...s.toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,12)].forEach((c,i)=>b[i]=c.charCodeAt(0))};
@@ -86,7 +87,7 @@ function after(p){                            // po każdej czynności: zapis te
   if(X.get(27))store('kaganek.poprzednik',JSON.stringify([...new Int32Array(mem.buffer,X.grave_ptr(),12)]));   // kto zginął ostatnio i co miał przy sobie
   // ogień, brak tchu i trzask stropu przerywają marsz na przytrzymanym klawiszu
   const s=str(X.last());if($('sr').textContent!==s)$('sr').textContent=s}
-const press=(id,a)=>{if(held.has(id))return;act(a);if(!X.get(13)&&(a===50||a===51||(a<5&&!X.get(10)&&X.get(5)>=1)))held.set(id,{a,t:performance.now()+230})};
+const press=(id,a)=>{if(held.has(id))return;walking=false;X.stop();act(a);if(!X.get(13)&&(a===50||a===51||(a<5&&!X.get(10)&&X.get(5)>=1)))held.set(id,{a,t:performance.now()+230})};
 addEventListener('keydown',e=>{
   if(e.ctrlKey||e.metaKey||e.altKey)return;
   if(e.key==='F1'){e.preventDefault();if(!e.repeat)guide();return}
@@ -117,7 +118,7 @@ function touchDown(e){
   const a=X.click(...p);
   if(X.over_log(...p)&&X.get(5)>0&&!X.get(13)&&(a<0||a===58)){g={kind:'log',p,y:p[1],a};return}
   if(a>=0){X.hover(...p);g={kind:a===92?'guide':'key'};if(a===92)return;      // nową kartę wolno otworzyć dopiero po podniesieniu palca
-    if(a<4&&X.get(5)===1){const go=step(a,1);g.dir=go?a:-1;g.next=performance.now()+260;if(!go)g=null;return}
+    if(a<4&&X.get(5)===1&&X.get(10)!==4){const go=step(a,1);g.dir=go?a:-1;g.next=performance.now()+260;if(!go)g=null;return}
     press('ptr',a);if((a===70||a===75)){e.preventDefault();inp.value='';inp.inputMode=a===75?'numeric':'text';inp.focus()}return}
   if(!X.over_map(...p))return;
   g={kind:'map',p,o:p,dir:-1,timer:setTimeout(()=>{if(g&&g.kind==='map'&&g.dir<0){g.kind='look';X.hover(...g.p)}},380)}}
@@ -141,16 +142,19 @@ function touchUp(e,cancel){
   if(q.kind==='bag'){const p=X.get(5);X.bag_up();after(p)}
   else if(q.kind==='log'){if(!q.moved)act(58)}
   else if(q.kind==='map'&&q.dir<0&&X.get(5)===1){const p=X.get(5);walking=!!X.tap(...q.p);after(p);nextWalk=performance.now()}}
-function touchTick(t){
+function tick(t){
   if(walking&&t>=nextWalk){nextWalk=t+95;const p=X.get(5);if(!X.walk())walking=false;after(p)}
   if(g&&g.dir>=0&&!g.done&&t>=g.next){g.next=t+130;if(!step(g.dir,0))g.done=true}}
 
-let grab=null;                               // po wyprawie mapę przesuwa się też, ciągnąc ją myszą lub palcem
-cv.addEventListener('pointermove',e=>{if(touch)return touchMove(e);const p=at(e);if(grab){X.drag(p[0]-grab[0],p[1]-grab[1]);grab=p}X.hover(...p)});cv.addEventListener('pointerleave',()=>{if(!touch)X.hover(-1,-1)});
-cv.addEventListener('contextmenu',e=>{e.preventDefault();if(!touch&&X.get(10)>2)act(15)});   // prawy przycisk obraca klocek
-cv.addEventListener('pointerdown',e=>{if(e.button)return;if(touch)return touchDown(e);X.hover(...at(e));const a=X.click(...at(e));if(a<0){if(X.get(5)>1&&X.over_map(...at(e))){grab=at(e);cv.setPointerCapture(e.pointerId)}return}press('ptr',a);
+// ── Mysz na szerokim ekranie: klik w mapę prowadzi tam postać, klocki w plecaku przeciąga się i puszcza ──
+let grab=null,bagGrab=false;                 // po wyprawie mapę przesuwa się, ciągnąc ją
+cv.addEventListener('pointermove',e=>{if(touch)return touchMove(e);const p=at(e);if(grab){X.drag(p[0]-grab[0],p[1]-grab[1]);grab=p}if(bagGrab)X.bag_move(...p);else X.hover(...p)});cv.addEventListener('pointerleave',()=>{if(!touch)X.hover(-1,-1)});
+cv.addEventListener('contextmenu',e=>{e.preventDefault();if(!touch&&(X.get(10)===4||X.bag_down(...at(e))===2)){X.bag_up();act(15)}});   // prawy przycisk obraca klocek
+cv.addEventListener('pointerdown',e=>{if(e.button)return;if(touch)return touchDown(e);const p=at(e);X.hover(...p);
+  if(X.get(10)!==4&&X.bag_down(...p)===2){bagGrab=true;cv.setPointerCapture(e.pointerId);return}
+  const a=X.click(...p);if(a<0){if(!X.over_map(...p))return;if(X.get(5)>1){grab=p;cv.setPointerCapture(e.pointerId)}else{const f=X.get(5);walking=!!X.tap(...p);after(f);nextWalk=performance.now()}return}press('ptr',a);
   if((a===70||a===75)&&e.pointerType!=='mouse'){e.preventDefault();inp.value='';inp.inputMode=a===75?'numeric':'text';inp.focus()}});
-for(const n of['pointerup','pointercancel','pointerleave'])cv.addEventListener(n,e=>{if(touch)return n==='pointerleave'?0:touchUp(e,n==='pointercancel');held.delete('ptr');grab=null});
+for(const n of['pointerup','pointercancel','pointerleave'])cv.addEventListener(n,e=>{if(touch)return n==='pointerleave'?0:touchUp(e,n==='pointercancel');held.delete('ptr');grab=null;if(bagGrab&&n!=='pointerleave'){bagGrab=false;X.bag_up();if(X.get(10)===4)act(n==='pointerup'?12:11)}});
 let wheel=0;cv.addEventListener('wheel',e=>{e.preventDefault();const d=e.deltaMode?e.deltaY*30:e.deltaY;
   if(X.over_log(...at(e))){wheel+=d;while(Math.abs(wheel)>=33){X.act(wheel<0?50:51);wheel-=Math.sign(wheel)*33}return}
   if(!X.over_map(...at(e)))return;wheel+=d;if(Math.abs(wheel)>=50){zoom(wheel<0?1:-1);wheel=0}},{passive:false});
@@ -158,8 +162,8 @@ let wheel=0;cv.addEventListener('wheel',e=>{e.preventDefault();const d=e.deltaMo
 let last=performance.now();
 function loop(t){
   requestAnimationFrame(loop);               // najpierw: pojedynczy wyjątek nie zatrzyma gry
-  const h=[...held.values()].at(-1);if(h&&t>=h.t){h.t=t+110;act(h.a)}
-  if(touch)touchTick(t);
+  const h=[...held].at(-1);if(h&&t>=h[1].t){h[1].t=t+110;if(h[1].a<4&&X.get(5)===1){if(!step(h[1].a,0))held.delete(h[0])}else act(h[1].a)}   // przytrzymany klawisz sam staje przed czymś groźnym
+  tick(t);
   if(X.frame((t-last)/1000))ctx.putImageData(img,0,0);last=t}
 await document.fonts.load('20px Iosevka','aż⊙').catch(()=>{});
 const own=store('kaganek.wlasny');if(/^#?[0-9a-f]{6}( #?[0-9a-f]{6}){15}$/i.test(own||''))SCHEMES['własny']=own;const z=parseInt(store('kaganek.zoom'));if(z>=0&&z<ZOOM.length)zi=z;
