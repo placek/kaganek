@@ -28,7 +28,7 @@ static int nearest(int to){                          // dokąd da się dojść n
 static int knownN(void){ int n=0; for(int i=0;i<N;i++) n+=known[i]&&(G[i]||O[i]); return n; }
 EXPORT(walk) int walk(void){                         // jeden krok marszu; 0: stop
   if(walkTo<0||phase!=1||help||riddle||mode) return 0; int d=nextStep(); if(d<0){ walkTo=-1; return 0; }
-  int me=AT(px,py),l=lgn,k=knownN(); doAct(d); if(AT(px,py)==me||AT(px,py)==walkTo||lgn!=l||knownN()>k||phase!=1){ if(phase==1&&lgn==l&&knownN()>k&&AT(px,py)!=walkTo){ int g=0; for(int i=0;i<4;i++) g|=danger(AT(px,py)+GO[i])!=0; if(!g) setTip("Widać coś nowego."); } walkTo=-1; return 0; } return 1; }
+  int me=AT(px,py),l=lgn,k=knownN(); found=0; doAct(d); if(AT(px,py)==me||AT(px,py)==walkTo||lgn!=l||found||knownN()>k||phase!=1){ if(phase==1&&lgn==l&&!found&&knownN()>k&&AT(px,py)!=walkTo){ int g=0; for(int i=0;i<4;i++) g|=danger(AT(px,py)+GO[i])!=0; if(!g) setTip("Widać coś nowego."); } walkTo=-1; return 0; } return 1; }
 static int cellAt(int x,int y){ if(x<mx0||y<my0||x>=mx0+mpw||y>=my0+mph) return -1; int c=camx+(int)fl((x-mx0-mox)/(float)mcw),r=camy+(int)fl((y-my0-moy)/(float)mch); return IN(c,r)?AT(c,r):-1; }
 EXPORT(tap) int tap(int x,int y){                    // 1: ruszył marsz. Obok: krok. W siebie: to, co leży pod nogami, albo czekanie. Dalej: marsz najbliżej, jak się da.
   walkTo=-1; int i=cellAt(x,y),me=AT(px,py); if(i<0||phase!=1||help||riddle) return 0; closeAll(); if(i==me){ Act o[ACTS]; actions(o); doAct(o[A_HAND].code>=0?5:4); return 0; }
@@ -69,7 +69,7 @@ static void underLine(int x,int y,int w){            // dwa wiersze: na czym si�
   char b[320]; int c=cellAt(hmx,hmy),n; clip0=y;clip1=y+2;
   if(hmx>=0&&c>=0&&over_map(hmx,hmy)){ n=cat(b,0,"Wskazujesz: "); cat(b,n,look(c%W,c/W)); wrap(x,y,w,b,P[B7],1,999); }
   else if(phase>1) wrap(x,y,w,"Przesuwaj mapę palcem. Stuknij dziennik, by go rozwinąć.",P[B4],1,999);
-  else { n=cat(b,0,"Pod stopami: "); int some=feetLine(b+n); text(x,y,b,some?P[B7]:P[B5]); clip0=y+1; if(now-tipAt<3) text(x,y+1,tip,P[ORANGE]); else { dangerLine(b); wrap(x,y+1,w,b,P[ORANGE],1,999); } }
+  else { n=cat(b,0,"Pod stopami: "); int some=feetLine(b+n); text(x,y,b,some>1?P[YELLOW]:some?P[B7]:P[B5]); clip0=y+1; if(now-tipAt<3) text(x,y+1,tip,P[ORANGE]); else { dangerLine(b); wrap(x,y+1,w,b,P[ORANGE],1,999); } }
   clip0=0;clip1=1<<20; }
 static void bagKeys(int e,int*n,Act*o){              // czynności wybranej rzeczy: pierwsza główna, dalej kartki
   int on; const char*v=verb(e,&on),*b=v; while(*b&&*b!=' ') b++; char a[24]; int k=0; for(const char*p=v;p<b&&k<23;) a[k++]=*p++; a[k]=0; static char A_[24]; cat(A_,0,a); label(o,"",A_,*b?b+1:"",6,on); *n=1;
