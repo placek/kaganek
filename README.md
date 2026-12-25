@@ -40,7 +40,7 @@ Imiona łączą z przedmiotami i miejscami kartki, po jednym zdaniu na kartce (`
 Odpowiedzi wpisuje się w arkuszu (`Z`; w dotyku: przycisk pod rozwiniętym dziennikiem), wybierając spośród imion, które padły w przeczytanych kartkach. `K` znaczy wybraną w plecaku albo ostatnio przeczytaną kartkę jako kłamliwą. Po wyjściu na światło dziennik mówi, ile odpowiedzi było trafnych i czy kłamca się zgadza.
 Dziennik tylko opisuje zdarzenia i to, co gracz widzi (`say()`); nie prowadzi narracji: opowieść niosą wyłącznie notatki, napisy i ciała, a wnioski wyciąga gracz. O rzeczy pod stopami mówi raz, a potem dopiero wtedy, gdy widać ją lepiej (`told`). Notatki o znakach, o tajnych przejściach i pozostałe zapiski nie wymieniają imion.
 Zawały (`&`) leżą też od początku: przewężenie na trasie głównej i kilka przed odnogami (`gen.c`). Odgarnia się je rękami.
-Trofea: każdy wyniesiony Artefakt dostaje wygląd wyliczony z ziarna i długości (`artName()`) i trafia na listę z turami i wynikiem zagadki (`kaganek.trofea`, do 48). Lista i zapominanie znaków są na ekranie startowym.
+Trofea: każdy wyniesiony Artefakt dostaje wygląd wyliczony z ziarna i długości (`artName()`) i trafia na listę razem z tym, jak poszła zagadka (`kaganek.trofea`, do 48). Lista i zapominanie znaków są na ekranie startowym.
 Mapy z pierwszej połowy drogi są wierne, z drugiej odbite lub obrócone. Poznane znaki trzyma przeglądarka (`kaganek.slownik`); na ekranie startowym można je zapomnieć.
 
 ## Barwy
@@ -84,7 +84,8 @@ Są trzy układy: szeroki ekran (`ui()` w `core.c`) oraz pionowy i poziomy (`tou
 - W plecaku zawsze coś jest wybrane, a przyciski obok mówią, co z tym zrobić (`verb()`). Nazwa czynności nie zdradza rzeczy, której nie widać. Przygaszony przycisk po naciśnięciu wyjaśnia, czemu nie działa.
 - Po włożeniu, użyciu i upuszczeniu plecak zostaje otwarty; zamyka go przycisk albo krok.
 - Stuknięcie albo kliknięcie dalej to marsz (`tap()`, `walk()`): najbliżej, jak się da. Staje przy każdym nowym wpisie i przy każdej nowej rzeczy. Stuknięcie w siebie podnosi to, co leży pod nogami, albo czeka turę.
-- Tła są jednolite, bez gradientów: `panel()`, `button()`, `key()`, `lampBar()`.
+- Tła są jednolite, bez gradientów: `panel()`, `button()`, `key()`.
+- Gra nie pokazuje liczb ani statystyk: tur, procentów, zajętości plecaka, wyników w punktach. Stan widać albo jest nazwany słowami. Oliwa to płyn w naczyniu (`oilJar()`), a powtórzony wpis w dzienniku pisze się od nowa zamiast dostać licznik. Cyfry zostają tylko jako klawisze rzeczy w plecaku na szerokim ekranie i w polach ekranu początkowego (ziarno, długość).
 
 Gesty na telefonie: przesunięcie to krok, przytrzymanie opisuje pole, dwa palce powiększają i przesuwają mapę. Strzałki na ekranie włącza ustawienie „Ruch”.
 

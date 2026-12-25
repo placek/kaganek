@@ -48,6 +48,7 @@ function atlas(map,cw,ch){
   chars.forEach((s,g)=>{c.clearRect(0,0,cw,ch);const m=ARMS[s],e='█▉▊▋▌▍▎▏'.indexOf(s);
     if(m){if(m&1)c.fillRect(mx,0,lw,my+lw);if(m&4)c.fillRect(mx,my,lw,ch);if(m&2)c.fillRect(mx,my,cw,lw);if(m&8)c.fillRect(0,my,mx+lw,lw)}
     else if(e>=0)c.fillRect(0,0,cw*(8-e)/8,ch);
+    else if('▂▃▄▅▆▇'.includes(s)){const q=Math.round(ch*('▂▃▄▅▆▇'.indexOf(s)+2)/8);c.fillRect(0,ch-q,cw,q)}      // poziom oliwy
     else if('▕▁⌟'.includes(s)){if(s!=='▁')c.fillRect(cw-lw,0,lw,ch);if(s!=='▕')c.fillRect(0,ch-lw,cw,lw)}
     else if(s>'⊀'||'∴△◉◇∿'.includes(s)){c.save();c.font=`${fs*.95}px Iosevka,monospace`;c.fillText(s,cw/2,base,cw);c.restore()}
     else if('ĆŃÓŚŹŻ'.includes(s)){c.save();c.translate(0,base);c.scale(1,.86);c.fillText(s,cw/2,0);c.restore()}   // żeby kreska nad wielką literą nie wychodziła poza pole

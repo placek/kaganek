@@ -1,10 +1,11 @@
 #!/bin/sh
 # Wymaga clang + wasm-ld + python3 (NixOS: nix-shell -p llvmPackages.clang-unwrapped lld python3)
 set -e
-# -fno-builtin-wcslen: clang >= 21 rozpoznaje jedną z pętli w core.c jako wcslen i wstawia
-# wywołanie, którego w budowie -nostdlib nikt nie dostarcza (wasm-ld: undefined symbol).
+# -fno-builtin-strlen, -wcslen: clang >= 21 rozpoznaje w core.c pętle liczące długość napisu i wstawia
+# wywołania, których w budowie -nostdlib nikt nie dostarcza (wasm-ld: undefined symbol). Starszy clang tego nie pokaże,
+# więc przed wydaniem buduj w powłoce z shell.nix, tej samej, której używa GitHub.
 # Bez -ffast-math: kompilator mógłby przestawiać działania i to samo ziarno dawałoby inną jaskinię po zmianie jego wersji.
-clang --target=wasm32 -O2 -msimd128 -mbulk-memory -nostdlib -fno-builtin-wcslen -Wall -Wno-dangling-else $CFLAGS \
+clang --target=wasm32 -O2 -msimd128 -mbulk-memory -nostdlib -fno-builtin-strlen -fno-builtin-wcslen -Wall -Wno-dangling-else $CFLAGS \
   -Wl,--no-entry -Wl,--strip-all -Wl,-z,stack-size=65536 -o core.wasm core.c
 python3 - "${OUT:-index.html}" <<'P'
 import base64,os,re,sys

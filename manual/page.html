@@ -123,7 +123,7 @@ footer{color:var(--cichy);font-size:15px}
 <p>Każdą jaskinię wyznaczają dwie rzeczy: <em>ziarno</em>, czyli dowolne słowo, i <em>długość</em>, czyli mniej więcej liczba kroków do Artefaktu. Ta sama para daje zawsze tę samą jaskinię, więc można ją komuś podać. Na początek dobra jest długość 100.</p>
 </div><ol class="steps">
 <li><span>Przeczytaj kartkę przy wejściu. Mówi, po co ktoś tu przyszedł przed tobą.</span></li>
-<li><span>Podnoś flakoniki oliwy. Pełna lampka pali się @@FUEL_MAX@@ tur, a droga prowadzi w obie strony.</span></li>
+<li><span>Podnoś flakoniki oliwy. Ile jej zostało, widać w naczyniu obok mapy. Pamiętaj, że droga prowadzi w obie strony.</span></li>
 <li><span>Patrz na wiersz pod dziennikiem. Strzałki pokazują w nim, z której strony grozi ogień, woda albo kruchy strop. Nikt cię nie zatrzyma: naciśnięty krok zawsze się wykona.</span></li>
 <li><span>Zapamiętuj drogę. Do Artefaktu prowadzi jedna, reszta to ślepe odnogi, w których leżą zapasy.</span></li>
 <li><span>Zostaw w plecaku miejsce na Artefakt. Zajmuje prostokąt dwa na trzy pola.</span></li>
@@ -172,26 +172,26 @@ footer{color:var(--cichy);font-size:15px}
 
 <section class="band rock" id="swiatlo"><div class="in"><h2>Światło</h2>
 <div class="two"><div>
-<p>Lampka daje światło i zużywa oliwę. Na ostatnich @@FUEL_LOW@@ turach płomień wyraźnie słabnie. Gdy zgaśnie, sama oliwa nie wystarczy: trzeba ją jeszcze od czegoś odpalić. Nadaje się krzemień, płonąca pochodnia, ognisko albo kartka.</p>
+<p>Lampka daje światło i zużywa oliwę. Jej poziom opada w naczyniu, a gdy zostaje samo dno, płomień wyraźnie słabnie. Gdy zgaśnie, sama oliwa nie wystarczy: trzeba ją jeszcze od czegoś odpalić. Nadaje się krzemień, płonąca pochodnia, ognisko albo kartka.</p>
 </div><div>
-<p>Pochodnia nie pali się w plecaku. Użyta, ląduje na ziemi już zapalona i tam zostaje: oświetli jedno miejsce, a przy niej odpalisz lampkę, gdy wrócisz. Podpalenie kosztuje @@FIRE_COST@@ tur oliwy.</p>
+<p>Pochodnia nie pali się w plecaku. Użyta, ląduje na ziemi już zapalona i tam zostaje: oświetli jedno miejsce, a przy niej odpalisz lampkę, gdy wrócisz. Podpalanie zabiera trochę oliwy.</p>
 </div></div>
 <div class="four" style="margin:2.2em 0 3.4em">
-<figure><img src="@@IMG:knot@@" width="560" height="729" loading="lazy" alt="Sala jasno oświetlona pełnym płomieniem."><figcaption>Pełny płomień. Widać na ponad dziewięć pól.</figcaption></figure>
-<figure><img src="@@IMG:krotki@@" width="560" height="729" loading="lazy" alt="Ta sama sala, oświetlona o połowę bliżej."><figcaption>Skręcony knot. Połowa zasięgu, dwie trzecie zużycia, rzadsze iskry.</figcaption></figure>
-<figure><img src="@@IMG:grzyb@@" width="560" height="729" loading="lazy" alt="Ta sama sala bez lampki, słaby zielony blask wokół gracza."><figcaption>Świecący grzyb w plecaku. Sięga dwóch pól i nie kosztuje oliwy.</figcaption></figure>
+<figure><img src="@@IMG:knot@@" width="560" height="729" loading="lazy" alt="Sala jasno oświetlona pełnym płomieniem."><figcaption>Pełny płomień. Widać całą salę.</figcaption></figure>
+<figure><img src="@@IMG:krotki@@" width="560" height="729" loading="lazy" alt="Ta sama sala, oświetlona o połowę bliżej."><figcaption>Skręcony knot. Widać o wiele bliżej, ale oliwy ubywa wolniej, a iskry są rzadsze.</figcaption></figure>
+<figure><img src="@@IMG:grzyb@@" width="560" height="729" loading="lazy" alt="Ta sama sala bez lampki, słaby zielony blask wokół gracza."><figcaption>Świecący grzyb w plecaku. Sięga tylko najbliższych pól, za to nie kosztuje oliwy.</figcaption></figure>
 <figure><img src="@@IMG:oczy@@" width="560" height="729" loading="lazy" alt="Ta sama sala po ciemku, najbliższe pola widać szaro."><figcaption>Oczy przywykłe do ciemności. Najbliższe pola, szaro.</figcaption></figure>
 </div>
 <h3>Na ile starcza</h3>
 <div id="bars"></div>
 <div class="two" style="margin-top:3em"><div>
 <h3 style="margin-top:0">Zasłonięta lampka</h3>
-<p>Płomień pali się pod osłoną i zużywa połowę oliwy, ale nie świeci i nie iskrzy. Przydaje się, gdy chcesz zobaczyć to, czego płomień nie pokazuje.</p>
+<p>Płomień pali się pod osłoną i oszczędza oliwę, ale nie świeci i nie iskrzy. Przydaje się, gdy chcesz zobaczyć to, czego płomień nie pokazuje.</p>
 <h3>Zimne światło</h3>
 <p>Grzyby, kryształy i błędne ogniki świecą bez ognia. Część napisów na skale widać tylko przy nich, a przy płomieniu gasną.</p>
 </div><div>
 <h3 style="margin-top:0">Przywykłe oczy</h3>
-<p>Po @@ADAPT_T@@ turach bez płomienia oczy same zaczynają widzieć najbliższe pola. Jeśli wtedy nagle zapalisz jasne światło, na @@BLIND_T@@ tury cię oślepi. Zimne światło oczom nie szkodzi.</p>
+<p>Po dłuższej chwili bez płomienia oczy same zaczynają widzieć najbliższe pola. Jeśli wtedy nagle zapalisz jasne światło, na moment cię oślepi. Zimne światło oczom nie szkodzi.</p>
 <h3>Płonąca kartka</h3>
 <p>Przeczytaną kartkę można spalić, żeby zyskać chwilę światła albo odpalić lampkę. Z mapą ginie też to, co na niej narysowano.</p>
 </div></div>
@@ -199,19 +199,19 @@ footer{color:var(--cichy);font-size:15px}
 
 <section class="band water" id="groza"><div class="in"><h2>Co cię może zabić</h2><div class="danger">
 <div><figure style="margin-bottom:1.6em"><img src="@@IMG:woda@@" width="900" height="1014" loading="lazy" alt="Gracz stoi w wodzie; w głębi widać znaki zapytania na dnie."></figure>
-<h3>Woda</h3><p>Do kostek jest niegroźna. Po pas gasi lampkę. Tam, gdzie grunt ucieka spod nóg, wytrzymasz pod wodą najwyżej @@AIR_MAX@@ tur z rzędu; ile zostało tchu, pokazują bąble wokół postaci. Na dnie leżą rzeczy, ale dopiero w ręku widać jakie.</p></div>
+<h3>Woda</h3><p>Do kostek jest niegroźna. Po pas gasi lampkę. Tam, gdzie grunt ucieka spod nóg, wytrzymasz pod wodą tylko chwilę; ile zostało tchu, pokazują bąble wokół postaci. Na dnie leżą rzeczy, ale dopiero w ręku widać jakie.</p></div>
 <div><figure style="margin-bottom:1.6em"><img src="@@IMG:ogien@@" width="900" height="1014" loading="lazy" alt="Płonąca trawa w sali jaskini."></figure>
-<h3>Ogień</h3><p>Trawa, korzenie i rozlany olej płoną, a ogień się rozchodzi. Lampka potrafi sama zaprószyć go na trawie, a najłatwiej na oleju. Poparzenia zostają do końca wyprawy: @@BURN_MAX@@ tur w płomieniach, choćby osobno, kończy grę. Postać robi się coraz bardziej czerwona.</p></div>
+<h3>Ogień</h3><p>Trawa, korzenie i rozlany olej płoną, a ogień się rozchodzi. Lampka potrafi sama zaprószyć go na trawie, a najłatwiej na oleju. Poparzenia zostają do końca wyprawy i się sumują. Postać robi się coraz bardziej czerwona, aż któregoś już nie zniesie.</p></div>
 <div><h3>Kamień w ciemności</h3><p>Kamień, którego wcześniej nie widać było w świetle, grozi potknięciem. Zwykle kończy się na strachu, ale mniej więcej co dziesiąty raz jest ostatni. Przywykłe oczy albo choćby słabe światło usuwają to ryzyko.</p></div>
-<div><h3>Kruchy strop</h3><p>Gdzie z góry sypie się pył, strop zawali się kilka tur po tym, jak pod niego wejdziesz. Od żaru też pęka. Przejdź szybko i nie zatrzymuj się. Zasypane przejście da się odgarnąć: idź prosto na głazy, a po @@DIG_TURNS@@ turach staniesz na ich miejscu.</p></div>
+<div><h3>Kruchy strop</h3><p>Gdzie z góry sypie się pył, strop zawali się chwilę po tym, jak pod niego wejdziesz. Od żaru też pęka. Przejdź szybko i nie zatrzymuj się. Zasypane przejście da się odgarnąć: idź prosto na głazy, a po chwili staniesz na ich miejscu.</p></div>
 </div></div></section>
 
 <section class="band" id="plecak"><div class="in"><h2>Plecak</h2><div class="two"><div>
-<p>Plecak ma @@BAG_W@@ pola szerokości i @@BAG_H@@ wysokości, a każda rzecz ma swój kształt. Podniesiona trafia najpierw do ręki. Możesz ją obracać i przesuwać na boki tak długo, jak chcesz, bo tury wtedy nie płyną. Potem wpada prosto na dno albo na to, co już tam leży.</p>
+<p>Plecak jest wąski i głęboki, a każda rzecz ma swój kształt. Podniesiona trafia najpierw do ręki. Możesz ją obracać i przesuwać na boki tak długo, jak chcesz, bo tury wtedy nie płyną. Potem wpada prosto na dno albo na to, co już tam leży.</p>
 <p>Po włożeniu plecak zostaje otwarty, więc od razu możesz użyć tego, co w nim leży. Na telefonie zamyka go przycisk albo pierwszy krok.</p>
 <p>Gdy wyjmiesz coś ze środka, reszta osiada. Przełożenie rzeczy na inne miejsce zabiera jedną turę.</p>
 </div><div>
-<p>Na wierzchu trzymaj to, czego możesz nagle potrzebować. Liczy się każdy rząd powyżej rzeczy, w którym cokolwiek leży, nawet z boku. Przy @@BURY@@ takich rzędach już do niej nie sięgniesz: nie użyjesz jej, nie upuścisz i nie przełożysz, dopóki nie zdejmiesz czegoś z góry.</p>
+<p>Na wierzchu trzymaj to, czego możesz nagle potrzebować. Liczy się każdy rząd powyżej rzeczy, w którym cokolwiek leży, nawet z boku. Przy trzech takich rzędach już do niej nie sięgniesz: nie użyjesz jej, nie upuścisz i nie przełożysz, dopóki nie zdejmiesz czegoś z góry.</p>
 <p>Grzyb i odłamek kryształu przysypane tak głęboko przestają też świecić.</p>
 </div></div>
 <div class="bags" id="bags"></div>
@@ -243,7 +243,7 @@ footer{color:var(--cichy);font-size:15px}
 </div></div></section>
 
 <section class="band" id="koniec"><div class="in two"><div><h2>Po wyprawie</h2>
-<p>Każdy wyniesiony Artefakt wygląda inaczej i trafia do <em>Trofeów</em> na ekranie początkowym, razem z liczbą tur i wynikiem zagadki.</p>
+<p>Każdy wyniesiony Artefakt wygląda inaczej i trafia do <em>Trofeów</em> na ekranie początkowym, razem z tym, jak poszła ci zagadka.</p>
 <p>Kto zginie, zostaje w jaskini. Jeśli wejdziesz do tej samej jeszcze raz, możesz znaleźć poprzednika i część tego, co miał przy sobie.</p>
 </div><div>
 <h3 style="margin-top:.6em">Ekran początkowy</h3>
@@ -271,15 +271,15 @@ $('legend').innerHTML=[
 ].map(([g,b,f,t])=>`<div><dt aria-hidden="true">${[...(g.length<2?g+' ':g)].map(c=>`<i style="${c==' '?'':`background:${b};color:${f}`}">${c=='▌'?'<span style="width:55%;height:100%;justify-self:start;background:#fbf1c7"></span>':c.replace('<','&lt;').replace('&&','&amp;')}</i>`).join('')}</dt><dd>${t}</dd></div>`).join('');
 
 const top_=@@SHROOM_TURNS@@;
-$('bars').innerHTML=[['Świecący grzyb',@@SHROOM_TURNS@@,'#8ec07c','liczone od zerwania; świeci, gdy nie masz ognia'],['Ognisko',@@PIT_TURNS@@,'#fe8019','stoi w miejscu, trzeba je podpalić'],['Pełna lampka',@@FUEL_MAX@@,'#fabd2f','przy zwykłym knocie'],['Pochodnia',@@TORCH_TURNS@@,'#fe8019','od podpalenia; płonącej nie zabierzesz'],['Flakonik oliwy',@@FUEL_FLASK@@,'#fabd2f','tyle dolewa do lampki'],['Płonąca mapa',@@MAP_TURNS@@,'#d65d0e',''],['Płonąca kartka',@@NOTE_TURNS@@,'#d65d0e','']]
-.map(([n,v,k,t])=>`<div class="bar"><b>${n}</b><span style="--n:${v/top_};--k:${k}">${v} tur</span>${t?`<small>${t}</small>`:''}</div>`).join('');
+$('bars').innerHTML=[['Świecący grzyb',@@SHROOM_TURNS@@,'#8ec07c','gaśnie powoli od zerwania; świeci, gdy nie masz ognia'],['Ognisko',@@PIT_TURNS@@,'#fe8019','stoi w miejscu, trzeba je podpalić'],['Pełna lampka',@@FUEL_MAX@@,'#fabd2f','przy zwykłym knocie'],['Pochodnia',@@TORCH_TURNS@@,'#fe8019','od podpalenia; płonącej nie zabierzesz'],['Flakonik oliwy',@@FUEL_FLASK@@,'#fabd2f','tyle dolewa do lampki'],['Płonąca mapa',@@MAP_TURNS@@,'#d65d0e',''],['Płonąca kartka',@@NOTE_TURNS@@,'#d65d0e','']]
+.map(([n,v,k,t])=>`<div class="bar"><b>${n}</b><span style="--n:${v/top_};--k:${k}"></span>${t?`<small>${t}</small>`:''}</div>`).join('');
 
 const COL={'^':['#5b5038','#fbf1c7'],m:['#4c5a35','#a9dc8a'],'/':['#5d5038','#fff0b0'],l:['#5c3f26','#f0a05a'],i:['#574a35','#d5c4a1'],'?':['#2c2418','#8a7a5c'],'#':['#221c13','#5e5340']};
 const bag=(rows,label)=>{const g=rows.map(r=>[...r]);return`<div class="bag" role="img" aria-label="${label}">`+g.map((r,y)=>r.map((c,x)=>{if(c=='.')return`<i style="background:${(x+y)&1?'#2a2219':'#231c14'}"></i>`;const k=COL[c],e=`box-shadow:inset ${(r[x+1]||'')!=c?-1:0}px ${((g[y+1]||[])[x]||'')!=c?-1:0}px #15110c`;return`<i style="background:${k[0]};color:${k[1]};${e}">${c=='#'?'?':c}</i>`}).join('')).join('')+'</div>'};
 $('bags').innerHTML=[[['....','....','///.','mmm.','^m..'],'Dwa rzędy nad krzemieniem. Sięgniesz po niego bez kłopotu.'],[['....','lll.','///.','mmm.','?m..'],'Trzy rzędy. Nie sięgniesz, a w spisie jest już tylko domysł: „notatka?”.'],[['iii.','lll.','///.','mmm.','#m..'],'Cztery rzędy. Został sam kształt: „coś małego”.']].map(([r,t])=>`<figure>${bag(r,t)}<figcaption>${t}</figcaption></figure>`).join('');
 
 const sh=(s,c)=>{const r=s.split('/'),w=Math.max(...r.map(a=>a.length));return`<span class="sh" style="grid-template-columns:repeat(${w},15px)">${r.map(a=>[...a.padEnd(w,'.')].map(q=>`<i${q=='x'?` style="background:${c}"`:''}></i>`).join('')).join('')}</span>`};
-$('items').tBodies[0].innerHTML=[['x./x./xx','#fabd2f','flakonik oliwy','dolej do lampki'],['x','#fbf1c7','krzemień','skrzesze ogień, nawet gdy nic już nie płonie; nie jest wieczny i nie działa w wodzie po pas'],['xxx/.x.','#8ec07c','świecący grzyb','wystarczy go nieść'],['x/x/x','#d65d0e','pochodnia','upuść i podpal'],['x','#fbf1c7','notatka','przeczytaj, potem możesz ją spalić'],['xx/xx','#fbf1c7','kawałek mapy','rozrysuje okolicę'],['x','#ebdbb2','odblaskowy kamyk','upuść jako znacznik drogi'],['xxxx/xxxx/.xx./.xx./.xx.','#bdae93','kilof','użyj przy krysztale'],['x','#d3869b','odłamek kryształu','świeci słabo, bez końca'],['xx/xx/xx','#fe8019','Artefakt','wynieś go na światło'],['x/x/x','#7c6f64','kość, ogarek','do niczego, ale po ciemku łatwo pomylić z pochodnią'],['x./x./xx','#7c6f64','kamień','do niczego, a kształt ma jak flakonik']].map(([s,c,n,t])=>`<tr><td>${sh(s,c)}</td><td><em>${n}</em></td><td>${t}</td></tr>`).join('');
+$('items').tBodies[0].innerHTML=[['x./x./xx','#fabd2f','flakonik oliwy','dolej do lampki'],['x','#fbf1c7','krzemień','skrzesze ogień, nawet gdy nic już nie płonie; nie jest wieczny i nie działa w wodzie po pas'],['xxx/.x.','#8ec07c','świecący grzyb','wystarczy go nieść'],['x/x/x','#d65d0e','pochodnia','użyj, a stanie na ziemi już zapalona'],['x','#fbf1c7','notatka','przeczytaj, potem możesz ją spalić'],['xx/xx','#fbf1c7','kawałek mapy','rozrysuje okolicę'],['x','#ebdbb2','odblaskowy kamyk','upuść jako znacznik drogi'],['xxxx/xxxx/.xx./.xx./.xx.','#bdae93','kilof','użyj przy krysztale'],['x','#d3869b','odłamek kryształu','świeci słabo, bez końca'],['xx/xx/xx','#fe8019','Artefakt','wynieś go na światło'],['x/x/x','#7c6f64','kość, ogarek','do niczego, ale po ciemku łatwo pomylić z pochodnią'],['x./x./xx','#7c6f64','kamień','do niczego, a kształt ma jak flakonik']].map(([s,c,n,t])=>`<tr><td>${sh(s,c)}</td><td><em>${n}</em></td><td>${t}</td></tr>`).join('');
 
 const oil=$('oil'),links=[...document.querySelectorAll('nav a')],secs=links.map(a=>document.querySelector(a.getAttribute('href')));let cur=null;
 const burn=()=>{const d=document.documentElement,p=d.scrollTop/Math.max(1,d.scrollHeight-innerHeight);oil.style.transform=`scaleX(${1-p})`;let k=-1;secs.forEach((s,i)=>{if(s.getBoundingClientRect().top<140)k=i});if(links[k]!==cur){cur&&cur.removeAttribute('aria-current');cur=links[k];if(cur){cur.setAttribute('aria-current','true');const r=cur.parentNode;r.scrollTo({left:cur.offsetLeft-r.clientWidth/2+cur.clientWidth/2})}}};
