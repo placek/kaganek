@@ -17,7 +17,7 @@ static const struct {const char*g,*nom,*at,*note,*alt;} SG[ZN_]={
   {"∩","grzyb","","∩ to grzyb, nie brama. Straci[łem|łam] na to pół dnia.","∩ to grzyb. Podobno jadalny. Nikt nie sprawdza."},
   {"◉","Artefakt","","◉ jest wszędzie i nikt go nie objaśnia. Zaczęliśmy mówić na to Artefakt.","◉ to Artefakt. Nie ma na to dowodu, ale tak mówimy."},
   {"∿","woda","przy wodzie","∿ to woda. Trzy razy sprawdzi[łem|łam], trzy razy zmoczy[łem|łam] buty.","∿ to woda. Widać ją na mapie, a buty i tak mokre."},
-  {"⋮","trawa","przy trawie","⋮ rysowano tam, gdzie rośnie trawa. Także tam, gdzie już nie rośnie.","⋮ to trawa. Jak w ogrodzie, tylko bez ogrodnika."},
+  {"⋮","porosty","przy porostach","⋮ rysowano tam, gdzie skałę obsiadły porosty. Także tam, gdzie już się spaliły.","⋮ to porosty. Suche jak papier, rosną chyba z samej ciemności."},
   {"⋔","korzenie","za korzeniami","⋔ to korzenie. Widzę ten znak tam, gdzie dalej trzeba było coś spalić.","⋔ to korzenie. Gdzie one, tam trzeba ognia albo cierpliwości."},
   {"⊙","komnata","w komnacie","⊙ to komnata. Prawdziwa, z równą podłogą.","⊙ to komnata. Poziomica na podłodze pokazuje zero. Nie wierzę."},
   {"◇","kryształ","przy krysztale","◇ to kryształ. Nie odłupuj. Próbowano.","◇ to kryształ. Nie dał się wynieść, nawet nie drgnął."},
@@ -54,7 +54,8 @@ static int placeOf(int from,int i){
   if(veil[i]==2&&here<2) return Z_DOOR; if(veil[i]==1&&!here) return Z_ROOTS;
   if(nearT(i,2,Z_CRYSTAL)) return Z_CRYSTAL; if(nearT(i,2,Z_WATER)) return Z_WATER; if(T[i]==PAVE) return Z_HALL; if(nearT(i,1,Z_GRASS)) return Z_GRASS; return dirOf(from,i); }
 static int thingAt(int i){ switch(G[i]){ case I_FLINT:return Z_FLINT; case I_FLASK:return Z_OIL; case I_SHROOM:return Z_SHROOM; case I_TORCH:return Z_FIRE; } return O[i]==O_BODY?Z_MAN:O[i]==O_PIT?Z_FIRE:-1; }
-static int landmark(int i){ return T[i]==DOOR?Z_DOOR:O[i]==O_CRYSTAL?Z_CRYSTAL:crack[i]?Z_ROOF:T[i]==WAIST||T[i]==DEEP?Z_WATER:T[i]==PAVE&&own[i]!=code(&nd[nk])?Z_HALL:T[i]==THICKET&&veil[i]==3?Z_ROOTS:-1; }
+static int propped(int i){ for(int b=-5;b<=5;b++)for(int a=-5;a<=5;a++){ int j=i+b*W+a; if(j>=0&&j<N&&T[j]==PROP&&crack[j]==crack[i]) return 1; } return 0; }
+static int landmark(int i){ return T[i]==DOOR?Z_DOOR:O[i]==O_CRYSTAL?Z_CRYSTAL:crack[i]&&T[i]!=PROP&&!propped(i)?Z_ROOF:T[i]==WAIST||T[i]==DEEP?Z_WATER:T[i]==PAVE&&own[i]!=code(&nd[nk])?Z_HALL:T[i]==THICKET&&veil[i]==3?Z_ROOTS:-1; }
 static u32 usedSigns;
 static void fact(int at,int fresh,int*a,int*c){   // prawdziwe zdanie o czymś w pobliżu pola at
   int best=-1,bz=-1; float bs=1e9f; static const float RARE[ZN_]={.6f,1.5f,.5f,1,.8f,1,1.3f,1,.8f,1.2f,.9f,.8f,.4f};
