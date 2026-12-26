@@ -38,7 +38,7 @@ Podgląd jaskini jako tekstu: `node gen-test.mjs show <liczba> <długość>` (po
 
 Znaki nigdy nie kłamią: `fact()` szuka czegoś prawdziwego w okolicy napisu, a `story-test.mjs` sprawdza każde zdanie na mapie. Podgląd tekstów jaskini: `node story-test.mjs <ziarno> <długość>`.
 Fabuła jest zagadką. `makeTale()` losuje z ziarna czwórkę z imionami i płcią; każdy nosi co innego (rylec, kompas, flakoniki, młotek). Jedna osoba zawróciła (nigdy geolog ani ten z kompasem), trzy leżą w jaskini, każda przy czym innym (wypalone ognisko, kryształ, woda), i ktoś z czwórki zawalił przejście. Przy ciałach nie ma imion (`bodyDesc()`): widać przedmiot i miejsce. Notatka przy wejściu podaje tylko powód wyprawy.
-Imiona łączą z przedmiotami i miejscami kartki, po jednym zdaniu na kartce (`Q_*`), leżące tam, dokąd da się dojść bez tajnych przejść. Dokładnie jedna kłamie. `makePuzzle()` dobiera 5–9 zdań tak, że przy tym założeniu pasuje jedno przypisanie imion i jeden sprawca zawału; `story-test.mjs` rozwiązuje każdą zagadkę sam, z mapy i treści kartek, w 240 jaskiniach.
+Imiona łączą z przedmiotami i miejscami kartki, po jednym zdaniu na kartce (`Q_*`), leżące tam, dokąd da się dojść bez tajnych przejść. Dokładnie jedna kłamie. Przed zawałem na trasie głównej leży złamany stempel (`O_SPLINT`), a ślad na nim (`splintDesc()`) wskazuje przedmiot sprawcy i nigdy nie kłamie. `makePuzzle()` dobiera 5–9 zdań tak, że razem ze śladem pasuje jedno przypisanie imion i jeden sprawca zawału; bez śladu pasuje ich więcej. `story-test.mjs` rozwiązuje każdą zagadkę sam, z mapy, śladu i treści kartek, w 240 jaskiniach.
 Odpowiedzi wpisuje się w arkuszu (`Z`; w dotyku: przycisk pod rozwiniętym dziennikiem), wybierając spośród imion, które padły w przeczytanych kartkach. `K` znaczy wybraną w plecaku albo ostatnio przeczytaną kartkę jako kłamliwą. Po wyjściu na światło dziennik mówi, ile odpowiedzi było trafnych i czy kłamca się zgadza.
 Dziennik tylko opisuje zdarzenia i to, co gracz widzi (`say()`); nie prowadzi narracji: opowieść niosą wyłącznie notatki, napisy i ciała, a wnioski wyciąga gracz. O rzeczy pod stopami milczy: pokazuje ją stały wiersz „Pod stopami” (`feetLine()`), a `told` pilnuje tylko, żeby marsz zatrzymał się przy niej raz, a potem dopiero wtedy, gdy widać ją lepiej. Notatki o znakach, o tajnych przejściach i pozostałe zapiski nie wymieniają imion.
 Zawały (`&`) leżą też od początku: przewężenie na trasie głównej i kilka przed odnogami (`gen.c`). Odgarnia się je rękami.
@@ -65,7 +65,7 @@ Częstości w jaskini: `build()` w `gen.c`. Dopiski przy nieodczytanych napisach
 
 Ogień i woda: `BURN_MAX` (tury w ogniu na całą wyprawę), `AIR_MAX` (tury z rzędu pod wodą). Tajemne przejścia (`DOOR`) zamykają tylko ślepe odnogi.
 
-Ryzyka: lampka iskrzy na rozlanym oleju (22% na turę), wysokiej trawie (9%) i trawie (5%); przy skręconym knocie 30% tego, nigdy zero (`endTurn()`). Kamień, którego gracz nie rozpoznał w świetle (`known`), przy wejściu na niego w ciemności daje 10% zgonu (rozbita głowa lub skręcony kark, fazy 7 i 8), a 30% potknięcia (`step()`). „?” (`odd`) pojawia się tylko na polu, na którym coś naprawdę jest. Dzikie sale (`wild()`): nierówna gwiazda z sześciu harmonicznych plus 1–2 zatoki. `risk-test.mjs` pilnuje tych liczb; boty w `walk-test` i `return-test` chodzą z zapaloną lampką i czekają, aż dopalą się ogniska od własnej lampki.
+Ryzyka: lampka iskrzy na rozlanym oleju (22% na turę), pnączach (9%), porostach (5%) i przy stemplu (3%); przy skręconym knocie 30% tego, nigdy zero (`endTurn()`). Kamień, którego gracz nie rozpoznał w świetle (`known`), przy wejściu na niego w ciemności daje 10% zgonu (rozbita głowa lub skręcony kark, fazy 7 i 8), a 30% potknięcia (`step()`). „?” (`odd`) pojawia się tylko na polu, na którym coś naprawdę jest. Dzikie sale (`wild()`): nierówna gwiazda z sześciu harmonicznych plus 1–2 zatoki. `risk-test.mjs` pilnuje tych liczb; boty w `walk-test` i `return-test` chodzą z zapaloną lampką i czekają, aż dopalą się ogniska od własnej lampki.
 Plecak: rzecz wkłada się od góry i spada prosto, dopóki coś jej nie zatrzyma (`dropY()`). Podniesiona trafia najpierw do ręki: obracanie i przesuwanie nie zabiera czasu, a `Esc` zostawia ją na ziemi. Zabranie rzeczy ze środka sprawia, że reszta osiada (`settle()`). Warstwa to rząd nad rzeczą, w którym cokolwiek leży (`cover()`), niekoniecznie dokładnie nad nią. Od `BURY` (3) warstw rzeczy nie da się użyć, upuścić, spalić ani przełożyć, a grzyb i odłamek przestają świecić na zewnątrz. Przy trzech warstwach jej nazwa jest domysłem, przy czterech zostaje sam kształt (`bagName()`). Przysypany Artefakt nadal się liczy. Pilnuje tego `bag-test.mjs`.
 Kilof i odłamek: geolog leży w każdej jaskini (`placeCrew()`). Jego kilof to litera T na 14 z 20 pól plecaka (4 na 5), więc nie mieści się razem z Artefaktem. Użyty (`R`) przy krysztale pęka i zostawia odłamek, który świeci bez końca, ale blisko (`SHARD_R`). Grzybów jest za to mniej.
 Ogniki (`guideTurn()`): przy zapalonej lampce uciekają. Po ciemku najbliższy (do `GUIDE_R` pól) podpływa, a potem prowadzi do Artefaktu albo nad najbliższą głęboką wodę i czeka, gdy gracz zostaje w tyle. `extras-test.mjs` sprawdza te trzy rzeczy.
@@ -78,10 +78,17 @@ Papier przy ogniu (`paperTurn()`): leżąca kartka albo mapa spala się od ognia
 Palenie kartek (`P`; w dotyku przycisk „Spal” w plecaku): kartka daje światło na `NOTE_TURNS` tur, mapa na `MAP_TURNS`. Ogień trzeba wziąć z lampki, z ognia obok albo z krzemienia. Od płonącej kartki odpala się lampkę i podpałkę (`F`). Treść przepada, a z mapą także jej zarys (`burnMap()`).
 Zimne światło (`coldK`, `CL`): grzyby, kryształy, odłamek i ogniki. Tylko w nim widać część napisów (`ins[].cold`, `lit()`); przy płomieniu gasną. Wskazują najbliższe tajne przejście i to, co za nim leży (`coldDoor()`), i jak wszystkie znaki nie kłamią.
 Odblaskowe kamyki (`I_GLINT`): widać je z każdej odległości w linii wzroku, jeśli tylko na gracza pada jakieś światło. Same nie świecą. Nadają się na znaczniki drogi powrotnej.
-Tafle miki (`mica`, `reflect()`): pola skały, które oddają padające światło na otoczenie. Światło niesione przez gracza łapią z `MICA_FAR` pól.
+Snop (`V`, `beam`): lampka osłonięta z trzech stron świeci w stronę ostatniego kroku (`face`), w stożku `cone()`, do `BEAM_R`. Krok w ścianę obraca snop bez tury. Ogniki płoszy tylko to światło, które na nie pada (`scared()`).
+Tafle miki (`mica`): prawdziwe lustra. `mirrors()` zbiera lica, na które gracz ma widok, i dopisuje do pola widzenia to, co się w nich odbija (`bounce()`, do `MIRROR_R` pól), a `reflect()` prowadzi dalej światło gracza pod tym samym kątem. Inne światła tafla tylko rozprasza, łapiąc je z `MICA_FAR` pól.
 `light-test.mjs` sprawdza wszystkie te reguły.
 
-Knot (`C`): połowa zasięgu, 2/3 zużycia. Strop: `roofTurn()` w `core.c`, rozmieszczenie `roof()` w `gen.c`. Poprzednik: `placeBody()`.
+### Strop, stemple i gaz
+
+Knot (`C`): połowa zasięgu, 2/3 zużycia. Strop: `roofTurn()` w `core.c`, rozmieszczenie `roof()` w `gen.c`.
+Stemple (`PROP`): strefa spękanego stropu, w której stoi choć jeden, nie rusza się pod krokiem (`held`, `loose()`). Spalony stempel uruchamia zawał; głazy da się odgarnąć, więc droga nigdy nie zamyka się na stałe.
+Gaz (`gas`): kieszenie w ślepych odnogach (`pocket()` w `gen.c`), zawsze z dala od trasy głównej i kartek; w każdej leży flakonik i jeszcze jedna rzecz, a flakoniki na drogę liczy się bez nich. Gazu nic nie rysuje. Płomień sinieje `GAS_NEAR` pola od niego (`smell()`), po ciemku czuć go dopiero w środku. Pełny płomień podpala go od razu, krótki knot z szansą `GAS_WICK` na turę, zasłonięta lampka i zimne światło nigdy (`endTurn()`). Każdy ogień obok też go podpala, a `F` robi to z brzegu. Kieszeń wypala się cała naraz (`flare()`). Marsz i przytrzymany klawisz same w gaz nie wejdą (`uneasy()`).
+`risk-test.mjs` sprawdza stemple i gaz.
+ Poprzednik: `placeBody()`.
 Artefakt niesiony w plecaku wpływa na: kierunek płomienia lampki, blask grzybów (`shy()`), ruch ogników (`wispTurn()`), kolejność znaków (`artShift`), swój opis (`sealLook()`).
 
 ## Interfejs
@@ -116,4 +123,4 @@ Podgląd wydania lokalnie: `make site` (do `dist/`) albo `make run`.
 
 ## Odłożone pomysły
 
-- Dym: mokre korzenie i trawa przy wodzie nie płoną, tylko dymią i na kilka tur zasłaniają widok.
+- Dym: mokre korzenie i porosty przy wodzie nie płoną, tylko dymią i na kilka tur zasłaniają widok.
