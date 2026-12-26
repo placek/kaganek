@@ -35,7 +35,10 @@ const wait=n=>{for(let k=0;k<n&&X.get(5)==1;k++){X.t_set(6,0);X.act(4)}};
  X.t_set(4,0);X.t_set(2,NOTE);X.t_set(2,FLINT);X.act(21);X.act(13);X.t_set(0,100);X.act(8);if(!X.get(6)||!log(2).includes('kartki'))bad.push('lampka nie zajęła się od kartki: '+log());
  // spalona mapa zabiera swój rysunek
  start('p1',300);const m2=find(MAP);if(u8(0)[m2]==12)u8(0)[m2]=1;X.t_set(4,0);X.t_set(1,m2);X.act(5);X.act(12);X.act(21);X.act(6);const a=sk();X.act(21);X.act(13);let q=1;const b=sk();for(;X.get(45)&&q<60;q++){X.t_set(6,0);X.act(4)}
- console.log('kartka pali się tur',k,'| mapa',q,'| zarys z mapy przed',a,'po',b);if(!a||b||q<17||q>21)bad.push('spalona mapa: '+[a,b,q])}
+ console.log('kartka pali się tur',k,'| mapa',q,'| zarys z mapy przed',a,'po',b);if(!a||b||q<17||q>21)bad.push('spalona mapa: '+[a,b,q])
+ // tak samo mapa, która leżała obejrzana obok ognia
+ start('p1',300);const m3=find(MAP);if(u8(0)[m3]==12)u8(0)[m3]=1;X.t_set(4,0);X.t_set(1,m3);X.act(5);X.act(12);X.act(21);X.act(6);const a3=sk();X.act(21);X.act(7);const lay=u8(2)[m3]==MAP;X.t_set(2,7);X.act(21);X.act(6);const b3=sk();
+ console.log('mapa przy pochodni: zarys przed',a3,'po',b3);if(!a3||!lay||b3||u8(2).slice(m3-1,m3+2).includes(MAP)||!log().includes('Mapa leżąca przy ogniu'))bad.push('mapa przy pochodni: '+[a3,lay,b3,log()])}
 // 4. odblaskowy kamyk widać daleko poza zasięgiem światła, ale tylko gdy gracz ma jakiekolwiek światło; sam niczego nie oświetla
 {let caves=0,none=0,tried=0,shine=0,dark=0,spill=0,mx=0;for(let s=0;s<80;s++){start('k'+s,[60,150,300,900][s%4]);caves++;const G=u8(2),T=u8(0);if(!G.includes(GLINT))none++;u8(11).fill(0);
   const r=route();let done=0;for(let k=8;k<r.length-4&&!done;k+=3){if(T[r[k]]==6||T[r[k]]==14)continue;X.t_set(4,0);X.t_set(3,0);X.t_set(1,r[k]);if(lit(r[k])>0)continue;

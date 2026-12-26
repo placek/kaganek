@@ -22,4 +22,11 @@ const bad=[];
    if(X.get(5)>1){dead++;how[X.get(5)]=(how[X.get(5)]||0)+1}}return[n,dead,how]};
  const[n,d,how]=trial(0),[n2,d2]=trial(1);console.log('kamień po ciemku: zgonów',d,'/',n,JSON.stringify(how),'| przy lampce zgonów',d2,'/',n2);
  if(d<n*.05||d>n*.2)bad.push('zgony po ciemku poza zakresem: '+d+'/'+n);if(d2)bad.push('zgon na oświetlonym kamieniu');if(!(how[7]&&how[8]))bad.push('brakuje któregoś ze zgonów 7/8')}
+// 4. kartki i mapy spalają się od ognia na sąsiednim polu: od trawy i od pochodni; po skosie, dalej i w wodzie nie
+{let n=0;const why={},no=(c,s)=>{if(!c)why[s]=(why[s]||0)+1};for(let s=0;s<40;s++)for(const how of['trawa','pochodnia'])for(const paper of[12,13,14]){start('n'+s,300);const T=u8(0),O=u8(1),G=u8(2),r=new Int32Array(mem(),X.t_ptr(5),X.t_n(0)),c=r[r.length>>1];
+   for(let y=-5;y<=5;y++)for(let x=-6;x<=6;x++){const i=c+y*W+x;T[i]=1;O[i]=G[i]=u8(4)[i]=u8(8)[i]=0;X.t_burn(i,0)}X.t_set(4,0);X.t_set(0,300);X.t_set(3,1);X.t_set(1,c);n++;
+   const f=how=='trawa'?c+3:c;T[f-W]=3;const near=[f+1,f-1,f+W],far=[f-W,f+W+1,f+W-1,f-2,f+2];for(const i of[...near,...far])G[i]=paper;
+   if(how=='trawa'){T[f]=2;X.t_burn(f,3);X.act(4)}else{X.t_set(2,7);X.act(21);X.act(6)}
+   for(const i of near)no(!G[i],how+': '+paper+' ocalało obok ognia');for(const i of far)no(G[i]==paper,how+': '+paper+' spłonęło, choć nie leżało obok');no(X.get(23)==0,how+': gracz oparzony')}
+ console.log('papier przy ogniu: prób',n,'niezgodnych',JSON.stringify(why));for(const k in why)bad.push(k+' ×'+why[k])}
 if(bad.length){console.log(bad.join('\n'));process.exit(1)}

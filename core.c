@@ -428,12 +428,18 @@ static void bagDel(int i){ int i0=i; for(;i<nbag-1;i++) bag[i]=bag[i+1]; nbag--;
 
 // ───────── ogień, ogniki, koniec tury ─────────
 static void ignite(int i){ if(burn[i]||!flammable(i)) return; burn[i]=T[i]==OIL?14+rnd()%8:T[i]==THICKET?9:4+rnd()%4; }
+static int burnMap(int id);
+static void paperTurn(void){                       // kartki i mapy spalają się od każdego ognia na własnym polu i na czterech sąsiednich; w wodzie są mokre
+  for(int i=W;i<N-W;i++){ if(!isPaper(G[i])||depth(i)) continue; int h_=burn[i]||onfire[i]; for(int k=0;k<4;k++) h_|=burn[i+N4[k]]||onfire[i+N4[k]]; if(!h_) continue;
+    int map=G[i]==I_MAP; if(vis[i]) say(!known[i]?"Coś, co leżało przy ogniu, zajmuje się i znika.":map?"Mapa leżąca przy ogniu zajmuje się. Zostaje z niej popiół.":"Kartka leżąca przy ogniu zajmuje się. Zostaje z niej popiół.",1);
+    if(map) burnMap(glife[i]); G[i]=0; glife[i]=0; known[i]=told[i]=0; } }
 static void fireTurn(void){
   static u8 nxt[N]; for(int i=0;i<N;i++) nxt[i]=0;
+  paperTurn();
   for(int y=1;y<H-1;y++)for(int x=1;x<W-1;x++){ int i=AT(x,y); if(!burn[i]) continue;
     int d[4]={i-1,i+1,i-W,i+W};
     for(int k=0;k<4;k++) if(flammable(d[k])&&rf()<(T[d[k]]==OIL?.75f:.5f)) nxt[d[k]]=1;
-    if(G[i]==I_SHROOM||G[i]==I_BONE||isPaper(G[i])) G[i]=0;                                   // przepada w ogniu
+    if(G[i]==I_SHROOM||G[i]==I_BONE) G[i]=0;                                   // przepada w ogniu
     if(G[i]==I_TORCH) onfire[i]=1;
     if(G[i]==I_FLASK&&burn[i]<=2){ G[i]=0; burn[i]=12; T[i]=OIL; if(vis[i]) say("Flakonik pęka w ogniu i oliwa bucha płomieniem.",1); }
     if(--burn[i]==0){ T[i]=ASH; dirty=1; } }
