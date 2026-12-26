@@ -11,10 +11,11 @@ static void setTip(const char*s){ cat(tip,0,s); tipAt=now; }
 static const int GO[4]={-W,-1,W,1};
 static void doAct(int a){ int o=inTouch; inTouch=1; act(a); inTouch=o; }
 static void closeAll(void){ if(mode==4) arrange(11); bagOpen=logOpen=0; }
+static int uneasy(int i){ return gas[i]&&flame()&&!gas[AT(px,py)]; }      // płomień drży: gra nie mówi, z której strony, ale sama tam nie poprowadzi
 // Krok gestem albo klawiszem. first: świeży gest zawsze wykonuje krok. Przytrzymany (first=0) sam staje przed groźnym polem. 1: można iść dalej.
 EXPORT(swipe) int swipe(int d,int first){
   if(phase>1){ doAct(d); return 1; } if(phase!=1||help||riddle) return 0; d&=3; int me=AT(px,py),i=me+GO[d],l=lgn; closeAll();
-  if(!first&&danger(i)) return 0; doAct(d); for(;l<lgn;l++) if(lg[l%LOGN].tone) return 0; return phase==1&&AT(px,py)!=me; }
+  if(!first&&(danger(i)||uneasy(i))) return 0; doAct(d); for(;l<lgn;l++) if(lg[l%LOGN].tone) return 0; return phase==1&&AT(px,py)!=me; }
 
 // ── marsz do wskazanego pola: tylko przez miejsca, które gracz widzi lub pamięta, i nigdy przez nic groźnego ──
 static int seenCell(int i){ return mem[i]&&(vis[i]||(remember&&!hideMem&&sure[i])); }
@@ -28,7 +29,7 @@ static int nearest(int to){                          // dokąd da się dojść n
 static int knownN(void){ int n=0; for(int i=0;i<N;i++) n+=known[i]&&(G[i]||O[i]); return n; }
 static int trod[N],trodN;                          // pola przebyte w tym marszu: widok zmienia się z każdym krokiem, więc bez tego droga potrafi zawracać w kółko
 EXPORT(walk) int walk(void){                         // jeden krok marszu; 0: stop
-  if(walkTo<0||phase!=1||help||riddle||mode) return 0; int d=nextStep(),me=AT(px,py); if(d<0||trod[me+GO[d]]==trodN){ walkTo=-1; return 0; } trod[me]=trodN;
+  if(walkTo<0||phase!=1||help||riddle||mode) return 0; int d=nextStep(),me=AT(px,py); if(d<0||trod[me+GO[d]]==trodN){ walkTo=-1; return 0; } if(uneasy(me+GO[d])){ walkTo=-1; setTip("Płomień drży. Dalej tylko ostrożnie."); return 0; } trod[me]=trodN;
   int l=lgn,k=knownN(); found=0; doAct(d); if(AT(px,py)==me||AT(px,py)==walkTo||lgn!=l||found||knownN()>k||phase!=1){ if(phase==1&&lgn==l&&!found&&knownN()>k&&AT(px,py)!=walkTo){ int g=0; for(int i=0;i<4;i++) g|=danger(AT(px,py)+GO[i])!=0; if(!g) setTip("Widać coś nowego."); } walkTo=-1; return 0; } return 1; }
 static int cellAt(int x,int y){ if(x<mx0||y<my0||x>=mx0+mpw||y>=my0+mph) return -1; int c=camx+(int)fl((x-mx0-mox)/(float)mcw),r=camy+(int)fl((y-my0-moy)/(float)mch); return IN(c,r)?AT(c,r):-1; }
 EXPORT(tap) int tap(int x,int y){                    // 1: ruszył marsz. Obok: krok. W siebie: to, co leży pod nogami, albo czekanie. Dalej: marsz najbliżej, jak się da.

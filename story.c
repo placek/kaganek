@@ -176,7 +176,7 @@ static void clueText(char*b,Clue c,u32 var){
   fmt(b,0,t,c.n,c.a); }
 
 // ── notatki ──
-enum {K_NONE,K_SIGN,K_DOOR,K_CLUE,K_DOUBT,K_ENT};
+enum {K_NONE,K_SIGN,K_DOOR,K_CLUE,K_DOUBT,K_ENT,K_GAS};
 static struct {char s[304]; u32 learn; int read; u8 kind,ck,cn,ca;} paper[NOTES];      // glife leżącej notatki lub mapy = numer (od 1)
 static int entId,lieId;                           // entId: notatka przy wejściu; lieId: kartka, która kłamie
 static u8 sketch[N],anySketch,chartOn[8];         // chartOn: mapy obejrzane i niespalone
@@ -220,8 +220,11 @@ static void fillStory(void){                       // po wygenerowaniu jaskini: 
   if(entId){ paper[entId].kind=K_ENT; int k=cat(paper[entId].s,0,ENTRY); k=cat(paper[entId].s,k,WHY[tale.why]); cat(paper[entId].s,k,". Schodzimy dzisiaj. Jeśli nie wrócimy, niech ktoś wie, po co tu byliśmy."); }
   for(int k=ne-1;k>0;k--){ int j=rnd()%(k+1),t=el[k]; el[k]=el[j]; el[j]=t; }
   lieId=0; for(int k=0;k<nclue&&k<ne;k++){ int id=el[k]; paper[id].kind=K_CLUE; paper[id].ck=clue[k].q; paper[id].cn=clue[k].n; paper[id].ca=clue[k].a; clueText(paper[id].s,clue[k],tale.var>>k); if(k==clueLie) lieId=id; }
+  int gasN=0; for(int i=0;i<N;i++) gasN+=gas[i];
   u32 want=usedSigns&~lex; int doubt=rnd()%ND,dk=0;
   for(int id=1;id<=nreg;id++){ float q=rf(); if(paper[id].kind==K_CLUE) continue;
+    if(gasN){ gasN=0; paper[id].kind=K_GAS;           // gdzie zalega gaz, tam ktoś zdążył o nim napisać
+      cat(paper[id].s,0,tale.var>>13&1?"Płomień zsiniał i zadrżał, choć nic nie wiało. Zasłoniliśmy lampki, zanim ktokolwiek zapytał dlaczego.":"Gdzie płomień robi się siny, tam idziemy z osłoniętą lampką. Kto nie osłania, wraca bez rękawów."); continue; }
     if(want){ int z; do z=rnd()%ZN_; while(!(want>>z&1)); if(!SG[z].note) z--; paper[id].learn=pairOf(z); want&=~pairOf(z); paper[id].kind=K_SIGN;
       fmt(paper[id].s,0,SG[z].alt&&(tale.var>>z&1)?SG[z].alt:SG[z].note,rnd()%4,0); continue; }
     if(dk<nd_&&q<.80f){ int d=door[dk++],in=-1; for(int k=0;k<4;k++){ int j=d+N4[k]; if(T[j]!=WALL&&veil[j]<2) in=j; } if(in>=0){

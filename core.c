@@ -47,6 +47,8 @@ typedef unsigned char u8; typedef unsigned short u16; typedef unsigned int u32;
 #define PAPER_R     6.5f
 #define MICA_R      7.5f   // tafla miki: zasięg odbitego światła
 #define MICA_FAR    24     // z tylu pól tafla łapie światło niesione przez gracza
+#define GAS_NEAR    2      // z tylu pól płomień zdradza gaz
+#define GAS_WICK    .10f   // szansa na turę, że krótki knot podpali gaz; pełny płomień podpala go od razu, osłonięty nigdy
 #define GUIDE_R     60     // z tylu pól po ciemku przypływa ognik, żeby prowadzić
 #define WISPS      12
 #define MARKS      96      // najwięcej napisów w jednej jaskini
@@ -185,12 +187,14 @@ static const Kind K[IN_]={{"","",' ',0,B4,""},
 static struct {const char*sign,*text;int col,at,n;u8 sg[6],cold;char buf[28];} ins[MARKS];   // n: liczba znaków ze słownika (0: rysunek lub ozdoba); cold: widać go tylko w świetle, które nie jest ogniem
  static int nins=1;
 static u8 T[N],O[N],G[N],odd[N],sure[N],crack[N],mark[N],mpos[N],vis[N],mem[N],known[N],burn[N],onfire[N];
+static u8 gas[N];                  // gaz zalegający w odnogach: gra nigdy go nie rysuje, zdradza go tylko płomień i oddech
 static short life[N],glife[N];     // zapas światła: ogniska oraz leżącego przedmiotu (pochodnia; grzyb: 0 = jeszcze rośnie)
 static u8 told[N];                 // jak dobrze gracz poznał już rzecz, na której stał: rodzaj i pewność (0 dotyk, 1 domysł, 2 pewne)
 static int found;                  // ten krok trafił na rzecz nową albo lepiej widoczną niż dotąd
 static u8 mica[N],shown[N],glint[N];   // tafla miki w skale; czy napis widać w tym świetle; czy kamyk odbija teraz światło gracza
 static float trans[N];
 static float CL[N];                // ile z L daje światło inne niż ogień i dzień: grzyby, kryształy, ogniki
+static u8 whiff;                   // 1 płomień czuje gaz, 2 po ciemku czuje go gracz
 static int hood,paperT,adapt,blind,eyeTick; static float ambient,coldHere,nightLvl,blindLvl;   // zasłona lampki, płonąca kartka, oczy
 static C3 L[N],S[N];               // światło policzone / wygładzone w czasie (tylko dla oka)
 static struct {float x,y,lv,will,eye;int cx,cy,px,py;} wisp[WISPS];   // lv: blask (promień w polach), will: do czego dąży, eye: wygładzony dla oka
@@ -334,8 +338,9 @@ static void lights(void){
   if(!still){ if(k>0&&k<.55f&&!calm&&vn(now*5,3)>.72f) k*=.6f+.3f*vn(now*19,4); lampLvl+=(k-lampLvl)*cl(step_*7.2f,0,1); k=lampLvl; }
   float lxo=0,lyo=0; if(hasSeal()){ float gx=goalAt%W-px,gy=goalAt/W-py,g=sq(gx*gx+gy*gy); if(g>3){ lxo=gx/g*.27f; lyo=gy/g*.27f; } }
   static float low=1; if(!still) low+=((wick?.5f:1)-low)*cl(step_*8.4f,0,1); float lw=still?(wick?.5f:1):low;
-  if(k>.02f) carried=sc(LT_LAMP,k*lw);
-  if(k>.02f) light(X+lxo+jx(.13f,1),Y+lyo+jx(.13f,2),(1.2f+(LAMP_R-1.2f)*k)*lw,sc(LT_LAMP,(.6f+1.9f*k)*(.45f+.55f*lw)*flick(1,.16f,5)),0);
+  static float blue_; if(!still) blue_+=((whiff==1)-blue_)*cl(step_*6,0,1); float blue=still?whiff==1:blue_; C3 lamp=mix(LT_LAMP,LT_WISP,.62f*blue);      // przy gazie płomień sinieje
+  if(k>.02f) carried=sc(lamp,k*lw);
+  if(k>.02f) light(X+lxo+jx(.13f,1),Y+lyo+jx(.13f,2),(1.2f+(LAMP_R-1.2f)*k)*lw,sc(lamp,(.6f+1.9f*k)*(.45f+.55f*lw)*flick(1,.16f+.5f*blue,5)),0);
   if(!still&&flash>.01f) light(X,Y,5,sc(LT_TORCH,flash*2.2f),0);
   if(paperT>0){ float q=.55f+.45f*cl(paperT/4.f,0,1); carried=add(carried,sc(LT_TORCH,.8f*q)); light(X+jx(.2f,21),Y+jx(.2f,22),PAPER_R*q,sc(LT_TORCH,1.9f*q*flick(1,.35f,23)),0); }
   coldK=1; int m=bagShroom(),dim=!flame(); if(m>=0&&dim){ carried=sc(LT_SHROOM,.35f); carriedCold=1; }
@@ -345,7 +350,7 @@ static void lights(void){
   coldK=0;
   for(int y=y0;y<=y1;y++)for(int x=x0;x<=x1;x++){
     int i=AT(x,y); u32 s=i*3+11; X=x+.5f;Y=y+.5f;
-    if(burn[i]) light(X+jx(.3f,s),Y+jx(.3f,s+1),6.5f,sc(LT_FIRE,(T[i]==OIL?1.2f:.85f)*flick(.75f,.5f,s+2)),1);
+    if(burn[i]) light(X+jx(.3f,s),Y+jx(.3f,s+1),6.5f,sc(flammable(i)?LT_FIRE:LT_WISP,(T[i]==OIL||!flammable(i)?1.2f:.85f)*flick(.75f,.5f,s+2)),1);
     if(onfire[i]){ float q=cl(*fuse(i)/70.f,.18f,1); int c=O[i]==O_PIT;
       light(X+jx(.16f,s),Y+jx(.16f,s+1),(c?11.f:9.5f)*(.35f+.65f*q),sc(LT_TORCH,(c?2.4f:2.f)*q*flick(1,.32f,s+2)),1); }
     coldK=1; if(O[i]==O_CRYSTAL) light(X,Y,FAINT_R,sc(LT_CRYSTAL,still?.42f:.32f+.2f*vn(now*.45f,s)),1);
@@ -432,6 +437,10 @@ static void bagDel(int i){ int i0=i; for(;i<nbag-1;i++) bag[i]=bag[i+1]; nbag--;
 // ───────── ogień, ogniki, koniec tury ─────────
 static void ignite(int i){ if(burn[i]||!flammable(i)) return; burn[i]=T[i]==OIL?14+rnd()%8:T[i]==THICKET?9:T[i]==PROP?12+rnd()%4:4+rnd()%4; if(T[i]==PROP&&vis[i]) say("Stempel zajmuje się ogniem.",2); }
 static void startZone(int z,int t);
+static void flare(int i){                          // cała kieszeń gazu wypala się naraz, w dwie tury; to, co w niej suche, płonie dłużej
+  static int q[N]; int a=0,b=0,seen_=0; if(!gas[i]) return; q[b++]=i; gas[i]=0;
+  while(a<b){ int j=q[a++]; seen_|=vis[j]; ignite(j); if(!burn[j]) burn[j]=2; for(int k=0;k<4;k++){ int e=j+N4[k]; if(gas[e]){ gas[e]=0; q[b++]=e; } } }
+  say(seen_?"Powietrze zajmuje się błękitnym płomieniem.":"Z głębi jaskini dobiega głuchy huk.",2); }
 static int burnMap(int id);
 static void paperTurn(void){                       // kartki i mapy spalają się od każdego ognia na własnym polu i na czterech sąsiednich; w wodzie są mokre
   for(int i=W;i<N-W;i++){ if(!isPaper(G[i])||depth(i)) continue; int h_=burn[i]||onfire[i]; for(int k=0;k<4;k++) h_|=burn[i+N4[k]]||onfire[i+N4[k]]; if(!h_) continue;
@@ -439,6 +448,7 @@ static void paperTurn(void){                       // kartki i mapy spalają si�
     if(map) burnMap(glife[i]); G[i]=0; glife[i]=0; known[i]=told[i]=0; } }
 static void fireTurn(void){
   static u8 nxt[N]; for(int i=0;i<N;i++) nxt[i]=0;
+  for(int i=W;i<N-W;i++) if(gas[i]){ int h_=burn[i]||onfire[i]; for(int k=0;k<4;k++) h_|=burn[i+N4[k]]||onfire[i+N4[k]]; if(h_) flare(i); }
   paperTurn();
   for(int y=1;y<H-1;y++)for(int x=1;x<W-1;x++){ int i=AT(x,y); if(!burn[i]) continue;
     int d[4]={i-1,i+1,i-W,i+W};
@@ -446,7 +456,7 @@ static void fireTurn(void){
     if(G[i]==I_SHROOM||G[i]==I_BONE) G[i]=0;                                   // przepada w ogniu
     if(G[i]==I_TORCH) onfire[i]=1;
     if(G[i]==I_FLASK&&burn[i]<=2){ G[i]=0; burn[i]=12; T[i]=OIL; if(vis[i]) say("Flakonik pęka w ogniu i oliwa bucha płomieniem.",1); }
-    if(--burn[i]==0){ if(T[i]==PROP&&crack[i]&&!zoneT[crack[i]]){ startZone(crack[i],6); if(vis[i]) say("Przepalony stempel łamie się. Strop nad nim zaczyna pękać.",2); } T[i]=ASH; dirty=1; } }
+    if(--burn[i]==0){ if(T[i]==PROP&&crack[i]&&!zoneT[crack[i]]){ startZone(crack[i],6); if(vis[i]) say("Przepalony stempel łamie się. Strop nad nim zaczyna pękać.",2); } if(flammable(i)) T[i]=ASH; dirty=1; } }
   for(int i=0;i<N;i++) if(nxt[i]||(onfire[i]&&flammable(i))) ignite(i);        // płonąca pochodnia zajmuje porosty, na których leży
 }
 // Po ciemku najbliższy ognik podpływa do gracza, a potem prowadzi: do Artefaktu albo nad głęboką wodę. Czeka, gdy gracz zostaje w tyle.
@@ -571,6 +581,9 @@ static int roofTurn(int me){         // zwraca 1, gdy zawał przysypał gracza
       for(int i=0;i<N;i++) if(crack[i]==z){ crack[i]=0; T[i]=CAVE; burn[i]=onfire[i]=0; life[i]=0; sure[i]=0; } } }
   return hit;
 }
+// Gazu nie widać. Płomień sinieje dwa pola od niego, a po ciemku czuć go dopiero w środku.
+static int gasBy(int i){ for(int b=-GAS_NEAR;b<=GAS_NEAR;b++)for(int a=-GAS_NEAR;a<=GAS_NEAR;a++) if((a<0?-a:a)+(b<0?-b:b)<=GAS_NEAR&&gas[i+b*W+a]) return 1; return 0; }
+static void smell(void){ int me=AT(px,py),w=lampOn||paperT>0?gasBy(me):gas[me]?2:0; if(w&&w!=whiff) say(w==2?"Powietrze jest tu ciężkie i mdłe.":hood&&!paperT?"Płomień pod osłoną sinieje i drży.":"Płomień sinieje i drży.",2); whiff=w; }
 static void endTurn(void){
   turns++; felt=-1; logUp=0;
   if(paperT>0&&--paperT==0) say("Kartka dopala się do popiołu.",1);
@@ -582,6 +595,7 @@ static void endTurn(void){
   for(int i=0;i<N;i++){ if(onfire[i]&&--*fuse(i)<=0){ onfire[i]=0;*fuse(i)=0; if(G[i]==I_TORCH) G[i]=I_STUB; if(vis[i]) say(O[i]==O_PIT?"Ognisko dopala się do popiołu.":"Pochodnia gaśnie, wypalona do końca.",1); }
     if(G[i]==I_SHROOM&&glife[i]&&--glife[i]==0) G[i]=0; }
   int me=AT(px,py),dead=0;
+  if(gas[me]&&flame()&&(paperT>0||!wick||rf()<GAS_WICK)) flare(me);
   if(burn[me]||(onfire[me]&&O[me]==O_PIT)){ static const char*const M[]={"Ogień parzy dłonie.","Ubranie tli się na rękawach.","Skóra piecze przy każdym ruchu.","Ledwie trzymasz się na nogach. Następnego płomienia nie przetrzymasz."};
     if(++burns>=BURN_MAX) dead=4; else say(M[ci(burns-1+(burns==BURN_MAX-1?9:0),0,3)],burns>=BURN_MAX-2?2:1); }
   if(flame()&&!burn[me]){ float pr=T[me]==OIL?.22f:T[me]==TALL?.09f:T[me]==GRASS?.05f:T[me]==PROP?.03f:0; if(wick&&!paperT) pr*=.3f;           // iskra z lampki: rozlany olej, porosty, pnącza i drewno stempli; krótki knot iskrzy rzadziej, ale nie wcale
@@ -590,7 +604,7 @@ static void endTurn(void){
   else { if(air>=AIR_MAX/2) say("Łapiesz oddech.",0); air=0; }
   if(roofTurn(me)&&!dead) dead=6;
   if(dead){ observe(); finish(dead); return; }
-  fireTurn(); wispTurn(); eyeTick=1; observe();
+  fireTurn(); wispTurn(); eyeTick=1; smell(); observe();
 }
 
 // ───────── czynności ─────────
@@ -674,10 +688,12 @@ static int tinder(int*dead){
   for(int k=0;k<5;k++){ int i=d[k]; if(onfire[i]||depth(i)) continue; if(G[i]==I_TORCH||(O[i]==O_PIT&&k&&life[i]>0)) t=i; else if(G[i]==I_STUB||O[i]==O_PIT) *dead=1; }
   if(t<0) for(int k=1;k<5;k++) if(T[d[k]]==THICKET&&!burn[d[k]]) t=d[k];
   if(t<0) for(int k=1;k<5;k++) if(flammable(d[k])&&!burn[d[k]]&&(t<0||T[d[k]]==OIL||(T[t]==PROP&&T[d[k]]!=PROP))) t=d[k];
+  if(whiff==1&&!gas[c]&&(t<0||T[t]==PROP)) for(int k=1;k<5;k++) if(gas[d[k]]) t=d[k];      // gaz podpala się z brzegu, nigdy ze środka
   return t;
 }
 static void kindle(int t){
   if(G[t]==I_TORCH||O[t]==O_PIT){ onfire[t]=1; known[t]=1; say(O[t]==O_PIT?"Ognisko zajmuje się ogniem.":"Pochodnia łapie ogień.",3); }
+  else if(!flammable(t)) flare(t);
   else { ignite(t); if(T[t]!=PROP) say(T[t]==OIL?"Rozlany olej zajmuje się z hukiem.":T[t]==THICKET?"Korzenie zaczynają trzaskać w ogniu.":T[t]==TALL?"Pnącza zajmują się ogniem.":"Suche porosty zajmują się ogniem.",1); }
 }
 static void use(int e){
@@ -860,7 +876,7 @@ static const char*sealLook(void){ static const char*const A[]={"Artefakt, chyba 
 static const char*look(int x,int y){   // opis pola mapy, z tą samą niepewnością, co obraz
   static char b[160]; if(!IN(x,y)) return "ciemność"; int i=AT(x,y); if(x==px&&y==py) return "to ty";
   float l=lum(S[i]); if(!vis[i]||(l<.02f&&!glint[i])){ if(!mem[i]||!(phase>1||(remember&&!hideMem))) return sketch[i]&&!hideMem?"zarys z dawnej mapy":"ciemność"; if(!sure[i]) return "nie wiadomo co"; if(mark[i]&&known[i]) return insText(mark[i],0);
-    if(known[i]&&G[i]) return K[G[i]].desc; if(known[i]&&O[i]) return O[i]==O_BODY?"ktoś tu leży":O[i]==O_CRYSTAL?"kryształ wrośnięty w skałę":"palenisko"; return TD[T[i]]; } if(burn[i]) return "ogień";
+    if(known[i]&&G[i]) return K[G[i]].desc; if(known[i]&&O[i]) return O[i]==O_BODY?"ktoś tu leży":O[i]==O_CRYSTAL?"kryształ wrośnięty w skałę":"palenisko"; return TD[T[i]]; } if(burn[i]) return flammable(i)?"ogień":"płonie samo powietrze";
   for(int k=0;k<wisps;k++) if(wisp[k].cx==x&&wisp[k].cy==y) return "błędny ognik, płynie, dokąd chce";
   if(glint[i]) return "odblask: kamyk oddaje twoje światło";
   float c=clarity(x,y,l); if(loose(i)&&c>.4f) return zoneT[crack[i]]>0?"strop trzeszczy, zaraz runie":"świeży gruz, strop jest tu spękany"; if(onfire[i]) return O[i]==O_PIT?(life[i]<70?"ognisko dogasa":"ognisko"):(glife[i]<70?"pochodnia dogasa":"pochodnia");
@@ -915,7 +931,7 @@ static void drawMap(void){
       if(wtr) s=mix(s,(C3){l,l,l*1.1f},.7f);                                             // woda odbija światło chłodniej niż skała
       fg=add(VOID,add(mul(f,sc(s,1.25f)),em)); bg=add(VOID,add(mul(a,s),sc(em,.10f)));
       if(nightLvl>0&&l<.14f&&!sym){ float dz=.85f*nightLvl*cl(1.5f-l*7,0,1),v1=lum(fg),v2=lum(bg); fg=mix(fg,(C3){v1*2.9f,v1*3.f,v1*3.2f},dz); bg=mix(bg,(C3){v2*2.f,v2*2.1f,v2*2.2f},dz); }   // nocne widzenie nie rozróżnia barw
-      if(burn[i]&&vis[i]){ float p=vn(now*11,i*5+1),q=vn(now*8,i*5+2); g=p>.6f?'^':p>.3f?'"':'\''; fg=sc(mix(P[ORANGE],P[YELLOW],q),1.5f+q); bg=add(sc(bg,.5f),sc(mix(P[RED],P[BROWN],.6f),.45f+p*.7f)); }
+      if(burn[i]&&vis[i]){ float p=vn(now*11,i*5+1),q=vn(now*8,i*5+2); g=p>.6f?'^':p>.3f?'"':'\''; int air_=!flammable(i); fg=sc(air_?mix(P[BLUE],P[B7],q):mix(P[ORANGE],P[YELLOW],q),1.5f+q); bg=add(sc(bg,.5f),sc(air_?mix(P[BLUE],P[PURPLE],.3f):mix(P[RED],P[BROWN],.6f),.45f+p*.7f)); }
       if(glint[i]&&!here){ sym=0; g='o'; C3 q=S[AT(px,py)]; float t_=.8f+.7f*(calm?.5f:vn(now*3.1f,(u32)i)*vn(now*7.3f,(u32)i+5)*2); fg=add(VOID,sc(mix(norm(add(q,sc(P[B4],.02f))),P[B7],.35f),t_)); bg=l<.02f?VOID:bg; }
       else if((l<.02f||!vis[i])&&!here){
         sym=0; if(i==felt){ g=t==THICKET?'%':'#'; fg=P[B3]; bg=P[B1]; }                   // dotyk
@@ -954,7 +970,7 @@ static void oilJar(int x,int y,int w,int h){
   int in=(h-1)*8-3,v=(fuel*in+FUEL_MAX/2)/FUEL_MAX; if(fuel>0&&v<1) v=1; if(v>in) v=in; C3 oil=mix(P[YELLOW],P[ORANGE],.4f),gl=mix(P[B3],P[B4],.5f); if(!lampOn) oil=mix(oil,P[B1],.6f);
   fill(x,y,w,h,mix(P[B0],P[B1],.18f)); for(int j=0;j<h-1;j++){ int k=ci(v-(h-2-j)*8,0,8); if(k) for(int i=1;i<w-1;i++) setc(x+i,y+j,k==8?0x2588:0x2580+k,oil); setc(x,y+j,0x2595,gl); setc(x+w-1,y+j,0x258F,gl); }
   for(int i=1;i<w-1;i++){ setb(x+i,y+h-1,gl); setc(x+i,y+h-1,0x2587,mix(P[B0],P[B1],.18f)); } }   // dno: sam brzeg kratki, tuż pod płynem
-static const char*lampText(void){ return lampOn?(hood?"zasłonięta":wick&&fuel>=30?"knot skręcony":fuel<30?"zaraz zgaśnie":fuel<FUEL_LOW?"przygasa":"pali się równo"):fuel>0?"zgaszona":"bez oliwy"; }
+static const char*lampText(void){ return lampOn?(hood?"zasłonięta":whiff==1?"sinieje i drży":wick&&fuel>=30?"knot skręcony":fuel<30?"zaraz zgaśnie":fuel<FUEL_LOW?"przygasa":"pali się równo"):fuel>0?"zgaszona":"bez oliwy"; }
 // ── Co da się zrobić tu i teraz ── Jedna lista dla komputera i telefonu; każda czynność ma stałe miejsce i stały klawisz.
 typedef struct {const char*key,*a;char b[60];int code,on;} Act;          // on: 1 wyróżniona, 0 zwykła, −1 teraz nie zadziała
 enum {A_HAND,A_FIRE,A_OIL,ACTS};
@@ -966,7 +982,7 @@ static void actions(Act*o){
   else if(O[me]==O_BODY&&loot(me)) label(o+A_HAND,"E","Przeszukaj","ciało",5,1);
   else if(have(I_PICK)>=0&&nearCrystal()>=0) label(o+A_HAND,"E","Odłup","kryształ",5,1);
   if(!lampOn&&depth(me)<2){ int hot_=paperT>0; for(int k=0;k<5;k++) hot_|=burn[d[k]]||onfire[d[k]]; if(hot_&&fuel>0) label(o+A_FIRE,"F","Odpal","lampkę",8,1); else if(have(I_FLINT)>=0&&fuel>0) label(o+A_FIRE,"F","Skrzesz","ogień",8,1); }
-  int t=tinder(&dead); if(o[A_FIRE].code<0&&t>=0&&((lampOn&&fuel>FIRE_COST)||paperT)) label(o+A_FIRE,"F",T[t]==THICKET&&G[t]!=I_TORCH?"Spal":"Zapal",G[t]==I_TORCH?"pochodnię":O[t]==O_PIT?"ognisko":T[t]==THICKET?"korzenie":T[t]==OIL?"olej":T[t]==TALL?"pnącza":T[t]==PROP?"stempel":"porosty",8,G[t]==I_TORCH||O[t]==O_PIT||T[t]==THICKET);
+  int t=tinder(&dead); if(o[A_FIRE].code<0&&t>=0&&((lampOn&&fuel>FIRE_COST)||paperT)) label(o+A_FIRE,"F",T[t]==THICKET&&G[t]!=I_TORCH?"Spal":"Zapal",G[t]==I_TORCH?"pochodnię":O[t]==O_PIT?"ognisko":!flammable(t)?"powietrze":T[t]==THICKET?"korzenie":T[t]==OIL?"olej":T[t]==TALL?"pnącza":T[t]==PROP?"stempel":"porosty",8,G[t]==I_TORCH||O[t]==O_PIT||T[t]==THICKET);
   if(fuel<FUEL_LOW&&have(I_FLASK)>=0) label(o+A_OIL,"O","Dolej","oliwy",41,1); }
 static const char*verb(int e,int*on){                // co znaczy „użyj” dla tej rzeczy; po ciemku nazwa niczego nie zdradza
   int k=bag[e].k; *on=reach(e)?0:-1; if(!reach(e)||(!glows(k)&&sees()<2)) return "Użyj"; int w=1; const char*v="Użyj";
@@ -1199,7 +1215,7 @@ EXPORT(t_burn) void t_burn(int i,int v){ burn[i]=v; }
 EXPORT(t_cover) int t_cover(int e){ return cover(e,taken(mode==4?sel:-1)); }
 EXPORT(t_named) const char*t_named(int e){ const char*u; int s; return bagName(e,taken(-1),&s,&u); }
 EXPORT(t_gen) int t_gen(u32 s,int len){ return generate(s,len); }
-EXPORT(t_ptr) void*t_ptr(int k){ return k==0?(void*)T:k==1?(void*)O:k==2?(void*)G:k==3?(void*)own:k==4?(void*)mark:k==6?(void*)odd:k==7?(void*)L:k==8?(void*)crack:k==9?(void*)sketch:k==10?(void*)glife:k==11?(void*)mica:k==12?(void*)glint:k==13?(void*)shown:k==14?(void*)known:k==15?(void*)told:k==16?(void*)mem:k==17?(void*)sure:k==18?(void*)life:(void*)route; }
+EXPORT(t_ptr) void*t_ptr(int k){ return k==0?(void*)T:k==1?(void*)O:k==2?(void*)G:k==3?(void*)own:k==4?(void*)mark:k==6?(void*)odd:k==7?(void*)L:k==8?(void*)crack:k==9?(void*)sketch:k==10?(void*)glife:k==11?(void*)mica:k==12?(void*)glint:k==13?(void*)shown:k==14?(void*)known:k==15?(void*)told:k==16?(void*)mem:k==17?(void*)sure:k==18?(void*)life:k==19?(void*)gas:(void*)route; }
 EXPORT(t_n) int t_n(int k){ return k==0?nroute:k==1?nk:k==2?nn:k==3?nins:wisps; }
 EXPORT(t_cell) int t_cell(int x,int y){ return cellAt(x,y); }
 EXPORT(t_grid) int t_grid(int k){ int w=ci((cols-2)/BAG_W,4,6); return k==0?ox+gx0*cw:k==1?oy+gy0*ch:k==2?w*cw:3*ch; }
