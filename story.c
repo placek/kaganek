@@ -2,7 +2,8 @@
 // Fabuła jest zagadką. Z ziarna powstaje czwórka z imionami i płcią; każdy nosi co innego (rylec, kompas, flakoniki, młotek).
 // Jedna osoba zawróciła, trzy leżą w jaskini (geolog i ten z kompasem zawsze), każda w innym miejscu, i ktoś z czwórki zawalił przejście.
 // Przy ciałach nie ma imion: widać tylko przedmiot i miejsce. Imiona łączą z nimi kartki, po jednym zdaniu na kartce,
-// z których dokładnie jedna kłamie. makePuzzle() dobiera je tak, że rozwiązanie jest jedno. Notatka przy wejściu podaje tylko powód wyprawy.
+// z których dokładnie jedna kłamie. Przed zawałem na drodze leży złamany stempel: ślad na nim mówi, jakim przedmiotem posłużył się sprawca.
+// makePuzzle() dobiera kartki tak, że razem ze śladem rozwiązanie jest jedno, a bez niego nie. Notatka przy wejściu podaje tylko powód wyprawy.
 // Znaki nigdy nie kłamią: stare, ryte mówią o miejscach, świeże, ochrą, o zapasach. Notatki o przejściach też są prawdziwe.
 // Mapy czwórki są wierne w pierwszej połowie drogi; głębsze rysowano z pamięci i rysunek jest odbity albo obrócony.
 // Północ każdej jaskini wypada gdzie indziej na ekranie (north). Napisy i kartki mówią o prawdziwych stronach świata, znaki tylko je nazywają,
@@ -101,6 +102,10 @@ static const char*bodyDesc(int r){               // co widać przy ciele: przedm
     *const BY[3]={", obok wypalonego ogniska",", tuż przy krysztale",", nad samą wodą"};
   int k=cat(b,0,"Leży tu ktoś "); k=cat(b,k,r==1&&!needle?"z pustym futerałem po kompasie":AT[r&3]); k=cat(b,k,BY[tale.place[r&3]%3]); cat(b,k,"."); return b; }
 
+static const char*splintDesc(void){              // ślad na drewnie: zawsze prawdziwy
+  static const char*const D[4]={"Złamany stempel. Drewno nacięto wąskim ostrzem, tak równo jak znaki na skale.","Złamany stempel. W drzazgach tkwi odprysk grubego szkła, wypukłego jak w kompasie.",
+    "Złamany stempel. Pęknięcie jest nadpalone i czuć od niego oliwę.","Złamany stempel. Drewno jest zmiażdżone, widać okrągłe ślady po młotku."}; return D[tale.fell]; }
+
 // ── ciała czwórki ──
 static int plainAt(int j){ return (T[j]==FLOOR||T[j]==PAVE||T[j]==RUBBLE||T[j]==GRASS)&&!G[j]&&!O[j]&&!crack[j]; }
 static int lonely(int i,int r){                  // w pobliżu nie ma niczego, co myliłoby opis miejsca
@@ -138,23 +143,24 @@ static int holds(Clue c,const u8*P,int fell){    // czy zdanie jest prawdą, gdy
     case Q_IS: return r==c.a; case Q_NOT: return r!=c.a; case Q_AT: return r!=tale.gone&&tale.place[r]==c.a; case Q_NOTAT: return r==tale.gone||tale.place[r]!=c.a;
     case Q_GONE: return r==tale.gone; case Q_STAYED: return r!=tale.gone; case Q_FELL: return fell==c.n; case Q_NOTFELL: return fell!=c.n;
     case Q_FELLR: return P[fell]==c.a; default: return P[fell]!=c.a; } }
-static int count(const Clue*s,int n,int*one){    // ile stanów ma co najwyżej jedno fałszywe zdanie; one: ile ma dokładnie jedno
-  int m=0; *one=0; for(int p=0;p<24;p++)for(int f=0;f<4;f++){ int bad=0; for(int i=0;i<n&&bad<2;i++) bad+=!holds(s[i],PERM[p],f); if(bad<2){ m++; *one+=bad==1; } } return m; }
+static int count(const Clue*s,int n,int*one,int ev){    // ev: przedmiot, którego ślad został na stemplu (−1: brak); ile stanów ma co najwyżej jedno fałszywe zdanie; one: ile ma dokładnie jedno
+  int m=0; *one=0; for(int p=0;p<24;p++)for(int f=0;f<4;f++){ if(ev>=0&&PERM[p][f]!=ev) continue; int bad=0; for(int i=0;i<n&&bad<2;i++) bad+=!holds(s[i],PERM[p],f); if(bad<2){ m++; *one+=bad==1; } } return m; }
 static int fits(const Clue*s,int n,Clue c){      // bez powtórek i bez zbyt wielu zdań wprost
   int is=0,at=0,gone=0,fell=0,same=0; for(int i=0;i<n;i++){ if(s[i].q==c.q&&s[i].n==c.n&&s[i].a==c.a) return 0;
     is+=s[i].q==Q_IS; at+=s[i].q==Q_AT; gone+=s[i].q==Q_GONE; fell+=s[i].q==Q_FELL||s[i].q==Q_FELLR; same+=s[i].q==c.q; }
   return !(c.q==Q_IS&&is>=1)&&!(c.q==Q_AT&&at>=2)&&!(c.q==Q_GONE&&gone>=1)&&!((c.q==Q_FELL||c.q==Q_FELLR)&&fell>=2)&&same<3; }
 static int covers(const Clue*s,int n){ int m=0; for(int i=0;i<n;i++) if(s[i].q<Q_FELLR) m|=1<<s[i].n; return m==15; }
 static void makePuzzle(void){
-  static Clue yes_[128],no_[128]; int ny=0,nn_=0; static const u8 SELF[4]={0,1,2,3};
+  static Clue yes_[128],no_[128]; int ny=0,nn_=0,ev=splintAt<0?-1:tale.fell; static const u8 SELF[4]={0,1,2,3};
   for(int q=Q_IS;q<QN;q++){ int na=q==Q_IS||q==Q_NOT||q>=Q_FELLR?4:q==Q_AT||q==Q_NOTAT?3:1;
-    for(int n=0;n<(q>=Q_FELLR?1:4);n++)for(int a=0;a<na;a++){ Clue c={q,n,a}; if(holds(c,SELF,tale.fell)) yes_[ny++]=c; else no_[nn_++]=c; } }
+    for(int n=0;n<(q>=Q_FELLR?1:4);n++)for(int a=0;a<na;a++){ Clue c={q,n,a}; if(holds(c,SELF,tale.fell)){ if(ev<0||q<Q_FELLR) yes_[ny++]=c; } else no_[nn_++]=c; } }
   for(int t=0;t<400;t++){
     Clue s[CLUE_MAX]; int n=1,one=0; s[0]=no_[rnd()%nn_];
-    while(n<CLUE_MAX){ int best=-1,bs=1<<30; for(int k=0,seen_=0;k<60&&seen_<5;k++){ int j=rnd()%ny; if(!fits(s,n,yes_[j])) continue; seen_++; s[n]=yes_[j]; int o,m=count(s,n+1,&o); if(m<bs){ bs=m; best=j; } }
-      if(best<0) break; s[n++]=yes_[best]; count(s,n,&one); if(one==1&&n>=CLUE_MIN&&covers(s,n)) break; }
-    count(s,n,&one); if(one!=1||n<CLUE_MIN||!covers(s,n)) continue;
-    for(int i=n-1;i>0&&n>CLUE_MIN;i--){ Clue r[CLUE_MAX]; int m=0,o; for(int j=0;j<n;j++) if(j!=i) r[m++]=s[j]; count(r,m,&o); if(o==1&&covers(r,m)){ for(int j=0;j<m;j++) s[j]=r[j]; n=m; } }
+    while(n<CLUE_MAX){ int best=-1,bs=1<<30; for(int k=0,seen_=0;k<60&&seen_<5;k++){ int j=rnd()%ny; if(!fits(s,n,yes_[j])) continue; seen_++; s[n]=yes_[j]; int o,m=count(s,n+1,&o,ev); if(m<bs){ bs=m; best=j; } }
+      if(best<0) break; s[n++]=yes_[best]; count(s,n,&one,ev); if(one==1&&n>=CLUE_MIN&&covers(s,n)) break; }
+    count(s,n,&one,ev); if(one!=1||n<CLUE_MIN||!covers(s,n)) continue;
+    for(int i=n-1;i>0&&n>CLUE_MIN;i--){ Clue r[CLUE_MAX]; int m=0,o; for(int j=0;j<n;j++) if(j!=i) r[m++]=s[j]; count(r,m,&o,ev); if(o==1&&covers(r,m)){ for(int j=0;j<m;j++) s[j]=r[j]; n=m; } }
+    if(ev>=0&&t<360){ count(s,n,&one,-1); if(one<2) continue; }                    // ślad ma być potrzebny
     nclue=n; clueLie=0; for(int i=0;i<n;i++) clue[i]=s[i]; return; }
   nclue=0; clueLie=-1;
 }

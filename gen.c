@@ -224,7 +224,7 @@ static int wayBack(int from,int home){
   return 0; }
 static int build(int K,int L_,int*home){
   for(int i=0;i<N;i++){ T[i]=WALL; O[i]=G[i]=mark[i]=mpos[i]=told[i]=mica[i]=shown[i]=glint[i]=odd[i]=sure[i]=crack[i]=burn[i]=vis[i]=mem[i]=known[i]=onfire[i]=gas[i]=0; life[i]=glife[i]=0; own[i]=0; L[i]=S[i]=(C3){0,0,0}; }
-  wisps=0; nins=1; crossing=0; for(int k=0;k<4;k++) txtAt[k]=rnd()%7;
+  wisps=0; nins=1; crossing=0; splintAt=-1; for(int k=0;k<4;k++) txtAt[k]=rnd()%7;
   if(!layout(K)) return 0;
   // rodzaje komnat: co kilka węzłów trasy głównej coś, co ktoś kiedyś uporządkował
   int next=ri(1,3); for(int i=0;i<nn;i++){ Node*n=&nd[i]; n->kind=i==0?R_START:i==nk?R_GOAL:R_WILD; if(n->main&&i&&i<nk&&i==next){ n->kind=R_MADE; next+=ri(3,6); }
@@ -309,7 +309,8 @@ static int build(int K,int L_,int*home){
     int to=AT(nd[nd[i].up].cx,nd[nd[i].up].cy); if(dist[to]<0) continue; for(int j=to;j>=0;j=prv[j]) way[m++]=j; for(int t=0;t<12;t++) if(roof(way,m,1,st)) break; }
   // przejścia zawalone czyjąś ręką: przewężenia zasypane głazami, jedno na trasie głównej, kilka przed odnogami. Odgarnia się je jak każdy zawał.
   { int lo=nroute/4,hi=nroute*3/4;
-    for(int t=0;t<80&&hi>lo+2;t++){ int r=lo+rnd()%(hi-lo); int i=route[r],j=route[r+1]; if(!heapable(i)||(t<40&&!narrow(i))) continue; T[i]=CAVE; if(heapable(j)&&narrow(j)) T[j]=CAVE; break; }
+    for(int t=0;t<80&&hi>lo+2;t++){ int r=lo+rnd()%(hi-lo); int i=route[r],j=route[r+1]; int s=route[r-1]; if(!heapable(i)||(t<40&&!narrow(i))||(t<60&&!heapable(s))) continue; T[i]=CAVE; if(heapable(j)&&narrow(j)) T[j]=CAVE;
+      if(heapable(s)){ O[s]=O_SPLINT; splintAt=s; } break; }          // od strony wejścia leży złamany stempel: nie da się go minąć
     for(int w=round_(.5f+realLen/400.f),t=0;w>0&&t<600&&ncell;t++){ int i=cells_[rnd()%ncell]; if(own[i]<=OWN_BRANCH||!heapable(i)||(t<400&&!narrow(i))||dist[i]<9) continue; T[i]=CAVE; w--; } }
   for(int w=round_(.5f+realLen/300.f),t=0;w>0&&t<80&&nn>nk+1;t++){ Node*n=&nd[ri(nk+1,nn-1)]; if(n->ok) w-=pocket(AT(n->cx,n->cy)); }
   // sprawdzian: spalone przejścia = Artefakt osiągalny

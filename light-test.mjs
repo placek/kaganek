@@ -62,4 +62,17 @@ const wait=n=>{for(let k=0;k<n&&X.get(5)==1;k++){X.t_set(6,0);X.act(4)}};
  console.log('tafle: jaskiń',caves,'bez tafli',none,'| prób',tried,'rozjaśniły otoczenie',brighter,'| świeciły przy zasłoniętej lampce',hidden);if(none>caves*.1||tried<15||brighter<tried||hidden)bad.push('tafle: '+[none,tried,brighter,hidden])}
 // 7. zasłona: płomień pali się dalej, wolniej, a odsłonięty świeci od razu
 {start('h1',300);calm();X.t_set(0,200);X.t_set(3,1);X.act(54);const f0=X.get(0);wait(40);const u=f0-X.get(0);if(!X.get(6)||u<15||u>25)bad.push('zasłonięta zużyła '+u);X.act(54);if(X.get(44)||X.get(7)<950)bad.push('odsłonięta nie świeci '+X.get(7));if(!X.get(43))bad.push('odsłonięcie po ciemku nie olśniło');console.log('zasłonięta lampka: 40 tur, oliwy',u)}
+// sala 33×13 bez niczego, gracz pośrodku; zwraca jego pole
+const hall=s=>{start(s,300);calm();const r=route();let c=0;for(const i of r)if(i%W>40&&i%W<W-40&&i/W>30&&i/W<180){c=i;break}for(let y=-9;y<=9;y++)for(let x=-19;x<=19;x++){const i=c+y*W+x;u8(0)[i]=Math.abs(x)<17&&Math.abs(y)<7?1:0;for(const k of[1,2,4,8,11,19])u8(k)[i]=0;X.t_burn(i,0)}X.t_set(4,0);X.t_set(0,300);X.t_set(3,0);X.t_set(1,c);for(let y=-6;y<=6;y++)for(let x=-16;x<=16;x++)if(lit(c+y*W+x)>0)return-1;   /* ognik w sali psułby pomiar */
+ X.t_set(3,1);X.t_set(1,c);return c};
+// 8. snop: przed graczem sięga dalej niż odsłonięta lampka, z tyłu i z boku jest ciemno, na rękach jasno; idzie za krokiem, także w ścianę
+{const D=[-W,1,W,-1],A=[0,3,2,1];let n=0;for(let s=0;s<24;s++){const c=hall('b'+s);if(c<0)continue;X.act(3);X.act(1);const at=()=>X.get(9)*W+X.get(8),far=lit(at()-13),side=lit(at()+4*W);X.act(55);const p=at();
+  if(X.get(50)!=1||X.get(51)!=3)bad.push('snop: stan '+[X.get(50),X.get(51)]);if(!(lit(p-13)>far+.03))bad.push('snop nie sięga dalej: '+[far,lit(p-13)]);if(lit(p+5)>.01||lit(p+4*W)>.01||side<.05)bad.push('snop świeci na boki: '+[lit(p+5),lit(p+4*W),side]);if(X.get(7)<950)bad.push('przy snopie ciemno na rękach '+X.get(7));
+  for(let k=0;k<4;k++){const q=at();u8(0)[q+D[k]]=0;const t=X.get(3);X.act(A[k]);if(at()!=q||X.get(3)!=t||X.get(51)!=k)bad.push('obrót w ścianę: '+[k,X.get(51),X.get(3)-t]);u8(0)[q+D[k]]=1;X.t_set(1,q);if(!(lit(q+4*D[k])>.05)||lit(q-4*D[k])>.01)bad.push('snop nie obrócił się '+k)}
+  X.act(54);if(X.get(44)!=1)bad.push('snopu nie da się zasłonić');X.act(54);if(X.get(44)||!X.get(50))bad.push('po odsłonięciu snop ma wrócić');X.act(55);if(X.get(50)||lit(at()+4*W)<.05)bad.push('światło się nie rozlało');n++}
+ console.log('snop: prób',n);if(n<8)bad.push('za mało prób snopu')}
+// 9. tafla miki jest lustrem: przegroda zasłania drugą połowę sali, a w tafli nad nią widać i oświetla się to, co za przegrodą, i to po właściwej stronie
+{let n=0;for(let s=0;s<24;s++){const c=hall('z'+s);if(c<0)continue;const V=()=>u8(20);for(let y=-3;y<=6;y++)u8(0)[c+y*W]=0;const me=c-4;X.t_set(1,me);const q=c+4,v0=V()[q],l0=lit(q);for(const x of[-1,0,1])u8(11)[c-7*W+x]=1;X.t_set(1,me);const v1=V()[q],l1=lit(q),off=V()[c+14];
+  if(v0||l0>0)bad.push('przegroda przepuszcza '+[v0,l0]);if(!v1||!(l1>.02))bad.push('w tafli nic nie widać '+[v1,l1]);if(off)bad.push('tafla pokazuje to, co pod innym kątem');X.act(54);if(lit(q)>0)bad.push('odbicie bez światła');n++}
+ console.log('lustro: prób',n);if(n<8)bad.push('za mało prób lustra')}
 if(bad.length){console.log(bad.slice(0,15).join('\n'));process.exit(1)}

@@ -79,10 +79,11 @@ function atlas(map,cw,ch){
     else if(e>=0)c.fillRect(0,0,cw*(8-e)/8,ch);
     else if('▂▃▄▅▆▇'.includes(s)){const q=Math.round(ch*('▂▃▄▅▆▇'.indexOf(s)+2)/8);c.fillRect(0,ch-q,cw,q)}      // poziom oliwy
     else if('▕▁⌟'.includes(s)){if(s!=='▁')c.fillRect(cw-lw,0,lw,ch);if(s!=='▕')c.fillRect(0,ch-lw,cw,lw)}
-    else if('⁂≀∽╥'.includes(s)){                 // porosty, pnącza (dwa wygięcia), stempel
+    else if('⁂≀∽╥╨'.includes(s)){                 // porosty, pnącza (dwa wygięcia), stempel cały i złamany
       const u=Math.max(1,ch/16);c.save();c.strokeStyle='#fff';c.lineWidth=u;c.lineCap='round';
       if(s==='⁂')for(const[x,y,r]of[[.3,.34,.15],[.68,.5,.2],[.32,.72,.17]]){c.beginPath();c.arc(cw*x,ch*y,cw*r,.6,5.9);c.stroke();c.beginPath();c.arc(cw*x,ch*y,u*.55,0,7);c.fill()}
       else if(s==='╥'){c.lineWidth=u*1.7;c.lineCap='butt';c.beginPath();c.moveTo(cw*.04,ch*.27);c.lineTo(cw*.96,ch*.27);c.moveTo(cw*.24,ch*.27);c.lineTo(cw*.24,ch*.86);c.moveTo(cw*.76,ch*.27);c.lineTo(cw*.76,ch*.86);c.stroke()}
+      else if(s==='╨'){c.lineWidth=u*1.7;c.lineCap='butt';c.beginPath();c.moveTo(cw*.24,ch*.3);c.lineTo(cw*.24,ch*.56);c.lineTo(cw*.06,ch*.62);c.moveTo(cw*.3,ch*.5);c.lineTo(cw*.98,ch*.8);c.moveTo(cw*.1,ch*.86);c.lineTo(cw*.62,ch*.86);c.stroke()}
       else{const k=s==='≀'?1:-1;for(const x of[.3,.7]){c.beginPath();c.moveTo(cw*x,ch*.04);c.bezierCurveTo(cw*(x+.3*k),ch*.3,cw*(x-.3*k),ch*.6,cw*(x+.06*k),ch*(x>.5?.8:.96));c.stroke()}}
       c.restore()}
     else if('☆☼◓◒'.includes(s)){                 // strony świata: gwiazda, słońce, słońce wstaje, słońce siada
@@ -110,7 +111,7 @@ function layout(){
   cv.width=w;cv.height=h;uiH=ch;atlas(0,cw,ch);X.resize(w,h,cw,ch);zoom(0);img=new ImageData(new Uint8ClampedArray(mem.buffer,X.fb_ptr(),w*h*4),w,h)}
 
 const DIR={ArrowUp:0,ArrowLeft:1,ArrowDown:2,ArrowRight:3,Space:4,Escape:11,Enter:12,NumpadEnter:12};
-const KEY={...DIR,KeyW:0,KeyA:1,KeyS:2,KeyD:3,KeyE:5,KeyR:6,KeyQ:7,KeyF:8,KeyG:9,KeyC:10,KeyX:54,KeyO:41,KeyP:13,KeyM:53,KeyK:14,KeyZ:57,KeyL:95,KeyT:90,Tab:19,PageUp:50,PageDown:51};
+const KEY={...DIR,KeyW:0,KeyA:1,KeyS:2,KeyD:3,KeyE:5,KeyR:6,KeyQ:7,KeyF:8,KeyG:9,KeyC:10,KeyX:54,KeyV:55,KeyO:41,KeyP:13,KeyM:53,KeyK:14,KeyZ:57,KeyL:95,KeyT:90,Tab:19,PageUp:50,PageDown:51};
 for(let i=1;i<10;i++)KEY['Digit'+i]=KEY['Numpad'+i]=20+i;
 const held=new Map(),inp=$('inp');            // przytrzymany kierunek lub czekanie powtarza się w stałym tempie
 const putSeed=s=>{const b=new Uint8Array(mem.buffer,X.seed_ptr(),16);b.fill(0);[...s.toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,12)].forEach((c,i)=>b[i]=c.charCodeAt(0))};

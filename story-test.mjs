@@ -26,7 +26,7 @@ console.log('napisów',ins,'nieprawdziwych',bad,why,'| notatek',notes,'pustych',
  const POOL='Halina Irena Zofia Wanda Marta Agata Natalia Dorota Róża Lena Celina Janina Tadeusz Jakub Emil Bronisław Kazimierz Ludwik Stefan Oskar Henryk Roman Feliks Gustaw'.split(' ');
  const PLACE=['przy wypalonym ognisku','przy krysztale','nad wodą'],THINGS=[/[Rr]yl/,/[Kk]ompas/,/[Ff]lakonik|[Oo]liw/,/[Mm]łot/];
  const perms=[];for(const a of[0,1,2,3])for(const b of[0,1,2,3])for(const c of[0,1,2,3])for(const d of[0,1,2,3])if(new Set([a,b,c,d]).size==4)perms.push([a,b,c,d]);
- const names=new Set(),kinds={},gones=new Set(),fells=new Set(),sizes={};let seeds=0,bad=[],tooLong=0,leftover=0,rubble=0,onRoad=0;
+ const names=new Set(),kinds={},gones=new Set(),fells=new Set(),sizes={};let seeds=0,bad=[],tooLong=0,leftover=0,rubble=0,onRoad=0,traced=0,needed=0;
  for(let s=0;s<240;s++){const len=[60,150,400,900][s%4];X.set_lex(s%2?ALL:0);start('f'+s,len);seeds++;
   const T=u8(0),O=u8(1),G=u8(2),gl=new Int16Array(mem(),X.t_ptr(10),N),home=X.get(9)*W+X.get(8),role=[0,1,2,3].map(r=>str(X.t_name(r)));role.forEach(n=>names.add(n));
   const err=m=>bad.push('f'+s+' '+len+': '+m),named=t=>POOL.filter(n=>t.includes(n));
@@ -52,8 +52,11 @@ console.log('napisów',ins,'nieprawdziwych',bad,why,'| notatek',notes,'pustych',
   sizes[clues.length]=(sizes[clues.length]||0)+1;if(clues.length<5)err('za mało kartek: '+clues.length);
   if(new Set(clues.filter(c=>c.q<9).map(c=>c.n)).size<4)err('nie każde imię pada');
   const holds=(c,P,f)=>{const r=P[c.n],at=r!=gone&&place[r]==c.a;return[0,r==c.a,r!=c.a,at,!at,r==gone,r!=gone,f==c.n,f!=c.n,P[f]==c.a,P[f]!=c.a][c.q]};
-  const sol=[];for(const P of perms)for(let f=0;f<4;f++){const no=clues.filter(c=>!holds(c,P,f));if(no.length==1)sol.push({P,f,lie:no[0].i})}
+  // ślad na złamanym stemplu: leży na drodze, tuż przed zawałem, i mówi, jakim przedmiotem posłużył się sprawca
+  const sp=X.t_geo(4),tr=sp<0?-1:[/ostrzem/,/szkła/,/oliwę/,/młotku/].findIndex(r=>r.test(str(X.t_trace())));if(sp>=0){const k=[...route].indexOf(sp);if(O[sp]!=4||k<0||T[route[k+1]]!=14)err('stempel nie leży przed zawałem');if(tr!=X.t_tale(1))err('ślad kłamie: '+str(X.t_trace()));if(named(str(X.t_trace())).length)err('imię na stemplu')}
+  {let m=0;for(const P of perms)for(let f=0;f<4;f++)m+=clues.filter(c=>!holds(c,P,f)).length==1;if(sp>=0){traced++;needed+=m>1}}
+  const sol=[];for(const P of perms)for(let f=0;f<4;f++){if(tr>=0&&P[f]!=tr)continue;const no=clues.filter(c=>!holds(c,P,f));if(no.length==1)sol.push({P,f,lie:no[0].i})}
   const x=sol[0];if(sol.length!=1)err('rozwiązań: '+sol.length);else{if(x.P.join()!='0,1,2,3'||x.f!=X.t_tale(1))err('rozwiązanie inne niż prawda '+x.P+' '+x.f);if(x.lie!=X.t_lie())err('kłamie '+x.lie+' a t_lie='+X.t_lie());fells.add(x.f)}}
- console.log('zagadka: jaskiń',seeds,'| kartek na zagadkę',JSON.stringify(sizes),'| rodzaje zdań',JSON.stringify(kinds),'| imion',names.size,'| z zawałem',rubble,'na trasie',onRoad,'| za długich',tooLong,'znaczników',leftover,'| błędów',bad.length);
+ console.log('zagadka: jaskiń',seeds,'| kartek na zagadkę',JSON.stringify(sizes),'| rodzaje zdań',JSON.stringify(kinds),'| imion',names.size,'| ze śladem',traced,'potrzebnym',needed,'| z zawałem',rubble,'na trasie',onRoad,'| za długich',tooLong,'znaczników',leftover,'| błędów',bad.length);
  if(bad.length){console.log(bad.slice(0,12).join('\n'));process.exit(1)}
- if(names.size<12||gones.size<2||fells.size<4||Object.keys(kinds).length<10||rubble<seeds*.95||onRoad<seeds*.8){console.log('za mało zróżnicowane albo brak zawałów');process.exit(1)}}
+ if(names.size<12||gones.size<2||fells.size<4||Object.keys(kinds).length<10||rubble<seeds*.95||onRoad<seeds*.8||traced<seeds*.85||needed<traced*.97){console.log('za mało zróżnicowane albo brak zawałów');process.exit(1)}}
