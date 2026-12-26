@@ -38,7 +38,7 @@ static void dimAll(void){ for(int i=0;i<cols*rows;i++) if(scr[i].g!=HOLE){ scr[i
 static void trophScreen(void){                 // dwie karty: wyniesione Artefakty i znaki. W trakcie wyprawy widać znaki, które rozumie się w niej, poza nią wszystkie poznane.
   int w=ci(cols-2,34,68),x=(cols-w)/2,h=ci(rows-2,12,34),y=ci((rows-h)/2,0,99),n=trof[0],end=y+h-5,th=touchUI?3:1,hw=(w-5)/2; dimAll(); box(x,y,w,h);
   button(x+2,y+1,hw,th,"Artefakty",93,!trophTab); button(x+3+hw,y+1,w-5-hw,th,"Znaki",94,trophTab); int line=y+2+th;
-  if(trophTab){ u32 m=phase==1?lex:lexAll; int per=w>=56?3:2,q=0; for(int z=0;z<ZN_;z++) if(m>>z&1){ int X=x+2+q%per*((w-4)/per),Y=line+q/per; q++; if(Y>=end) break; text(X,Y,SG[z].g,P[ORANGE]); text(X+2,Y,SG[z].nom,P[B5]); }
+  if(trophTab){ u32 m=phase==1?lex:lexAll; int per=w>=56?3:2,q=0; for(int z=0;z<ZN_;z++) if(m>>z&1){ int X=x+2+q%per*((w-2)/per),Y=line+q/per; q++; if(Y>=end) break; text(X,Y,SG[z].g,P[ORANGE]); text(X+2,Y,SG[z].nom,P[B5]); }
     if(!q) wrap(x+2,line,w-4,phase==1?"W tej wyprawie nie rozumiesz jeszcze żadnego.":"Jeszcze żadnego. Sens znaków zdradzają notatki.",P[B4],1,999); button(x+2,y+h-4,12,3,"wróć",11,1); return; }
   if(!n) wrap(x+2,line,w-4,"Jeszcze żadnego. Trofeum to Artefakt wyniesiony na światło.",P[B4],1,999);
   clip1=end;

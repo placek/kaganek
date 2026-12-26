@@ -1,10 +1,12 @@
 // KAGANEK — słownik znaków, notatki i mapy ekspedycji (włączane do core.c).
 // Fabuła jest zagadką. Z ziarna powstaje czwórka z imionami i płcią; każdy nosi co innego (rylec, kompas, flakoniki, młotek).
-// Jedna osoba zawróciła, trzy leżą w jaskini (geolog zawsze), każda w innym miejscu, i ktoś z czwórki zawalił przejście.
+// Jedna osoba zawróciła, trzy leżą w jaskini (geolog i ten z kompasem zawsze), każda w innym miejscu, i ktoś z czwórki zawalił przejście.
 // Przy ciałach nie ma imion: widać tylko przedmiot i miejsce. Imiona łączą z nimi kartki, po jednym zdaniu na kartce,
 // z których dokładnie jedna kłamie. makePuzzle() dobiera je tak, że rozwiązanie jest jedno. Notatka przy wejściu podaje tylko powód wyprawy.
 // Znaki nigdy nie kłamią: stare, ryte mówią o miejscach, świeże, ochrą, o zapasach. Notatki o przejściach też są prawdziwe.
-// Mapy czwórki są wierne w pierwszej połowie drogi; głębiej igła krążyła i rysunek jest odbity albo obrócony.
+// Mapy czwórki są wierne w pierwszej połowie drogi; głębsze rysowano z pamięci i rysunek jest odbity albo obrócony.
+// Północ każdej jaskini wypada gdzie indziej na ekranie (north). Napisy i kartki mówią o prawdziwych stronach świata, znaki tylko je nazywają,
+// a w którą stronę to jest, pokazuje dopiero kompas.
 enum {Z_MAN,Z_FIRE,Z_FLINT,Z_OIL,Z_SHROOM,Z_ART,Z_WATER,Z_GRASS,Z_ROOTS,Z_HALL,Z_CRYSTAL,Z_ROOF,Z_DOOR,Z_N,Z_S,Z_E,Z_W,ZN_};
 // Notatki o znakach nie wymieniają imion ani nie są podpisane, żeby nie zdradzać zagadki. [m|f]: końcówka wg płci piszącego.
 static const struct {const char*g,*nom,*at,*note,*alt;} SG[ZN_]={
@@ -21,10 +23,10 @@ static const struct {const char*g,*nom,*at,*note,*alt;} SG[ZN_]={
   {"◇","kryształ","przy krysztale","◇ to kryształ. Nie odłupuj. Próbowano.","◇ to kryształ. Nie dał się wynieść, nawet nie drgnął."},
   {"∴","kruchy strop","za kruchym stropem","Pod ∴ się nie stoi. Strop nad nim sypie się przy każdym kroku.","∴ to kruchy strop. Na mapie zaznaczony dwa razy, żeby nikt nie zapomniał."},
   {"⋈","tajne przejście","za tajnym przejściem","⋈ nie znaczy ściana. Znaczy: to nie jest ściana.","⋈ to tajne przejście. Pchnij skałę, której nie chcesz pchać."},
-  {"⊤","północ","na północ","⊤ jest od strony północy, ⊥ od południa. Tak przynajmniej mówi igła.","⊤ to północ, ⊥ południe. Zapisuję, żeby nikt potem nie zaprzeczał."},
-  {"⊥","południe","na południe",0,0},
-  {"⊢","wschód","na wschód","⊢ na wschód, ⊣ na zachód. Kreska pokazuje, dokąd iść, a nie skąd.","⊢ to wschód, ⊣ zachód. Kreska wskazuje cel, nie początek. Powtarzam, bo ktoś znów spytał."},
-  {"⊣","zachód","na zachód",0,0}};
+  {"☆","północ","na północ","☆ to północ, ☼ południe. Znak nazywa stronę, ale jej nie pokazuje. Pokazuje ją igła.","☆ to północ, ☼ południe. Gwiazda i słońce, jak na niebie. Tutaj bez igły na nic się nie zdadzą."},
+  {"☼","południe","na południe",0,0},
+  {"◓","wschód","na wschód","◓ to wschód, ◒ zachód. Słońce wstaje, słońce siada. Którędy, powie tylko igła.","◓ to wschód, ◒ zachód. Powtarzam, bo ktoś znów poszedł za znakiem zamiast za igłą."},
+  {"◒","zachód","na zachód",0,0}};
 static u32 lex,lexAll; static int lexNew;       // znaki poznane w tej wyprawie; wszystkie poznane kiedykolwiek na tym urządzeniu (JS przechowuje, nic ich nie usuwa)
 EXPORT(set_lex) void set_lex(u32 v){ lexAll=v&((1u<<ZN_)-1); }
 static u32 pairOf(int z){ return z>=Z_E?3u<<Z_E:z>=Z_N?3u<<Z_N:1u<<z; }
@@ -33,7 +35,9 @@ static void learn(u32 m){
   for(int z=0;z<ZN_;z++) if(n>>z&1){ if(c++) k=cat(b,k,", "); k=cat(b,k,SG[z].g); k=cat(b,k," "); k=cat(b,k,SG[z].nom); } cat(b,k,"."); say(b,0); }
 
 // ── napisy ──
-static int dirOf(int from,int to){ float dx=(to%W-from%W)*.6f; int dy=to/W-from/W; return ab(dx)>ab(dy)?(dx>0?Z_E:Z_W):(dy>0?Z_S:Z_N); }
+static int north;                                 // gdzie na ekranie jest północ: 0 góra, 1 prawo, 2 dół, 3 lewo; z ziarna, stałe przez całą wyprawę
+static int worldDir(int s){ static const u8 Z[4]={Z_N,Z_E,Z_S,Z_W}; return Z[(s-north)&3]; }       // strona ekranu → strona świata
+static int dirOf(int from,int to){ float dx=(to%W-from%W)*.6f; int dy=to/W-from/W; return worldDir(ab(dx)>ab(dy)?(dx>0?1:3):(dy>0?2:0)); }
 static int phrase(char*b,int k,int a,int c){      // „krzemień przy wodzie”, a nieznane znaki jako …
   int ka=lex>>a&1,kc=lex>>c&1; k=cat(b,k,ka?SG[a].nom:"…"); k=cat(b,k," "); return cat(b,k,kc?SG[c].at:"…"); }
 static const char*insHow(int id,int full){ return ins[id].cold?(full?"Świeci w skale: ":"świeci: "):ins[id].col==ORANGE?(full?"Ochrą, świeżo: ":"ochrą: "):full?"Ryte dawno: ":"ryte: "; }
@@ -73,7 +77,7 @@ static const struct {const char*n; u8 f;} NAMES[]={
 #define NNAME ((int)(sizeof NAMES/sizeof*NAMES))
 static const char*const WHY[4]={"zlecenie towarzystwa naukowego","dług, który trzeba spłacić","rodzinna legenda o skarbie","zakład, że ta jaskinia istnieje"};
 // Prawda jaskini. Osoba numer r nosi przedmiot numer r (0 rylec, 1 kompas, 2 flakoniki, 3 młotek).
-// gone: kto zawrócił (nigdy geolog), fell: kto zawalił przejście, place[r]: przy czym leży r (0 ognisko, 1 kryształ, 2 woda).
+// gone: kto zawrócił (nigdy geolog ani ten z kompasem), fell: kto zawalił przejście, place[r]: przy czym leży r (0 ognisko, 1 kryształ, 2 woda).
 static struct {u8 nm[4],why,gone,fell,place[4]; u32 var;} tale;
 static int fem(int n){ return NAMES[tale.nm[n&3]].f; }
 static const char*nameOf(int n){ return NAMES[tale.nm[n&3]].n; }
@@ -88,13 +92,13 @@ static int fmt(char*b,int k,const char*t,int who,int place){   // {X} imię, {p}
 static void makeTale(void){
   int p[4],n=0; while(n<4){ int c=rnd()%NNAME,ok=1; for(int k=0;k<n;k++) ok&=NAMES[p[k]].n[0]!=NAMES[c].n[0]; if(ok) p[n++]=c; }
   for(int k=0;k<4;k++) tale.nm[k]=p[k];
-  tale.why=rnd()%4; tale.gone=rnd()%3; tale.fell=rnd()%4; tale.var=rnd();
+  tale.why=rnd()%4; tale.gone=rnd()%2*2; tale.fell=rnd()%4; tale.var=rnd(); north=rnd()%4;
   int q[3]={0,1,2}; for(int k=2;k>0;k--){ int j=rnd()%(k+1),t=q[k]; q[k]=q[j]; q[j]=t; }
   for(int r=0,k=0;r<4;r++) tale.place[r]=r==tale.gone?3:q[k++]; }
 static const char*bodyDesc(int r){               // co widać przy ciele: przedmiot i miejsce, żadnego imienia
   static char b[200]; static const char*const AT[4]={"z rylcem w dłoni","z kompasem w dłoni","przy pustych flakonikach","z młotkiem w dłoni"},
     *const BY[3]={", obok wypalonego ogniska",", tuż przy krysztale",", nad samą wodą"};
-  int k=cat(b,0,"Leży tu ktoś "); k=cat(b,k,AT[r&3]); k=cat(b,k,BY[tale.place[r&3]%3]); cat(b,k,"."); return b; }
+  int k=cat(b,0,"Leży tu ktoś "); k=cat(b,k,r==1&&!needle?"z pustym futerałem po kompasie":AT[r&3]); k=cat(b,k,BY[tale.place[r&3]%3]); cat(b,k,"."); return b; }
 
 // ── ciała czwórki ──
 static int plainAt(int j){ return (T[j]==FLOOR||T[j]==PAVE||T[j]==RUBBLE||T[j]==GRASS)&&!G[j]&&!O[j]&&!crack[j]; }
@@ -105,7 +109,8 @@ static void placeCrew(void){                     // po obliczeniu veil: ciała l
   static const float AT[3]={.3f,.52f,.74f}; int order[3]={0,1,2},k=0;
   for(int a=2;a>0;a--){ int j=rnd()%(a+1),t=order[a]; order[a]=order[j]; order[j]=t; }
   for(int r=0;r<4;r++){ crew[r].at=-1; crew[r].item=crew[r].life=crew[r].read=0; }
-  geoPick=1;
+  geoPick=needle=1;
+  { int c=tale.gone?1:0; if(order[c]==2){ int j=(c+1+rnd()%2)%3; order[c]=order[j]; order[j]=2; } }                // kompas nigdy przy najgłębszym z ciał: ma się jeszcze przydać
   for(int r=0;r<4;r++){ if(r==tale.gone) continue; int want=(int)(realLen*(AT[order[k++]]+.1f*rf())),found=-1,side=-1;
     for(int t=0;t<600&&found<0;t++){ int i=spot(0,t<300?want:-1); if(i<0||!plainAt(i)||depth(i)||veil[i]>1||!lonely(i,t<200?4:t<450?2:1)) continue;
       int c[8],m=0; for(int q=0;q<8;q++){ int j=i+N8[q]; if(plainAt(j)&&!onRoute(j)) c[m++]=j; } if(!m) continue;
@@ -183,7 +188,7 @@ static const char*const DOUBT[]={
   "Ten sam korytarz narysowany cztery razy. Każdy rysunek staranny i inny.",
   "Grzyby gasną, gdy przechodzimy. Światło lampek je onieśmiela, rzecz jasna.",
   "Policzy[łem|łam] flakoniki. Wyszło o jeden więcej, niż wnios[łem|łam]. Policzę jutro.",
-  "Igła wskazuje w dół. Tak się nie dzieje, więc zapisuję, że wskazuje północ.",
+  "Igła wskazuje północ także wtedy, gdy nikt na nią nie patrzy. Sprawdzi[łem|łam].",
   "Słyszę, jak ktoś czyta na głos do ściany.",
   "Jeśli ktoś to znajdzie: wejście jest wyjściem. Pilnuj, którędy szedłeś.",
   "Komnaty wykuto od środka. Nie rozumiem, dlaczego nikt inny się tym nie martwi."};
@@ -221,7 +226,7 @@ static void fillStory(void){                       // po wygenerowaniu jaskini: 
     if(dk<nd_&&q<.80f){ int d=door[dk++],in=-1; for(int k=0;k<4;k++){ int j=d+N4[k]; if(T[j]!=WALL&&veil[j]<2) in=j; } if(in>=0){
       int w=0; for(int b=-5;b<=5;b++)for(int a=-8;a<=8;a++){ int j=in+b*W+a; if(j<0||j>=N||own[j]!=own[in]) continue; if(O[j]==O_PIT) w=w>4?w:4; else if(O[j]==O_CRYSTAL) w=w>3?w:3; else if(depth(j)) w=w>2?w:2; else if(T[j]==PAVE) w=w>1?w:1; }
       static const char*const R[]={"Nie wszystkie ściany tu są ścianami. ","W komnacie z równą podłogą szukaj uważniej. ","W komnacie z wodą szukaj uważniej. ","W komnacie z kryształem szukaj uważniej. ","Tam, gdzie jest palenisko, szukaj uważniej. "};
-      static const char*const S[]={"Skała od północy","Skała od południa","Skała od wschodu","Skała od zachodu"}; int s=d-in==-W?0:d-in==W?1:d-in==1?2:3;
+      static const char*const S[]={"Skała od północy","Skała od południa","Skała od wschodu","Skała od zachodu"}; int s=worldDir(d-in==-W?0:d-in==W?2:d-in==1?1:3)-Z_N;
       int k=cat(paper[id].s,0,R[w]); k=cat(paper[id].s,k,S[s]); cat(paper[id].s,k," oddaje chłód. Pchnęliśmy ją razem."); paper[id].kind=K_DOOR; continue; } }
     paper[id].kind=K_DOUBT; fmt(paper[id].s,0,DOUBT[doubt++%ND],rnd()%4,0); }
   heard=0; for(int r=0;r<5;r++) ans[r]=-1; for(int k=0;k<8;k++) chartOn[k]=0;
@@ -245,4 +250,4 @@ static int burnMap(int id){                         // zwraca, czy rysunek był 
   for(int k=1;k<=nchart;k++) if(chartOn[k]) drawChart(k); return was; }
 static void readMap(int id){
   if(id<1||id>nchart) return; int f=chart[id].flip; chartOn[id]=1; drawChart(id);
-  say(f?"Rysunek okolicy. Na marginesie dopisek: „igła znów krąży”.":"Rysunek okolicy. Na marginesie dopisek: „igła spokojna”.",3); hideMem=0; }
+  say(f?"Rysunek okolicy. Na marginesie dopisek: „rysowane z pamięci”.":"Rysunek okolicy. Na marginesie dopisek: „rysowane przy kompasie”.",3); hideMem=0; }
