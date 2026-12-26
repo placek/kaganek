@@ -9,7 +9,7 @@ static const struct {void*p;int n;} PART[]={
   #define V(x) {&x,sizeof x}
   V(rs),V(px),V(py),V(turns),V(used),V(lampOn),V(fuel),V(hideMem),V(fuelStage),V(burns),V(air),V(felt),V(mode),V(hand),V(sel),V(nbag),V(bag),V(bag0),
   V(hood),V(paperT),V(adapt),V(blind),V(wick),V(wickN),V(artShift),V(zoneT),V(alarm_),V(wisp),V(guide),V(guideMet),V(guideGo),V(guideTo),V(gapSeen),
-  V(bodyN),V(bodyRead),V(crew),V(geoPick),V(lastRead),V(accused),V(heard),V(ans),V(lex),V(seen),V(hall),V(paper),V(chartOn),V(anySketch)
+  V(bodyN),V(bodyRead),V(crew),V(geoPick),V(needle),V(lastRead),V(accused),V(heard),V(ans),V(lex),V(seen),V(hall),V(paper),V(chartOn),V(anySketch)
   #undef V
 };
 // Plansze. mem jest pierwsza: mówi koderowi, gdzie gracz był, a poza tymi miejscami rzadko coś się zmienia.

@@ -20,20 +20,21 @@ EXPORT(swipe) int swipe(int d,int first){
 static int seenCell(int i){ return mem[i]&&(vis[i]||(remember&&!hideMem&&sure[i])); }
 static int mayWalk(int i){ return seenCell(i)&&(!opaque(i)||(T[i]==TALL&&i==walkTo))&&depth(i)<2&&!danger(i)&&T[i]!=EXIT; }
 static int nextStep(void){                           // kierunek pierwszego kroku najkrótszej drogi albo -1
-  static int d[N],q[N]; int me=AT(px,py),a=0,b=0; for(int i=0;i<N;i++) d[i]=0; q[b++]=walkTo; d[walkTo]=1;
+  static int d[N],q[N]; int me=AT(px,py),a=0,b=0; if(!mayWalk(walkTo)) return -1;      /* cel mógł się po drodze zapalić */ for(int i=0;i<N;i++) d[i]=0; q[b++]=walkTo; d[walkTo]=1;
   while(a<b){ int i=q[a++]; for(int k=0;k<4;k++){ int j=i+GO[k]; if(j==me) return (k+2)&3; if(!d[j]&&mayWalk(j)){ d[j]=1; q[b++]=j; } } } return -1; }
 static int nearest(int to){                          // dokąd da się dojść najbliżej wskazanego pola; to samo pole, gdy nigdzie bliżej
   static u8 d[N]; static int q[N]; int me=AT(px,py),a=0,b=0,best=me,bd=1<<30; for(int i=0;i<N;i++) d[i]=0; q[b++]=me; d[me]=1;
   while(a<b){ int i=q[a++],dx=i%W-to%W,dy=i/W-to/W,s=dx*dx+dy*dy; if(s<bd){ bd=s; best=i; } for(int k=0;k<4;k++){ int j=i+GO[k]; if(!d[j]&&mayWalk(j)){ d[j]=1; q[b++]=j; } } } return best; }
 static int knownN(void){ int n=0; for(int i=0;i<N;i++) n+=known[i]&&(G[i]||O[i]); return n; }
+static int trod[N],trodN;                          // pola przebyte w tym marszu: widok zmienia się z każdym krokiem, więc bez tego droga potrafi zawracać w kółko
 EXPORT(walk) int walk(void){                         // jeden krok marszu; 0: stop
-  if(walkTo<0||phase!=1||help||riddle||mode) return 0; int d=nextStep(); if(d<0){ walkTo=-1; return 0; }
-  int me=AT(px,py),l=lgn,k=knownN(); found=0; doAct(d); if(AT(px,py)==me||AT(px,py)==walkTo||lgn!=l||found||knownN()>k||phase!=1){ if(phase==1&&lgn==l&&!found&&knownN()>k&&AT(px,py)!=walkTo){ int g=0; for(int i=0;i<4;i++) g|=danger(AT(px,py)+GO[i])!=0; if(!g) setTip("Widać coś nowego."); } walkTo=-1; return 0; } return 1; }
+  if(walkTo<0||phase!=1||help||riddle||mode) return 0; int d=nextStep(),me=AT(px,py); if(d<0||trod[me+GO[d]]==trodN){ walkTo=-1; return 0; } trod[me]=trodN;
+  int l=lgn,k=knownN(); found=0; doAct(d); if(AT(px,py)==me||AT(px,py)==walkTo||lgn!=l||found||knownN()>k||phase!=1){ if(phase==1&&lgn==l&&!found&&knownN()>k&&AT(px,py)!=walkTo){ int g=0; for(int i=0;i<4;i++) g|=danger(AT(px,py)+GO[i])!=0; if(!g) setTip("Widać coś nowego."); } walkTo=-1; return 0; } return 1; }
 static int cellAt(int x,int y){ if(x<mx0||y<my0||x>=mx0+mpw||y>=my0+mph) return -1; int c=camx+(int)fl((x-mx0-mox)/(float)mcw),r=camy+(int)fl((y-my0-moy)/(float)mch); return IN(c,r)?AT(c,r):-1; }
 EXPORT(tap) int tap(int x,int y){                    // 1: ruszył marsz. Obok: krok. W siebie: to, co leży pod nogami, albo czekanie. Dalej: marsz najbliżej, jak się da.
   walkTo=-1; int i=cellAt(x,y),me=AT(px,py); if(i<0||phase!=1||help||riddle) return 0; closeAll(); if(i==me){ Act o[ACTS]; actions(o); doAct(o[A_HAND].code>=0?5:4); return 0; }
   for(int k=0;k<4;k++) if(i==me+GO[k]){ swipe(k,1); return 0; }
-  if(i<W||i>=N-W) return 0; walkTo=i; walkTo=nearest(i); if(walkTo==me||nextStep()<0){ walkTo=-1; setTip("Bliżej się stąd nie podejdzie."); return 0; } return 1; }
+  if(i<W||i>=N-W) return 0; walkTo=i; walkTo=nearest(i); if(walkTo==me||nextStep()<0){ walkTo=-1; setTip("Bliżej się stąd nie podejdzie."); return 0; } trodN++; return 1; }
 EXPORT(stop) void stop(void){ walkTo=-1; }
 
 // ── plecak: przeciąganie klocków ──
@@ -88,7 +89,7 @@ static void sheet(void){                             // plecak: siatka, pod nią
   for(int i=0;i<n;i++) key(i*w/n,by,(i+1)*w/n-i*w/n,3,o[i].a,o[i].b,o[i].code,o[i].on);
   if(nbag){ key(0,by+3,c,3,"Upuść","",7,r); key(c,by+3,c,3,"Przełóż","",9,r); key(2*c,by+3,w-2*c,3,"Zamknij","",56,0); } else key(0,by+3,w,3,"Zamknij","",56,0); }
 static void touchScreen(void){
-  int X,Y,Wd,Ht; pane(&X,&Y,&Wd,&Ht); nbtn=0; for(int y=Y;y<Y+Ht;y++)for(int x=X;x<X+Wd;x++) scr[y*cols+x].g=HOLE; aim();
+  int X,Y,Wd,Ht; pane(&X,&Y,&Wd,&Ht); nbtn=0; for(int y=Y;y<Y+Ht;y++)for(int x=X;x<X+Wd;x++) scr[y*cols+x].g=HOLE; aim(); northMark(X,Y,Wd);
   Act o[ACTS]; actions(o); int lk=lampOn?0:-1; const char*wk=wick?"podkręć":"skręć",*hd=hood?"Odsłoń":"Zasłoń";
   if(touchUI==1){
     panel(0,0,cols,2); text(1,0,"Kaganek",P[YELLOW]); int e=text(1,1,"Lampka: ",P[B3]); text(e,1,lampText(),lampOn&&fuel>=30?P[B4]:P[ORANGE]); key(cols-6,0,6,2,"?","",16,0);

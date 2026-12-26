@@ -79,6 +79,12 @@ function atlas(map,cw,ch){
     else if(e>=0)c.fillRect(0,0,cw*(8-e)/8,ch);
     else if('▂▃▄▅▆▇'.includes(s)){const q=Math.round(ch*('▂▃▄▅▆▇'.indexOf(s)+2)/8);c.fillRect(0,ch-q,cw,q)}      // poziom oliwy
     else if('▕▁⌟'.includes(s)){if(s!=='▁')c.fillRect(cw-lw,0,lw,ch);if(s!=='▕')c.fillRect(0,ch-lw,cw,lw)}
+    else if('☆☼◓◒'.includes(s)){                 // strony świata: gwiazda, słońce, słońce wstaje, słońce siada
+      const r=Math.min(cw*.44,ch*.26),X0=cw/2,Y0=ch*.52,A=Math.PI;c.save();c.strokeStyle='#fff';c.lineWidth=Math.max(1,ch/16);c.beginPath();
+      if(s==='☆'){for(let i=0;i<8;i++){const q=i&1?r*.36:i&2?r*1.05:r*1.45,t=i*A/4;c.lineTo(X0+q*Math.sin(t),Y0-q*Math.cos(t))}c.fill()}
+      else if(s==='☼'){c.arc(X0,Y0,r*.5,0,2*A);c.fill();c.beginPath();for(let i=0;i<8;i++){const t=i*A/4;c.moveTo(X0+r*.75*Math.sin(t),Y0-r*.75*Math.cos(t));c.lineTo(X0+r*1.15*Math.sin(t),Y0-r*1.15*Math.cos(t))}c.stroke()}
+      else{c.arc(X0,Y0,r*.92,0,2*A);c.stroke();c.beginPath();c.arc(X0,Y0,r*.92,s==='◓'?A:0,s==='◓'?2*A:A);c.fill()}
+      c.restore()}
     else if(s>'⊀'||'∴△◉◇∿'.includes(s)){c.save();c.font=`${fs*.95}px Iosevka,monospace`;c.fillText(s,cw/2,base,cw);c.restore()}
     else if('ĆŃÓŚŹŻ'.includes(s)){c.save();c.translate(0,base);c.scale(1,.86);c.fillText(s,cw/2,0);c.restore()}   // żeby kreska nad wielką literą nie wychodziła poza pole
     else c.fillText(s,cw/2,s==='*'||s==='~'||s==='^'||s==='"'||s==="'"?base+ch*({'*':0,'~':0,'^':.14,'"':.12,"'":.12}[s]):base);

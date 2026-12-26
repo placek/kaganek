@@ -7,15 +7,17 @@ X.init(0,3);X.recolor();X.charset();X.resize(1280,800,11,20);X.zoom(11,20);
 const start=(s,l)=>{if(X.get(5)==1){X.act(16);X.act(20)}else if(X.get(5)>1)X.act(12);const b=new Uint8Array(mem(),X.seed_ptr(),16);b.fill(0);[...s].forEach((c,i)=>b[i]=c.charCodeAt(0));X.set_len(l);X.act(74)};
 const ALL=(1<<17)-1;
 if(process.argv[2]){X.set_lex(+(process.argv[4]??ALL));start(process.argv[2],+process.argv[3]);for(let i=1;i<X.t_n(3);i++){const t=str(X.t_ins(i));if(t)console.log('napis:',t)}for(let i=1;i<=X.get(34);i++)console.log('notatka:',str(X.t_note(i)));console.log('map',X.get(35));console.log('wejście:',X.t_ent(),'kłamie:',X.t_lie(),'ciała:',[0,1,2,3].filter(r=>X.t_crew(r)>=0).map(r=>str(X.t_body(r))).join(' / '));process.exit()}
-let ins=0,bad=0,notes=0,empty=0,maps=0,why={};const THING={'krzemień':[2,3],'oliwa':[2,1],'grzyb':[2,2]},DIR={'na północ':[0,-1],'na południe':[0,1],'na wschód':[1,0],'na zachód':[-1,0]};
-for(let s=0;s<120;s++){const len=[100,200,400,900][s%4];X.set_lex(ALL);start('s'+s,len);const T=u8(0).slice(),G=u8(2).slice(),O=u8(1).slice(),C=u8(8).slice();
+let ins=0,bad=0,notes=0,empty=0,maps=0,why={};const THING={'krzemień':[2,3],'oliwa':[2,1],'grzyb':[2,2]},SIDE=[[0,-1],[1,0],[0,1],[-1,0]],ZONE=['północ','wschód','południe','zachód'],norths=[0,0,0,0];let doors=0;
+for(let s=0;s<120;s++){const len=[100,200,400,900][s%4];X.set_lex(ALL);start('s'+s,len);const nor=X.t_geo(3),DIR=Object.fromEntries(ZONE.map((z,i)=>['na '+z,SIDE[(i+nor)%4]]));norths[nor]++;const T=u8(0).slice(),G=u8(2).slice(),O=u8(1).slice(),C=u8(8).slice();
  for(let i=1;i<X.t_n(3);i++){const t=str(X.t_ins(i));if(!t)continue;ins++;const at=X.t_insat(i);
   for(const f of t.slice(t.indexOf('„')+1,t.indexOf('”')).split(', ')){const th=Object.keys(THING).find(k=>f.startsWith(k)),d=Object.keys(DIR).find(k=>f.endsWith(k));
    const hit=j=>th?G[j]==THING[th][1]:f.startsWith('Artefakt')?G[j]==6:f.startsWith('woda')?T[j]==4||T[j]==10:f.startsWith('korzenie')?T[j]==6:f.startsWith('komnata')?T[j]==11:f.startsWith('kryształ')?O[j]==2:f.startsWith('kruchy')?C[j]>0:f.startsWith('tajne')?T[j]==13:f.startsWith('ogień')?G[j]==7||O[j]==1:f.startsWith('człowiek')?O[j]==3:false;
    let ok=false;for(let j=0;j<N&&!ok;j++){if(!hit(j))continue;const dx=(j%W-(at%W))*.6,dy=(j/W|0)-(at/W|0);if(d){const[a,b]=DIR[d];ok=a?dx*a>0&&Math.abs(dx)>=Math.abs(dy)-1.3:dy*b>0&&Math.abs(dy)>=Math.abs(dx)-1.3}else ok=true}
    if(!ok){bad++;why[f]=(why[f]||0)+1}}}
- notes+=X.get(34);maps+=X.get(35);for(let i=1;i<=X.get(34);i++)if(!str(X.t_note(i)))empty++}
-console.log('napisów',ins,'nieprawdziwych',bad,why,'| notatek',notes,'pustych',empty,'| map',maps);
+ notes+=X.get(34);maps+=X.get(35);for(let i=1;i<=X.get(34);i++)if(!str(X.t_note(i)))empty++;
+ // kartka o tajnym przejściu: skała od podanej strony świata, po przełożeniu na ekran, naprawdę jest przejściem
+ for(let i=1;i<=X.get(34);i++){const m=str(X.t_note(i)).match(/Skała od (północy|wschodu|południa|zachodu)/);if(!m)continue;doors++;const[a,b]=SIDE[(['północy','wschodu','południa','zachodu'].indexOf(m[1])+nor)%4];if(!T.some((t,j)=>t==13&&![0,9,13].includes(T[j-a-b*W]))){bad++;why['drzwi '+m[1]]=1}}}
+console.log('napisów',ins,'nieprawdziwych',bad,why,'| notatek',notes,'pustych',empty,'| map',maps,'| kartek o przejściach',doors,'| północ: góra, prawo, dół, lewo',norths.join());if(bad||norths.some(n=>n<12)||!doors)process.exit(1);
 
 // ── zagadka ──
 // Test rozwiązuje ją sam: bierze z mapy, przy czym leży które ciało, a z kartek zdania (t_claim: rodzaj<<16|osoba<<8|co).
@@ -33,7 +35,7 @@ console.log('napisów',ins,'nieprawdziwych',bad,why,'| notatek',notes,'pustych',
   // ciała: trzy, geolog zawsze, każde przy czym innym, bez imion
   const place=[0,1,2,3].map(r=>{const c=X.t_crew(r);if(c<0)return -1;if(O[c]!=3)err('brak ciała '+r);const f=new Set();for(const d of[1,-1,W,-W,W+1,W-1,-W+1,-W-1]){if(O[c+d]==1)f.add(0);if(O[c+d]==2)f.add(1);if(T[c+d]==3)f.add(2)}
    if(f.size!=1){err('niejasne miejsce ciała '+r+' '+[...f]);return -2}const B=str(X.t_body(r));if(named(B).length)err('imię przy ciele: '+B);if(!B.includes(['obok wypalonego ogniska','przy krysztale','nad samą wodą'][[...f][0]]))err('opis nie zgadza się z miejscem: '+B);return[...f][0]});
-  const gone=place.indexOf(-1);if(place.filter(x=>x>=0).length!=3||gone==3||gone<0){err('ciała '+place);continue}gones.add(gone);
+  const gone=place.indexOf(-1);if(place.filter(x=>x>=0).length!=3||gone==3||gone==1||gone<0||!X.t_geo(2)){err('ciała '+place);continue}gones.add(gone);
   const ent=X.t_ent();if(!ent){err('brak notatki przy wejściu');continue}
   let at=-1;for(let j=0;j<N;j++)if(G[j]==12&&gl[j]==ent){at=j;break}
   const d=Math.max(Math.abs(at%W-home%W),Math.abs((at/W|0)-(home/W|0)));if(at<0||d>5)err('notatka przy wejściu za daleko: '+d);
@@ -54,4 +56,4 @@ console.log('napisów',ins,'nieprawdziwych',bad,why,'| notatek',notes,'pustych',
   const x=sol[0];if(sol.length!=1)err('rozwiązań: '+sol.length);else{if(x.P.join()!='0,1,2,3'||x.f!=X.t_tale(1))err('rozwiązanie inne niż prawda '+x.P+' '+x.f);if(x.lie!=X.t_lie())err('kłamie '+x.lie+' a t_lie='+X.t_lie());fells.add(x.f)}}
  console.log('zagadka: jaskiń',seeds,'| kartek na zagadkę',JSON.stringify(sizes),'| rodzaje zdań',JSON.stringify(kinds),'| imion',names.size,'| z zawałem',rubble,'na trasie',onRoad,'| za długich',tooLong,'znaczników',leftover,'| błędów',bad.length);
  if(bad.length){console.log(bad.slice(0,12).join('\n'));process.exit(1)}
- if(names.size<12||gones.size<3||fells.size<4||Object.keys(kinds).length<10||rubble<seeds*.95||onRoad<seeds*.8){console.log('za mało zróżnicowane albo brak zawałów');process.exit(1)}}
+ if(names.size<12||gones.size<2||fells.size<4||Object.keys(kinds).length<10||rubble<seeds*.95||onRoad<seeds*.8){console.log('za mało zróżnicowane albo brak zawałów');process.exit(1)}}

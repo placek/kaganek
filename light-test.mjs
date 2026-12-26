@@ -4,7 +4,7 @@ const X=(await WebAssembly.instantiate(fs.readFileSync('core.wasm'))).instance.e
 const str=p=>{const b=new Uint8Array(mem(),p);return dec.decode(b.subarray(0,b.indexOf(0)))},u8=k=>new Uint8Array(mem(),X.t_ptr(k),N),me=()=>X.get(9)*W+X.get(8);
 X.init(0,3);X.recolor();X.charset();X.resize(1280,800,11,20);X.zoom(11,20);
 const start=(s,l)=>{if(X.get(5)==1){X.act(16);X.act(20)}else if(X.get(5)>1)X.act(12);const b=new Uint8Array(mem(),X.seed_ptr(),16);b.fill(0);[...s].forEach((c,i)=>b[i]=c.charCodeAt(0));X.set_len(l);X.act(74)};
-const SHROOM=2,FLINT=3,GLINT=15,NOTE=12,READ=13,MAP=14,bad=[],log=(n=4)=>[...Array(n).keys()].map(k=>str(X.t_log(k))).join(' | '),bag=()=>[...Array(X.get(1)).keys()].map(e=>X.bag_at(e)&15);
+const SHROOM=2,FLINT=3,GLINT=15,NOTE=12,READ=13,MAP=14,bad=[],log=(n=4)=>[...Array(n).keys()].map(k=>str(X.t_log(k))).join(' | '),bag=()=>[...Array(X.get(1)).keys()].map(e=>X.bag_at(e)&31);
 const lit=i=>X.light_at(i%W,i/W|0),route=()=>new Int32Array(mem(),X.t_ptr(5),X.t_n(0)).slice();
 // spokojne miejsce na trasie: pole i jego wschodni sąsiad to gołe dno, w pobliżu żadnego obcego światła
 const calm=()=>{const T=u8(0),G=u8(2),O=u8(1),r=route();X.t_set(4,0);X.t_set(3,0);for(let k=r.length>>1;k<r.length-6;k++){const c=r[k];if(T[c]!=1||T[c+1]!=1||G[c]||G[c+1]||O[c]||O[c+1])continue;X.t_set(1,c);if(lit(c)==0)return c}return -1};

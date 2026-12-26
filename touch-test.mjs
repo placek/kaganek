@@ -5,7 +5,7 @@ X.init(0,3);X.recolor();X.charset();X.resize(1280,800,11,20);X.zoom(11,20);
 let zones=0,roofs=0,bodies=0,al=0,burnt=0,air=0,win=0,lose=[],turns=0;const t0=performance.now();
 // Losowe stukanie w mapę: marsz (stuknięcie dalej niż o pole) nie może zgasić lampki wodą, poparzyć, wejść pod świeżo spękany strop ani wyprowadzić z jaskini.
 X.resize(780,1688,19,35);X.set_touch(1,0);X.zoom(19,35);
-let sd=7;const rnd=n=>(sd=sd*1103515245+12345&0x7fffffff,(sd>>8)%n);let steps=0,walks=0,bad=[],stuck=0;
+let sd=+(process.env.SEED||7);const rnd=n=>(sd=sd*1103515245+12345&0x7fffffff,(sd>>8)%n);let steps=0,walks=0,bad=[],stuck=0;
 for(let s=0;s<60;s++){if(X.get(5)>1)X.act(20);if(X.get(5)===1){X.act(16);X.act(20)}enc('t'+s);X.set_len([60,150,300,900][s%4]);X.act(74);if(X.get(5)!==1){bad.push('start '+s);continue}
  const route=new Int32Array(X.memory.buffer,X.t_ptr(5),X.t_n(0)).slice();
  for(let q=0;q<40&&X.get(5)===1;q++){ if(q%8===0){X.t_set(1,route[rnd(route.length)]);X.t_set(0,300);X.t_set(4,1);} for(let i=0;i<30;i++)X.frame(.05,1);
