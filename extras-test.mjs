@@ -4,7 +4,7 @@ const X=(await WebAssembly.instantiate(fs.readFileSync('core.wasm'))).instance.e
 const str=p=>{const b=new Uint8Array(mem(),p);return dec.decode(b.subarray(0,b.indexOf(0)))},u8=k=>new Uint8Array(mem(),X.t_ptr(k),N),me=()=>X.get(9)*W+X.get(8);
 X.init(0,3);X.recolor();X.charset();X.resize(1280,800,11,20);X.zoom(11,20);
 const start=(s,l)=>{if(X.get(5)==1){X.act(16);X.act(20)}else if(X.get(5)>1)X.act(12);const b=new Uint8Array(mem(),X.seed_ptr(),16);b.fill(0);[...s].forEach((c,i)=>b[i]=c.charCodeAt(0));X.set_len(l);X.act(74)};
-const ALL_=(1<<17)-1,PICK=10,SHARD=11,NOTE=12,bag=()=>[...Array(X.get(1)).keys()].map(e=>X.bag_at(e)&15),use=e=>{X.act(21+e);X.act(6)},bad=[];
+const ALL_=(1<<17)-1,PICK=10,SHARD=11,NOTE=12,bag=()=>[...Array(X.get(1)).keys()].map(e=>X.bag_at(e)&31),use=e=>{X.act(21+e);X.act(6)},bad=[];
 const log=()=>[0,1,2,3].map(n=>str(X.t_log(n))).join(' | ');
 // 1. w każdej jaskini leży geolog z kilofem i jest choć jeden kryształ; kilof → kryształ → odłamek, raz
 {let caves=0,noGeo=0,noCrystal=0,took=0,mined=0,dark=0;for(let s=0;s<120;s++){start('g'+s,[60,150,300,900][s%4]);caves++;
@@ -76,4 +76,11 @@ const log=()=>[0,1,2,3].map(n=>str(X.t_log(n))).join(' | ');
    X.t_set(3,1);first+=go(c-3,c+3);again+=go(c-3,c+3);
    for(let k=0;k<X.get(26);k++)if(/pod stop/i.test(str(X.t_log(k))))said++}
  console.log('pod stopami: prób',n,'marsz stanął',first,'ponownie',again,'wiersz mówi',line,'dziennik',said);if(n<40||first<n*.9||again>n*.1||line<first||said)bad.push('pod stopami: '+[n,first,again,line,said])}
+// 7. kompas leży przy ciele w każdej jaskini; niesiony pokazuje północ tej jaskini, ale nie po ciemku i nie spod trzech warstw
+{const C=16,A='▲►▼◄',seen=[0,0,0,0];let n=0,took=0,ok=0,quiet=0,back=0;const mark=()=>{X.frame(.02);for(let y=0;y<X.t_scr(3);y++){let r='';for(let x=0;x<X.t_scr(2);x++)r+=String.fromCodePoint(X.t_ch(x,y)||32);const m=r.match(/północ ([▲►▼◄])/);if(m)return A.indexOf(m[1])}return-1};
+ for(let s=0;s<60;s++){start('c'+s,[60,150,300,900][s%4]);n++;const c=X.t_crew(1);if(c<0||!X.t_geo(2))continue;X.t_set(4,0);X.t_set(0,300);X.t_set(3,1);X.t_set(1,c);if(mark()>=0)bad.push('c'+s+': strzałka bez kompasu');
+  X.act(5);if(X.get(10)==4)X.act(12);if(bag().join()!=''+C||X.t_geo(2)){bad.push('c'+s+': nie wziął kompasu: '+bag()+' '+log());continue}took++;if(!/futerałem/.test(str(X.t_body(1))))bad.push('c'+s+': ciało nadal z kompasem');
+  const v=X.t_geo(3);if(mark()==v){ok++;seen[v]++}X.t_set(3,0);const d=mark();X.t_set(3,1);
+  X.t_set(4,0);X.t_set(2,C);for(let k=0;k<3;k++){X.t_set(2,9)}const cov=X.t_cover(0);if((cov<3)==(mark()==v))quiet++;back+=d<0}
+ console.log('kompas: jaskiń',n,'wzięty',took,'wskazuje dobrze',ok,'po ciemku milczy',back,'zależy od warstw',quiet,'| strony',seen.join());if(took<n||ok<n||quiet<n||back<n*.6||seen.some(q=>!q))bad.push('kompas: '+[n,took,ok,back,quiet,seen])}
 if(bad.length){console.log(bad.slice(0,15).join('\n'));process.exit(1)}

@@ -9,7 +9,7 @@ const calm=()=>{X.t_set(0,300);X.t_set(3,1);X.t_set(6,0);X.t_set(5,0)};
 // własne, niezależne od gry kształty i reguły
 const dot=['x'],bar=['x','x','x'],ell=['x.','x.','xx'],SH={1:ell,2:['xxx','.x.'],3:dot,4:dot,5:bar,6:['xx','xx','xx'],7:bar,8:bar,9:ell,10:['xxxx','xxxx','.xx.','.xx.','.xx.'],11:dot,12:dot,13:dot,14:['xx','xx'],15:dot};
 const turn=s=>[...s[0]].map((_,x)=>s.map(r=>r[x]).reverse().join('')),shape=(k,r)=>{let s=SH[k];for(;r--;)s=turn(s);const o=[];s.forEach((l,y)=>[...l].forEach((c,x)=>c=='x'&&o.push([x,y])));return o};
-const items=()=>[...Array(X.get(1)).keys()].map(e=>{const v=X.bag_at(e),k=v&15,x=v>>4&15,y=v>>8&15,r=v>>12&3;return{e,k,x,y,r,c:shape(k,r).map(([a,b])=>[a+x,b+y])}});
+const items=()=>[...Array(X.get(1)).keys()].map(e=>{const v=X.bag_at(e),k=v&31,x=v>>5&15,y=v>>9&15,r=v>>13&3;return{e,k,x,y,r,c:shape(k,r).map(([a,b])=>[a+x,b+y])}});
 const grid=l=>{const g=Array.from({length:BH},()=>Array(BW).fill(-1));for(const i of l)for(const[x,y]of i.c){if(x>=BW||y>=BH)return null;if(g[y][x]>=0)return null;g[y][x]=i.e}return g};
 const check=w=>{const l=items(),g=grid(l);if(!g){bad.push(w+': rzeczy nachodzą na siebie');return l}const ok=new Set();for(let up=1;up;){up=0;for(const i of l)if(!ok.has(i.e)&&i.c.some(([x,y])=>y==BH-1||(g[y+1][x]!=i.e&&ok.has(g[y+1][x])))){ok.add(i.e);up=1}}
  if(ok.size<l.length)bad.push(w+': coś wisi w powietrzu '+JSON.stringify(l.map(i=>[i.k,i.x,i.y,i.r])));for(const i of l){i.cov=0;for(let y=0;y<i.y;y++)i.cov+=g[y].some(v=>v>=0&&v!=i.e);if(X.t_cover(i.e)!=i.cov)bad.push(w+': warstwy '+X.t_cover(i.e)+' zamiast '+i.cov)}return l};
@@ -21,9 +21,9 @@ for(let s=0;s<30;s++){start('b'+s);
   if(what<5){const k=kinds[rnd(kinds.length)];X.t_set(5,k);X.act(5);
    if(X.get(10)!=4){noFit++;for(let r=0;r<4;r++)for(let x=0;x<BW;x++)if(shape(k,r).every(([a])=>a+x<BW)&&land(l,k,r,x)>=0){bad.push(w+': miejsce było, a nie wzięło '+k);r=x=9}if(X.get(3)!=t)bad.push(w+': odmowa kosztuje turę');continue}
    for(let n=rnd(7);n--;)X.act([1,3,15,0][rnd(4)]);const h=items().at(-1),y=land(l,k,h.r,h.x);if(X.get(3)!=t)bad.push(w+': układanie w ręku zabiera czas');
-   if(rnd(5)==0){X.act(11);left++;if(X.get(10)||X.get(3)!=t||!same(items(),l)||(X.tile(X.get(8),X.get(9))>>8&15)!=k)bad.push(w+': zostawienie zmieniło plecak albo ziemię');continue}
+   if(rnd(5)==0){X.act(11);left++;if(X.get(10)||X.get(3)!=t||!same(items(),l)||(X.tile(X.get(8),X.get(9))>>8&31)!=k)bad.push(w+': zostawienie zmieniło plecak albo ziemię');continue}
    X.act(12);if(y<0){if(X.get(10)!=4||X.get(3)!=t)bad.push(w+': weszło tam, gdzie nie ma drogi');X.act(11);continue}
-   put++;const m=items().at(-1);if(m.y!=y||m.x!=h.x||X.get(10)||X.get(3)!=t+1||(X.tile(X.get(8),X.get(9))>>8&15))bad.push(w+': wylądowało '+[m.x,m.y]+' zamiast '+[h.x,y]+' albo zły koszt '+(X.get(3)-t));check(w+' po');continue}
+   put++;const m=items().at(-1);if(m.y!=y||m.x!=h.x||X.get(10)||X.get(3)!=t+1||(X.tile(X.get(8),X.get(9))>>8&31))bad.push(w+': wylądowało '+[m.x,m.y]+' zamiast '+[h.x,y]+' albo zły koszt '+(X.get(3)-t));check(w+' po');continue}
   if(!l.length)continue;const i=l[rnd(l.length)];max=Math.max(max,i.cov);
   if(what<7){X.act(21+i.e);X.act(9);if(i.cov>2){deny++;if(X.get(10)||X.get(3)!=t)bad.push(w+': dało się chwycić zasypane');continue}
    if(X.get(10)!=4){bad.push(w+': nie chwyciło '+i.cov);continue}for(let n=rnd(6);n--;)X.act([1,3,15][rnd(3)]);if(X.get(3)!=t)bad.push(w+': przesuwanie zabiera czas');

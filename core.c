@@ -127,7 +127,7 @@ EXPORT(recolor) void recolor(void){
 #define MMR 150
 // Kolejność znaków w atlasie; JS czyta ten napis i rysuje maski w tej kolejności.
 static const char CHARSET[]=" !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~"
-  "ąćęłńóśźżĄĆĘŁŃÓŚŹŻ–„”·×▲►▼◄─│┌┐└┘├┤┬┴█▏▎▍▌▋▊▉▕▁▂▃▄▅▆▇⌟…⊙∴⋔⋈Ψ△◉◇∿ϟ⊚∩▽◈⊥⊤Ω⋮−⊢⊣";
+  "ąćęłńóśźżĄĆĘŁŃÓŚŹŻ–„”·×▲►▼◄─│┌┐└┘├┤┬┴█▏▎▍▌▋▊▉▕▁▂▃▄▅▆▇⌟…⊙∴⋔⋈Ψ△◉◇∿ϟ⊚∩▽◈Ω⋮−☆☼◓◒";
 static u16 cps[GLYPHS]; static int ncp;
 typedef struct {C3 bg,fg; u8 g;} Cell;
 typedef struct {u32 bg,fg; u8 g;} Out;
@@ -156,7 +156,7 @@ static int wrap(int x,int y,int w,const char*s,C3 fg,int draw,int reveal){
 
 // ───────── świat ─────────
 enum {O_NONE,O_PIT,O_CRYSTAL,O_BODY};                             // stałe elementy
-enum {I_NONE,I_FLASK,I_SHROOM,I_FLINT,I_PEBBLE,I_BONE,I_SEAL,I_TORCH,I_STUB,I_STONE,I_PICK,I_SHARD,I_NOTE,I_READ,I_MAP,I_GLINT,IN_};   // to, co można nieść
+enum {I_NONE,I_FLASK,I_SHROOM,I_FLINT,I_PEBBLE,I_BONE,I_SEAL,I_TORCH,I_STUB,I_STONE,I_PICK,I_SHARD,I_NOTE,I_READ,I_MAP,I_GLINT,I_COMPASS,IN_};   // to, co można nieść
 // Kształty w plecaku. Przedmioty o tym samym kształcie bywają w półmroku mylone.
 enum {S_DOT,S_BAR,S_ELL,S_TEE,S_BOX,S_SQ,S_PICK,SN};
 #define CELLS 14           // największy klocek: kilof
@@ -178,7 +178,8 @@ static const Kind K[IN_]={{"","",' ',0,B4,""},
   {"notatka","notatkę",'=',S_DOT,B7,"notatka, przeczytasz ją klawiszem R"},
   {"stara kartka","starą kartkę",'=',S_DOT,B4,"przeczytana kartka"},
   {"kawałek mapy","kawałek mapy",'[',S_SQ,B7,"kawałek mapy, obejrzysz go klawiszem R"},
-  {"odblaskowy kamyk","odblaskowy kamyk",'o',S_DOT,B7,"kamyk, który odbija światło; widać go z daleka"}};
+  {"odblaskowy kamyk","odblaskowy kamyk",'o',S_DOT,B7,"kamyk, który odbija światło; widać go z daleka"},
+  {"kompas","kompas",'N',S_DOT,B7,"kompas, igła pokazuje północ"}};
 // Napisy i rysunki na skale tworzy generator: mark[i] wskazuje wiersz, mpos[i] numer znaku w napisie.
 static struct {const char*sign,*text;int col,at,n;u8 sg[6],cold;char buf[28];} ins[MARKS];   // n: liczba znaków ze słownika (0: rysunek lub ozdoba); cold: widać go tylko w świetle, które nie jest ogniem
  static int nins=1;
@@ -506,11 +507,12 @@ static void trophKey(int a),riddleKey(int a),trophLabel(char*b),trophScreen(void
 // grave: [0] 7 = ważny, [1] rodzaj śmierci, [2] długość, [3] pole, [4] liczba rzeczy, [5..7] rzeczy, [8..10] ich stan, [11] skrót ziarna. JS przechowuje to między wyprawami.
 static int grave[12],graveNew,first0[12]; static int bodyAt,bodyWho,bodyN,bodyHow,bodyRead,bodyK[3],bodyL[3]; static u32 seedHash; static int length_;
 static struct {int at,item,life,read;} crew[4];    // ciała czwórki wg przedmiotu (3: geolog); at −1: ten ktoś zawrócił
-static int geoPick;                                // kilof leży jeszcze przy geologu
+static int geoPick,needle;                         // kilof leży jeszcze przy geologu, a kompas przy tym, kto go nosił
+static int toolAt(int r){ return r==3&&geoPick?I_PICK:r==1&&needle?I_COMPASS:0; }
 static int lastRead,accused;                       // ostatnio przeczytana i oznaczona jako kłamliwa: numer notatki, 0 nic
 static int heard; static signed char ans[5];       // imiona poznane z kartek; odpowiedzi: kto nosi przedmiot 0-3, kto zawalił (−1: brak)
 static int crewAt(int i){ for(int r=0;r<4;r++) if(crew[r].at==i) return r; return -1; }
-static int loot(int i){ int r=crewAt(i); return (i==bodyAt&&bodyN)||(r>=0&&(crew[r].item||(r==3&&geoPick))); }
+static int loot(int i){ int r=crewAt(i); return (i==bodyAt&&bodyN)||(r>=0&&(crew[r].item||toolAt(r))); }
 EXPORT(grave_ptr) int*grave_ptr(void){ return grave; }
 static void bury(int how){
   int n=0; for(int i=0;i<nbag&&n<3;i++){ int k=bag[i].k; if(k==I_SEAL||isPaper(k)||(how==4&&(k==I_FLASK||k==I_SHROOM))||rf()<.35f) continue; grave[5+n]=k; grave[8+n]=bag[i].life; n++; }   // przepada część rzeczy, a w ogniu wszystko, co się pali
@@ -631,8 +633,8 @@ static void take(void){
   int i=AT(px,py),k=G[i],pk_=have(I_PICK);
   if(!k&&!(O[i]==O_BODY&&loot(i))&&pk_>=0&&nearCrystal()>=0){ use(pk_); return; }
   if(O[i]==O_BODY){ meetBody(i); int r_=crewAt(i),own_=i==bodyAt?bodyN:r_>=0&&crew[r_].item;
-    if(r_==3&&geoPick){ int q=offer(I_PICK,0,1); if(q==1) return;
-      if(!own_){ say(q?"Kilof: tego już nie da się upakować. Upuść coś.":"Kilof nie wchodzi przy takim ułożeniu. Przełóż coś.",1); return; } }
+    int tl=toolAt(r_); if(tl){ int q=offer(tl,0,1); if(q==1) return;
+      if(!own_){ say3(tl==I_PICK?"Kilof":"Kompas",q?": tego już nie da się upakować.":" nie wchodzi przy takim ułożeniu.",q?" Upuść coś.":" Przełóż coś.",1); return; } }
     if(!own_){ say("Nic więcej przy nim nie ma.",0); return; }
     int b=r_>=0?crew[r_].item:bodyK[bodyN-1],q=offer(b,r_>=0?crew[r_].life:bodyL[bodyN-1],2);
     if(q<1){ say3(sees()==2?K[b].nom:feel(b),q?": tego już nie da się upakować.":": nie wchodzi przy takim ułożeniu.",q?" Upuść coś.":" Przełóż coś.",1); } return; }
@@ -643,7 +645,7 @@ static void take(void){
 }
 static void stowed(void){                          // rzecz z ręki wpadła do plecaka: znika stamtąd, gdzie leżała
   int from=hand,i=AT(px,py),k=bag[nbag-1].k; const char*u,*n=name(k,i,1,&u); hand=mode=0; bagOpen=touchUI!=0; if(from==4){ endTurn(); return; }
-  if(from==1){ geoPick=0; say("Zabierasz kilof.",3); endTurn(); return; }
+  if(from==1){ if(k==I_PICK) geoPick=0; else needle=0; say(k==I_PICK?"Zabierasz kilof.":sees()==2?"Zabierasz kompas. Igła drży i staje.":"Zabierasz kompas.",3); endTurn(); return; }
   if(from==2){ int r_=crewAt(i); if(r_>=0) crew[r_].item=0; else { bodyN--; if(grave[0]){ int same=1; for(int k=0;k<12;k++) same&=grave[k]==first0[k]; if(same){ grave[0]=0; graveNew=1; } } } say3("Zabierasz ",n,sees()==1&&!glows(k)?"… chyba.":".",3); endTurn(); return; }
   G[i]=0;glife[i]=0;known[i]=told[i]=0;
   if(k==I_SEAL&&sees()) say("Masz Artefakt. Jest cięższy, niż wygląda, i ciepły. Wyjście jest tam, skąd przyszedłeś.",3); else say3(depth(i)>1?"Wyławiasz ":"Podnosisz ",n,sees()==1&&!glows(k)?"… chyba.":".",3);
@@ -692,6 +694,7 @@ static void use(int e){
       O[t]=O_NONE; known[t]=0; dirty=1; bagDel(e); say("Kilof odłupuje odłamek kryształu. Trzonek pęka.",3); offer(I_SHARD,0,4); return; }
     case I_SHARD: say("Odłamek świeci sam. Wystarczy mieć go przy sobie.",0); return;
     case I_SHROOM: say("Grzyb świeci sam. Wystarczy mieć go przy sobie, gdy zgaśnie lampka.",0); return;
+    case I_COMPASS: say("Igła sama ustawia się na północ. Wystarczy mieć kompas pod ręką.",0); return;
     case I_GLINT: say("Kamyk łapie światło i oddaje je błyskiem. Upuszczony widać z daleka.",0); return;
     case I_PEBBLE: say(sees()==2?"To tylko kamyk.":"Pocierasz, uderzasz. Nic. To tylko kamyk.",0); endTurn(); return;
     case I_STUB: case I_STONE: say(sees()==2?(bag[e].k==I_STUB?"Wypalona do końca. Do niczego.":"To tylko kamień."):"Obracasz to w dłoniach. Nic z tego.",0); endTurn(); return;
@@ -969,6 +972,9 @@ static void dangerLine(char*b){                      // „► ogień”: kierun
 static int actBtn(int x,int y,int w,const char*key,const char*t,int code,int on){    // klawisz i nazwa; w=0: tyle, ile trzeba
   int k=slen(key),n=slen(t); if(!w) w=k+n+3; fill(x,y,w,1,over(x,y,w,1)?P[B3]:mix(P[B1],P[B2],on>0?.9f:.3f)); text(x+1,y,key,on<0?P[B3]:P[YELLOW]); text(x+2+k,y,t,on<0?P[B3]:on?P[B7]:P[B5]); hot(x,y,w,1,code); return x+w+1; }
 // Plecak oświetla to samo światło, które pada na gracza: w mroku nie widać, co się w nim trzyma.
+static const u16 NEEDLE[4]={0x25B2,0x25BA,0x25BC,0x25C4};      // ▲ ► ▼ ◄
+static void northMark(int x,int y,int w){           // róg mapy, jak na każdej mapie: którędy na północ; tylko gdy kompas jest pod ręką i widać igłę
+  if(phase!=1||have(I_COMPASS)<0||w<12) return; x+=w-10; fill(x,y,10,1,P[B1]); setc(text(x+1,y,"północ ",P[B5]),y,NEEDLE[north],P[YELLOW]); }
 static void bagGrid(int x,int y){
   C3 s=S[AT(px,py)]; s=sc(s,.62f/(1+.45f*mx3(s))); C3 lt=add(sc(P[B4],.13f),s);
   for(int j=0;j<BAG_H*BCH;j++)for(int i=0;i<BAG_W*BCW;i++){ int odd=(i/BCW+j/BCH)&1; setb(x+i,y+j,mul(mix(P[B1],P[B2],odd?.9f:.35f),lt)); setc(x+i,y+j,' ',P[B3]); }
@@ -984,7 +990,7 @@ static void bagGrid(int x,int y){
       int sx=x+cx*BCW,sy=y+cy*BCH; fill(sx,sy,BCW,BCH,bb); if(D) for(int k=0;k<BCW;k++) setc(sx+k,sy+BCH-1,0x2581,edge); if(R) for(int k=0;k<BCH;k++) setc(sx+BCW-1,sy+k,D&&k==BCH-1?0x231F:0x2595,edge);
       if(i==f&&!touchUI) setc(sx,sy,e<9?'1'+e:0xB7,on?P[B0]:pick?P[B7]:mix(P[B3],P[B6],.6f));
       // symbol przedmiotu; w półmroku zgadywany razem z nazwą, a część pól to znaki zapytania
-      int sure=v==2; setc(sx+BCW/2,sy+(BCH-1)/2,!g||(!sure&&hf(e*7+i,turns/3,3)>.55f)?'?':K[g].g,sure?ink:on?P[B0]:mix(ink,bb,g?.45f:.6f));
+      int sure=v==2; setc(sx+BCW/2,sy+(BCH-1)/2,!g||(!sure&&hf(e*7+i,turns/3,3)>.55f)?'?':sure&&g==I_COMPASS?NEEDLE[north]:K[g].g,sure?ink:on?P[B0]:mix(ink,bb,g?.45f:.6f));
       if(mode!=4) hot(sx,sy,BCW,BCH,21+e); } }
 }
 static void bagList(int x,int y,int w,int h,int two){
@@ -1085,7 +1091,7 @@ static int paneH(void){ return ci(rows-1-(LOGH+5),5,rows); }
 static void ui(void){
   if(phase==0){ if(touchUI) startTouch(); else startScreen(); if(trophOpen) trophScreen(); return; }
   if(touchUI){ touchScreen(); if(help&&!trophOpen) helpTouch(); if(riddle) riddleScreen(); if(trophOpen) trophScreen(); return; }
-  int X0_,Y0_,w,h; pane(&X0_,&Y0_,&w,&h); nbtn=0; for(int y=0;y<h;y++)for(int x=0;x<w;x++) scr[(y+Y0_)*cols+x].g=HOLE; aim();
+  int X0_,Y0_,w,h; pane(&X0_,&Y0_,&w,&h); nbtn=0; for(int y=0;y<h;y++)for(int x=0;x<w;x++) scr[(y+Y0_)*cols+x].g=HOLE; aim(); northMark(X0_,Y0_,w);
   char b[320]; const char*lk="najedź na mapę, a zobaczysz opis; kliknij, żeby tam pójść"; int c_=cellAt(hmx,hmy); if(hmx>=0&&c_>=0) lk=look(c_%W,c_/W); else c_=-1;
   panel(0,0,cols,1); text(2,0,"Kaganek",P[YELLOW]);
   button(w-20,0,3,1,"−",18,0); button(w-16,0,3,1,"+",17,0); button(w-12,0,11,1,"?  pomoc",16,0);
@@ -1169,7 +1175,7 @@ EXPORT(get) int get(int k){ switch(k){case 0:return fuel;case 1:return nbag;case
 EXPORT(tile) int tile(int x,int y){ if(!IN(x,y)) return 0; int i=AT(x,y); return T[i]|O[i]<<4|G[i]<<8|(burn[i]?1<<16:0)|vis[i]<<17|onfire[i]<<18; }
 EXPORT(light_at) float light_at(int x,int y){ return IN(x,y)?lum(L[AT(x,y)]):0; }
 EXPORT(wisp_lv) float wisp_lv(int k){return wisp[k].lv;}
-EXPORT(bag_at) int bag_at(int e){ return e<nbag?bag[e].k|bag[e].x<<4|bag[e].y<<8|bag[e].rot<<12:0; }
+EXPORT(bag_at) int bag_at(int e){ return e<nbag?bag[e].k|bag[e].x<<5|bag[e].y<<9|bag[e].rot<<13:0; }
 #ifdef TEST
 static u32 fbSum(void){ u32 h=2166136261u; for(int i=0;i<fw*fh;i++) h=(h^fb[i])*16777619u; return h; }
 EXPORT(t_clean) int t_clean(void){ u32 a=fbSum(); wipe(); blit(); return a==fbSum(); }      // czy oszczędne malowanie dało to samo, co malowanie od zera
@@ -1196,7 +1202,7 @@ EXPORT(t_tale) int t_tale(int k){ return k==0?tale.gone:k==1?tale.fell:k==2?tale
 EXPORT(t_lie) int t_lie(void){ return lieId; }
 EXPORT(t_ent) int t_ent(void){ return entId; }
 EXPORT(t_kind) int t_kind(int id){ return paper[id].kind; }
-EXPORT(t_geo) int t_geo(int k){ return k==0?crew[3].at:geoPick; }
+EXPORT(t_geo) int t_geo(int k){ return k==0?crew[3].at:k==1?geoPick:k==2?needle:north; }
 EXPORT(t_ans) void t_ans(int r,int v){ ans[r]=v; }
 EXPORT(t_log) const char*t_log(int n){ return n<lgn?lg[(lgn-1-n)%LOGN].s:""; }
 EXPORT(t_wisp) int t_wisp(int k){ return k==0?guide:k==1?(guide<0?-1:AT(wisp[guide].cx,wisp[guide].cy)):k==2?guideTo:guide>=0&&guideMet; }
