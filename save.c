@@ -8,15 +8,15 @@
 static const struct {void*p;int n;} PART[]={
   #define V(x) {&x,sizeof x}
   V(rs),V(px),V(py),V(turns),V(used),V(lampOn),V(fuel),V(hideMem),V(fuelStage),V(burns),V(air),V(felt),V(mode),V(hand),V(sel),V(nbag),V(bag),V(bag0),
-  V(hood),V(paperT),V(adapt),V(blind),V(wick),V(wickN),V(artShift),V(zoneT),V(alarm_),V(wisp),V(guide),V(guideMet),V(guideGo),V(guideTo),V(gapSeen),
+  V(hood),V(beam),V(face),V(paperT),V(adapt),V(blind),V(wick),V(wickN),V(artShift),V(zoneT),V(alarm_),V(wisp),V(guide),V(guideMet),V(guideGo),V(guideTo),V(gapSeen),V(whiff),V(splintRead),
   V(bodyN),V(bodyRead),V(crew),V(geoPick),V(needle),V(lastRead),V(accused),V(heard),V(ans),V(lex),V(seen),V(hall),V(paper),V(chartOn),V(anySketch)
   #undef V
 };
 // Plansze. mem jest pierwsza: mówi koderowi, gdzie gracz był, a poza tymi miejscami rzadko coś się zmienia.
-static const struct {void*p;int sz;} GRID[]={{mem,1},{sure,1},{odd,1},{known,1},{told,1},{T,1},{O,1},{G,1},{burn,1},{onfire,1},{crack,1},{mark,1},{mica,1},{sketch,1},{life,2},{glife,2}};
+static const struct {void*p;int sz;} GRID[]={{mem,1},{sure,1},{odd,1},{known,1},{told,1},{T,1},{O,1},{G,1},{burn,1},{onfire,1},{crack,1},{gas,1},{mark,1},{mica,1},{sketch,1},{life,2},{glife,2}};
 #define NPART (int)(sizeof PART/sizeof*PART)
 #define NGRID (int)(sizeof GRID/sizeof*GRID)
-static u8 first[18*N+(1<<16)]; static u32 firstSum;     // stan z chwili wejścia; poprzednik i znane znaki, od których zależy jaskinia
+static u8 first[19*N+(1<<16)]; static u32 firstSum;     // stan z chwili wejścia; poprzednik i znane znaki, od których zależy jaskinia
 static void blank(void){ for(int f=0;f<NPART;f++) __builtin_memset(PART[f].p,0,PART[f].n); }      // resztki poprzedniej wyprawy nie mogą zmieniać skrótu
 static u32 fnv(u32 h,const u8*p,int n){ for(int i=0;i<n;i++) h=(h^p[i])*16777619u; return h; }
 _Static_assert(sizeof paper+sizeof hall+sizeof seen+4096<1<<16,"first[] za małe");

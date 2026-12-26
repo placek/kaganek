@@ -23,7 +23,7 @@ const log=()=>[0,1,2,3].map(n=>str(X.t_log(n))).join(' | ');
  start('art',300);X.t_set(4,0);X.t_set(2,PICK);X.t_set(2,6);if(bag().join()!=''+PICK)bad.push('Artefakt wszedł obok kilofa: '+bag())}
 // 3. oznaczona notatka rozstrzyga się po wyjściu
 {let right=0,wrong=0;for(let s=0;s<80&&(right<10||wrong<10);s++){start('m'+s,[150,300][s%2]);const lie=X.t_lie(),want=right<=wrong?lie:X.t_ent();if(lie<=0||want<=0)continue;
-   const G=u8(2),gl=new Int16Array(mem(),X.t_ptr(10),N);let at=-1;for(let i=0;i<N;i++)if(G[i]==NOTE&&gl[i]==want){at=i;break}
+   const G=u8(2),gl=new Int16Array(mem(),X.t_ptr(10),N);let at=-1;for(let i=0;i<N;i++)if(G[i]==NOTE&&gl[i]==want){at=i;break}if(u8(0)[at]==12)u8(0)[at]=2;   /* gracz wchodzący sam zrywa pnącza */
    X.t_set(4,0);X.t_set(0,300);X.t_set(3,1);X.t_set(6,0);X.t_set(1,at);X.act(5);X.act(12);X.t_set(0,300);X.t_set(3,1);use(0);X.act(14);if(!str(X.t_log(0)).startsWith('Znaczysz')){bad.push('m'+s+': brak znaku: '+log());continue}
    const T=u8(0),x=T.indexOf(9),side=[[W,0],[-W,2],[1,1],[-1,3]].find(([d])=>T[x+d]==1||T[x+d]==5||T[x+d]==2);if(!side)continue;
    X.t_set(1,x+side[0]);X.act(side[1]);if(X.get(5)==1)X.act(side[1]);

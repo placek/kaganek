@@ -2,7 +2,8 @@
 // Fabuła jest zagadką. Z ziarna powstaje czwórka z imionami i płcią; każdy nosi co innego (rylec, kompas, flakoniki, młotek).
 // Jedna osoba zawróciła, trzy leżą w jaskini (geolog i ten z kompasem zawsze), każda w innym miejscu, i ktoś z czwórki zawalił przejście.
 // Przy ciałach nie ma imion: widać tylko przedmiot i miejsce. Imiona łączą z nimi kartki, po jednym zdaniu na kartce,
-// z których dokładnie jedna kłamie. makePuzzle() dobiera je tak, że rozwiązanie jest jedno. Notatka przy wejściu podaje tylko powód wyprawy.
+// z których dokładnie jedna kłamie. Przed zawałem na drodze leży złamany stempel: ślad na nim mówi, jakim przedmiotem posłużył się sprawca.
+// makePuzzle() dobiera kartki tak, że razem ze śladem rozwiązanie jest jedno, a bez niego nie. Notatka przy wejściu podaje tylko powód wyprawy.
 // Znaki nigdy nie kłamią: stare, ryte mówią o miejscach, świeże, ochrą, o zapasach. Notatki o przejściach też są prawdziwe.
 // Mapy czwórki są wierne w pierwszej połowie drogi; głębsze rysowano z pamięci i rysunek jest odbity albo obrócony.
 // Północ każdej jaskini wypada gdzie indziej na ekranie (north). Napisy i kartki mówią o prawdziwych stronach świata, znaki tylko je nazywają,
@@ -17,7 +18,7 @@ static const struct {const char*g,*nom,*at,*note,*alt;} SG[ZN_]={
   {"∩","grzyb","","∩ to grzyb, nie brama. Straci[łem|łam] na to pół dnia.","∩ to grzyb. Podobno jadalny. Nikt nie sprawdza."},
   {"◉","Artefakt","","◉ jest wszędzie i nikt go nie objaśnia. Zaczęliśmy mówić na to Artefakt.","◉ to Artefakt. Nie ma na to dowodu, ale tak mówimy."},
   {"∿","woda","przy wodzie","∿ to woda. Trzy razy sprawdzi[łem|łam], trzy razy zmoczy[łem|łam] buty.","∿ to woda. Widać ją na mapie, a buty i tak mokre."},
-  {"⋮","trawa","przy trawie","⋮ rysowano tam, gdzie rośnie trawa. Także tam, gdzie już nie rośnie.","⋮ to trawa. Jak w ogrodzie, tylko bez ogrodnika."},
+  {"⋮","porosty","przy porostach","⋮ rysowano tam, gdzie skałę obsiadły porosty. Także tam, gdzie już się spaliły.","⋮ to porosty. Suche jak papier, rosną chyba z samej ciemności."},
   {"⋔","korzenie","za korzeniami","⋔ to korzenie. Widzę ten znak tam, gdzie dalej trzeba było coś spalić.","⋔ to korzenie. Gdzie one, tam trzeba ognia albo cierpliwości."},
   {"⊙","komnata","w komnacie","⊙ to komnata. Prawdziwa, z równą podłogą.","⊙ to komnata. Poziomica na podłodze pokazuje zero. Nie wierzę."},
   {"◇","kryształ","przy krysztale","◇ to kryształ. Nie odłupuj. Próbowano.","◇ to kryształ. Nie dał się wynieść, nawet nie drgnął."},
@@ -54,7 +55,8 @@ static int placeOf(int from,int i){
   if(veil[i]==2&&here<2) return Z_DOOR; if(veil[i]==1&&!here) return Z_ROOTS;
   if(nearT(i,2,Z_CRYSTAL)) return Z_CRYSTAL; if(nearT(i,2,Z_WATER)) return Z_WATER; if(T[i]==PAVE) return Z_HALL; if(nearT(i,1,Z_GRASS)) return Z_GRASS; return dirOf(from,i); }
 static int thingAt(int i){ switch(G[i]){ case I_FLINT:return Z_FLINT; case I_FLASK:return Z_OIL; case I_SHROOM:return Z_SHROOM; case I_TORCH:return Z_FIRE; } return O[i]==O_BODY?Z_MAN:O[i]==O_PIT?Z_FIRE:-1; }
-static int landmark(int i){ return T[i]==DOOR?Z_DOOR:O[i]==O_CRYSTAL?Z_CRYSTAL:crack[i]?Z_ROOF:T[i]==WAIST||T[i]==DEEP?Z_WATER:T[i]==PAVE&&own[i]!=code(&nd[nk])?Z_HALL:T[i]==THICKET&&veil[i]==3?Z_ROOTS:-1; }
+static int propped(int i){ for(int b=-5;b<=5;b++)for(int a=-5;a<=5;a++){ int j=i+b*W+a; if(j>=0&&j<N&&T[j]==PROP&&crack[j]==crack[i]) return 1; } return 0; }
+static int landmark(int i){ return T[i]==DOOR?Z_DOOR:O[i]==O_CRYSTAL?Z_CRYSTAL:crack[i]&&T[i]!=PROP&&!propped(i)?Z_ROOF:T[i]==WAIST||T[i]==DEEP?Z_WATER:T[i]==PAVE&&own[i]!=code(&nd[nk])?Z_HALL:T[i]==THICKET&&veil[i]==3?Z_ROOTS:-1; }
 static u32 usedSigns;
 static void fact(int at,int fresh,int*a,int*c){   // prawdziwe zdanie o czymś w pobliżu pola at
   int best=-1,bz=-1; float bs=1e9f; static const float RARE[ZN_]={.6f,1.5f,.5f,1,.8f,1,1.3f,1,.8f,1.2f,.9f,.8f,.4f};
@@ -100,6 +102,10 @@ static const char*bodyDesc(int r){               // co widać przy ciele: przedm
     *const BY[3]={", obok wypalonego ogniska",", tuż przy krysztale",", nad samą wodą"};
   int k=cat(b,0,"Leży tu ktoś "); k=cat(b,k,r==1&&!needle?"z pustym futerałem po kompasie":AT[r&3]); k=cat(b,k,BY[tale.place[r&3]%3]); cat(b,k,"."); return b; }
 
+static const char*splintDesc(void){              // ślad na drewnie: zawsze prawdziwy
+  static const char*const D[4]={"Złamany stempel. Drewno nacięto wąskim ostrzem, tak równo jak znaki na skale.","Złamany stempel. W drzazgach tkwi odprysk grubego szkła, wypukłego jak w kompasie.",
+    "Złamany stempel. Pęknięcie jest nadpalone i czuć od niego oliwę.","Złamany stempel. Drewno jest zmiażdżone, widać okrągłe ślady po młotku."}; return D[tale.fell]; }
+
 // ── ciała czwórki ──
 static int plainAt(int j){ return (T[j]==FLOOR||T[j]==PAVE||T[j]==RUBBLE||T[j]==GRASS)&&!G[j]&&!O[j]&&!crack[j]; }
 static int lonely(int i,int r){                  // w pobliżu nie ma niczego, co myliłoby opis miejsca
@@ -137,23 +143,24 @@ static int holds(Clue c,const u8*P,int fell){    // czy zdanie jest prawdą, gdy
     case Q_IS: return r==c.a; case Q_NOT: return r!=c.a; case Q_AT: return r!=tale.gone&&tale.place[r]==c.a; case Q_NOTAT: return r==tale.gone||tale.place[r]!=c.a;
     case Q_GONE: return r==tale.gone; case Q_STAYED: return r!=tale.gone; case Q_FELL: return fell==c.n; case Q_NOTFELL: return fell!=c.n;
     case Q_FELLR: return P[fell]==c.a; default: return P[fell]!=c.a; } }
-static int count(const Clue*s,int n,int*one){    // ile stanów ma co najwyżej jedno fałszywe zdanie; one: ile ma dokładnie jedno
-  int m=0; *one=0; for(int p=0;p<24;p++)for(int f=0;f<4;f++){ int bad=0; for(int i=0;i<n&&bad<2;i++) bad+=!holds(s[i],PERM[p],f); if(bad<2){ m++; *one+=bad==1; } } return m; }
+static int count(const Clue*s,int n,int*one,int ev){    // ev: przedmiot, którego ślad został na stemplu (−1: brak); ile stanów ma co najwyżej jedno fałszywe zdanie; one: ile ma dokładnie jedno
+  int m=0; *one=0; for(int p=0;p<24;p++)for(int f=0;f<4;f++){ if(ev>=0&&PERM[p][f]!=ev) continue; int bad=0; for(int i=0;i<n&&bad<2;i++) bad+=!holds(s[i],PERM[p],f); if(bad<2){ m++; *one+=bad==1; } } return m; }
 static int fits(const Clue*s,int n,Clue c){      // bez powtórek i bez zbyt wielu zdań wprost
   int is=0,at=0,gone=0,fell=0,same=0; for(int i=0;i<n;i++){ if(s[i].q==c.q&&s[i].n==c.n&&s[i].a==c.a) return 0;
     is+=s[i].q==Q_IS; at+=s[i].q==Q_AT; gone+=s[i].q==Q_GONE; fell+=s[i].q==Q_FELL||s[i].q==Q_FELLR; same+=s[i].q==c.q; }
   return !(c.q==Q_IS&&is>=1)&&!(c.q==Q_AT&&at>=2)&&!(c.q==Q_GONE&&gone>=1)&&!((c.q==Q_FELL||c.q==Q_FELLR)&&fell>=2)&&same<3; }
 static int covers(const Clue*s,int n){ int m=0; for(int i=0;i<n;i++) if(s[i].q<Q_FELLR) m|=1<<s[i].n; return m==15; }
 static void makePuzzle(void){
-  static Clue yes_[128],no_[128]; int ny=0,nn_=0; static const u8 SELF[4]={0,1,2,3};
+  static Clue yes_[128],no_[128]; int ny=0,nn_=0,ev=splintAt<0?-1:tale.fell; static const u8 SELF[4]={0,1,2,3};
   for(int q=Q_IS;q<QN;q++){ int na=q==Q_IS||q==Q_NOT||q>=Q_FELLR?4:q==Q_AT||q==Q_NOTAT?3:1;
-    for(int n=0;n<(q>=Q_FELLR?1:4);n++)for(int a=0;a<na;a++){ Clue c={q,n,a}; if(holds(c,SELF,tale.fell)) yes_[ny++]=c; else no_[nn_++]=c; } }
+    for(int n=0;n<(q>=Q_FELLR?1:4);n++)for(int a=0;a<na;a++){ Clue c={q,n,a}; if(holds(c,SELF,tale.fell)){ if(ev<0||q<Q_FELLR) yes_[ny++]=c; } else no_[nn_++]=c; } }
   for(int t=0;t<400;t++){
     Clue s[CLUE_MAX]; int n=1,one=0; s[0]=no_[rnd()%nn_];
-    while(n<CLUE_MAX){ int best=-1,bs=1<<30; for(int k=0,seen_=0;k<60&&seen_<5;k++){ int j=rnd()%ny; if(!fits(s,n,yes_[j])) continue; seen_++; s[n]=yes_[j]; int o,m=count(s,n+1,&o); if(m<bs){ bs=m; best=j; } }
-      if(best<0) break; s[n++]=yes_[best]; count(s,n,&one); if(one==1&&n>=CLUE_MIN&&covers(s,n)) break; }
-    count(s,n,&one); if(one!=1||n<CLUE_MIN||!covers(s,n)) continue;
-    for(int i=n-1;i>0&&n>CLUE_MIN;i--){ Clue r[CLUE_MAX]; int m=0,o; for(int j=0;j<n;j++) if(j!=i) r[m++]=s[j]; count(r,m,&o); if(o==1&&covers(r,m)){ for(int j=0;j<m;j++) s[j]=r[j]; n=m; } }
+    while(n<CLUE_MAX){ int best=-1,bs=1<<30; for(int k=0,seen_=0;k<60&&seen_<5;k++){ int j=rnd()%ny; if(!fits(s,n,yes_[j])) continue; seen_++; s[n]=yes_[j]; int o,m=count(s,n+1,&o,ev); if(m<bs){ bs=m; best=j; } }
+      if(best<0) break; s[n++]=yes_[best]; count(s,n,&one,ev); if(one==1&&n>=CLUE_MIN&&covers(s,n)) break; }
+    count(s,n,&one,ev); if(one!=1||n<CLUE_MIN||!covers(s,n)) continue;
+    for(int i=n-1;i>0&&n>CLUE_MIN;i--){ Clue r[CLUE_MAX]; int m=0,o; for(int j=0;j<n;j++) if(j!=i) r[m++]=s[j]; count(r,m,&o,ev); if(o==1&&covers(r,m)){ for(int j=0;j<m;j++) s[j]=r[j]; n=m; } }
+    if(ev>=0&&t<360){ count(s,n,&one,-1); if(one<2) continue; }                    // ślad ma być potrzebny
     nclue=n; clueLie=0; for(int i=0;i<n;i++) clue[i]=s[i]; return; }
   nclue=0; clueLie=-1;
 }
@@ -175,7 +182,7 @@ static void clueText(char*b,Clue c,u32 var){
   fmt(b,0,t,c.n,c.a); }
 
 // ── notatki ──
-enum {K_NONE,K_SIGN,K_DOOR,K_CLUE,K_DOUBT,K_ENT};
+enum {K_NONE,K_SIGN,K_DOOR,K_CLUE,K_DOUBT,K_ENT,K_GAS};
 static struct {char s[304]; u32 learn; int read; u8 kind,ck,cn,ca;} paper[NOTES];      // glife leżącej notatki lub mapy = numer (od 1)
 static int entId,lieId;                           // entId: notatka przy wejściu; lieId: kartka, która kłamie
 static u8 sketch[N],anySketch,chartOn[8];         // chartOn: mapy obejrzane i niespalone
@@ -219,8 +226,11 @@ static void fillStory(void){                       // po wygenerowaniu jaskini: 
   if(entId){ paper[entId].kind=K_ENT; int k=cat(paper[entId].s,0,ENTRY); k=cat(paper[entId].s,k,WHY[tale.why]); cat(paper[entId].s,k,". Schodzimy dzisiaj. Jeśli nie wrócimy, niech ktoś wie, po co tu byliśmy."); }
   for(int k=ne-1;k>0;k--){ int j=rnd()%(k+1),t=el[k]; el[k]=el[j]; el[j]=t; }
   lieId=0; for(int k=0;k<nclue&&k<ne;k++){ int id=el[k]; paper[id].kind=K_CLUE; paper[id].ck=clue[k].q; paper[id].cn=clue[k].n; paper[id].ca=clue[k].a; clueText(paper[id].s,clue[k],tale.var>>k); if(k==clueLie) lieId=id; }
+  int gasN=0; for(int i=0;i<N;i++) gasN+=gas[i];
   u32 want=usedSigns&~lex; int doubt=rnd()%ND,dk=0;
   for(int id=1;id<=nreg;id++){ float q=rf(); if(paper[id].kind==K_CLUE) continue;
+    if(gasN){ gasN=0; paper[id].kind=K_GAS;           // gdzie zalega gaz, tam ktoś zdążył o nim napisać
+      cat(paper[id].s,0,tale.var>>13&1?"Płomień zsiniał i zadrżał, choć nic nie wiało. Zasłoniliśmy lampki, zanim ktokolwiek zapytał dlaczego.":"Gdzie płomień robi się siny, tam idziemy z osłoniętą lampką. Kto nie osłania, wraca bez rękawów."); continue; }
     if(want){ int z; do z=rnd()%ZN_; while(!(want>>z&1)); if(!SG[z].note) z--; paper[id].learn=pairOf(z); want&=~pairOf(z); paper[id].kind=K_SIGN;
       fmt(paper[id].s,0,SG[z].alt&&(tale.var>>z&1)?SG[z].alt:SG[z].note,rnd()%4,0); continue; }
     if(dk<nd_&&q<.80f){ int d=door[dk++],in=-1; for(int k=0;k<4;k++){ int j=d+N4[k]; if(T[j]!=WALL&&veil[j]<2) in=j; } if(in>=0){

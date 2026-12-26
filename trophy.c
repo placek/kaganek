@@ -62,8 +62,8 @@ static void riddleKey(int a){
   if(phase==1) ans[riddleRow]=nextName(ans[riddleRow]); }
 static void riddleScreen(void){
   static const char*const Q[5]={"Rylec nosi","Kompas nosi","Flakoniki nosi","Młotek nosi","Kto zawalił"};
-  int tall=touchUI&&rows<30?2:touchUI?3:2,bh=touchUI?tall:1,w=ci(cols-2,34,56),x=(cols-w)/2,h=ci(11+5*tall,12,rows),y=ci((rows-h)/2,0,99),got,all;
-  dimAll(); box(x,y,w,h); text(x+2,y+1,"Zagadka",P[YELLOW]); int line=y+2; line+=wrap(x+2,line,w-4,"Dokładnie jedna kartka o ludziach kłamie.",P[B5],1,999);
+  int tall=touchUI&&rows<30?2:touchUI?3:2,bh=touchUI?tall:1,w=ci(cols-2,34,56),x=(cols-w)/2,h=ci(12+5*tall,12,rows),y=ci((rows-h)/2,0,99),got,all;
+  dimAll(); box(x,y,w,h); text(x+2,y+1,"Zagadka",P[YELLOW]); int line=y+2; line+=wrap(x+2,line,w-4,"Dokładnie jedna kartka o ludziach kłamie. Ślady w jaskini nie kłamią nigdy.",P[B5],1,999);
   cluesRead(&got,&all); line+=wrap(x+2,line,w-4,got==0?"Nie znasz jeszcze żadnej z nich.":got<all?"Nie wszystkie są już przeczytane.":"Znasz już wszystkie.",P[B4],1,999)+1;
   for(int r=0;r<5;r++,line+=tall){ const char*v=ans[r]<0?"wybierz":nameOf(ans[r]); text(x+2,line+(bh-1)/2,Q[r],r==riddleRow&&!touchUI?P[YELLOW]:P[B4]); button(x+18,line,w-20,bh,v,80+r,r==riddleRow&&!touchUI); if(bh>1) for(int i=0;i<w-20;i++) setc(x+18+i,line+bh-1,0x2581,sc(P[B0],.75f)); }
   button(x+2,y+h-4,12,3,"wróć",11,1); if(!touchUI) text(x+16,y+h-3,"W S wiersz, A D imię",P[B4]); }

@@ -11,10 +11,11 @@ static void setTip(const char*s){ cat(tip,0,s); tipAt=now; }
 static const int GO[4]={-W,-1,W,1};
 static void doAct(int a){ int o=inTouch; inTouch=1; act(a); inTouch=o; }
 static void closeAll(void){ if(mode==4) arrange(11); bagOpen=logOpen=0; }
+static int uneasy(int i){ return gas[i]&&flame()&&!gas[AT(px,py)]; }      // płomień drży: gra nie mówi, z której strony, ale sama tam nie poprowadzi
 // Krok gestem albo klawiszem. first: świeży gest zawsze wykonuje krok. Przytrzymany (first=0) sam staje przed groźnym polem. 1: można iść dalej.
 EXPORT(swipe) int swipe(int d,int first){
   if(phase>1){ doAct(d); return 1; } if(phase!=1||help||riddle) return 0; d&=3; int me=AT(px,py),i=me+GO[d],l=lgn; closeAll();
-  if(!first&&danger(i)) return 0; doAct(d); for(;l<lgn;l++) if(lg[l%LOGN].tone) return 0; return phase==1&&AT(px,py)!=me; }
+  if(!first&&(danger(i)||uneasy(i))) return 0; doAct(d); for(;l<lgn;l++) if(lg[l%LOGN].tone) return 0; return phase==1&&AT(px,py)!=me; }
 
 // ── marsz do wskazanego pola: tylko przez miejsca, które gracz widzi lub pamięta, i nigdy przez nic groźnego ──
 static int seenCell(int i){ return mem[i]&&(vis[i]||(remember&&!hideMem&&sure[i])); }
@@ -28,7 +29,7 @@ static int nearest(int to){                          // dokąd da się dojść n
 static int knownN(void){ int n=0; for(int i=0;i<N;i++) n+=known[i]&&(G[i]||O[i]); return n; }
 static int trod[N],trodN;                          // pola przebyte w tym marszu: widok zmienia się z każdym krokiem, więc bez tego droga potrafi zawracać w kółko
 EXPORT(walk) int walk(void){                         // jeden krok marszu; 0: stop
-  if(walkTo<0||phase!=1||help||riddle||mode) return 0; int d=nextStep(),me=AT(px,py); if(d<0||trod[me+GO[d]]==trodN){ walkTo=-1; return 0; } trod[me]=trodN;
+  if(walkTo<0||phase!=1||help||riddle||mode) return 0; int d=nextStep(),me=AT(px,py); if(d<0||trod[me+GO[d]]==trodN){ walkTo=-1; return 0; } if(uneasy(me+GO[d])){ walkTo=-1; setTip("Płomień drży. Dalej tylko ostrożnie."); return 0; } trod[me]=trodN;
   int l=lgn,k=knownN(); found=0; doAct(d); if(AT(px,py)==me||AT(px,py)==walkTo||lgn!=l||found||knownN()>k||phase!=1){ if(phase==1&&lgn==l&&!found&&knownN()>k&&AT(px,py)!=walkTo){ int g=0; for(int i=0;i<4;i++) g|=danger(AT(px,py)+GO[i])!=0; if(!g) setTip("Widać coś nowego."); } walkTo=-1; return 0; } return 1; }
 static int cellAt(int x,int y){ if(x<mx0||y<my0||x>=mx0+mpw||y>=my0+mph) return -1; int c=camx+(int)fl((x-mx0-mox)/(float)mcw),r=camy+(int)fl((y-my0-moy)/(float)mch); return IN(c,r)?AT(c,r):-1; }
 EXPORT(tap) int tap(int x,int y){                    // 1: ruszył marsz. Obok: krok. W siebie: to, co leży pod nogami, albo czekanie. Dalej: marsz najbliżej, jak się da.
@@ -90,17 +91,17 @@ static void sheet(void){                             // plecak: siatka, pod nią
   if(nbag){ key(0,by+3,c,3,"Upuść","",7,r); key(c,by+3,c,3,"Przełóż","",9,r); key(2*c,by+3,w-2*c,3,"Zamknij","",56,0); } else key(0,by+3,w,3,"Zamknij","",56,0); }
 static void touchScreen(void){
   int X,Y,Wd,Ht; pane(&X,&Y,&Wd,&Ht); nbtn=0; for(int y=Y;y<Y+Ht;y++)for(int x=X;x<X+Wd;x++) scr[y*cols+x].g=HOLE; aim(); northMark(X,Y,Wd);
-  Act o[ACTS]; actions(o); int lk=lampOn?0:-1; const char*wk=wick?"podkręć":"skręć",*hd=hood?"Odsłoń":"Zasłoń";
+  Act o[ACTS]; actions(o); int lk=lampOn?0:-1; const char*wk=wick?"podkręć":"skręć",*hd=hood?"Odsłoń":"Zasłoń",*bm=beam?"Szerzej":"Skup"; int bl=lk<0?lk:beam;
   if(touchUI==1){
     panel(0,0,cols,2); text(1,0,"Kaganek",P[YELLOW]); int e=text(1,1,"Lampka: ",P[B3]); text(e,1,lampText(),lampOn&&fuel>=30?P[B4]:P[ORANGE]); key(cols-6,0,6,2,"?","",16,0);
     int y=Y+Ht; panel(0,y,cols,rows-y); int L=cols-8; logPane(1,y,L-1,4); hot(0,y,L,4,58); underLine(1,y+4,L-1); oilJar(L+1,y,6,6); y=ci(rows-(arrows_?9:7),y+6,rows);
     if(phase>1){ key(0,y,cols,rows-y,"Zacznij kolejną przygodę","",20,1); }
     else { if(arrows_){ dpad(0,y,21,6); for(int i=0;i<ACTS;i++) actKey(21,y+i*2,cols-21,2,o+i); y+=6; } else { for(int i=0;i<ACTS;i++) actKey(i*cols/ACTS,y,(i+1)*cols/ACTS-i*cols/ACTS,4,o+i); y+=4; }
-      int s=cols/4,h=rows-y; key(0,y,s,h,wick?"Knot ▲":"Knot ▼","",10,lk); key(s,y,s,h,hd,"",54,lk<0?lk:hood); key(2*s,y,s,h,"Czekaj","",4,0); key(3*s,y,cols-3*s,h,"Plecak","",56,0); }
+      int s=cols/5,h=rows-y; key(0,y,s,h,wick?"Knot ▲":"Knot ▼","",10,lk); key(s,y,s,h,bm,"",55,bl); key(2*s,y,s,h,hd,"",54,lk<0?lk:hood); key(3*s,y,s,h,"Czekaj","",4,0); key(4*s,y,cols-4*s,h,"Plecak","",56,0); }
   } else {
     int R=X+Wd,y=Y+Ht; panel(0,0,X,rows); panel(R,0,cols-R,rows); panel(X,y,Wd,rows-y); int L=Wd-8; logPane(X+1,y,L-1,3); hot(X,y,L,3,58); underLine(X+1,y+3,L-1); oilJar(X+L+1,y,6,5);
     int k=ci(rows/4,3,8),u=X-7; key(0,0,arrows_?6:u,k,"?","",16,0); key(arrows_?6:u,0,arrows_?8:7,k,"Knot",wk,10,lk);
-    if(arrows_){ key(14,0,X-14,k,hd,"",54,lk<0?lk:hood); key(0,k,X,rows-3*k,"Plecak","",56,0); dpad(0,rows-2*k,X-1,2*k); } else { key(0,k,X,k,hd,"lampkę",54,lk<0?lk:hood); key(0,2*k,X,rows-2*k,"Plecak","",56,0); }
+    if(arrows_){ key(14,0,X-14,k,hd,"",54,lk<0?lk:hood); key(0,k,10,rows-3*k,bm,"",55,bl); key(10,k,X-10,rows-3*k,"Plecak","",56,0); dpad(0,rows-2*k,X-1,2*k); } else { key(0,k,X,k,hd,"lampkę",54,lk<0?lk:hood); key(0,2*k,X,k,bm,beam?"":"światło",55,bl); key(0,3*k,X,rows-3*k,"Plecak","",56,0); }
     if(phase>1) key(R,0,cols-R,rows,"Nowa","przygoda",20,1); else { key(R,0,cols-R,k,"Czekaj","turę",4,0); for(int i=0;i<ACTS;i++) actKey(R,rows-(i+1)*k,cols-R,k,o+i); } }
   if(logOpen){ hot(X,0,Wd,Y+Ht,-1); panel(X,0,Wd,Y+Ht); rule(X,0,Wd,"Dziennik"); logPane(X+1,1,Wd-2,Y+Ht-5); int id=suspect(),c_=id&&phase==1?Wd/3:0,d_=c_?c_:Wd/2; if(c_) key(X,Y+Ht-4,c_,4,accused==id?"Nie kłamie":"Kłamie!",id==lastRead?"ostatnia kartka":"wybrana kartka",14,0); key(X+c_,Y+Ht-4,d_,4,"Zagadka","",57,0); key(X+c_+d_,Y+Ht-4,Wd-c_-d_,4,"Zamknij","",58,0); }
   if(bagOpen) sheet(); }

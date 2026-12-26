@@ -3,7 +3,7 @@
 //   1. zgrubna krata pól, a na niej trasa główna bez samoprzecięć: wejście → komnata z Artefaktem,
 //   2. ślepe odnogi, bywa że długie; żadna nie łączy się z trasą główną w drugim miejscu,
 //   3. rzeźbienie komnat (dzikie, ze strukturą, z Artefaktem) i kręte korytarze między nimi,
-//   4. woda, przeprawa, korzenie, trawa, napisy, przedmioty,
+//   4. woda, przeprawa, korzenie, porosty i pnącza, napisy, przedmioty,
 //   5. sprawdzian: Artefakt osiągalny, długość bliska zamówionej; jeśli nie — następna próba (też wyznaczona ziarnem).
 #define KX 18                 // rozmiar pola zgrubnej kraty
 #define KY 14
@@ -21,7 +21,7 @@ static int dist[N],que[N],prv[N],route[N],nroute,realLen,crossing;
 static int ri(int a,int b){ return a+(int)(rnd()%(u32)(b-a+1)); }
 static int yes(float p){ return rf()<p; }
 static int freeC(int i){ return !ROCK(T[i])&&T[i]!=THICKET; }
-static int bare(int i){ return (T[i]==FLOOR||T[i]==PAVE||T[i]==RUBBLE||T[i]==GRASS||T[i]==TALL)&&!G[i]&&!O[i]; }
+static int bare(int i){ return (T[i]==FLOOR||T[i]==PAVE||T[i]==RUBBLE||T[i]==GRASS||T[i]==TALL)&&!G[i]&&!O[i]&&!gas[i]; }
 static const int N4[4]={-W,1,W,-1}, N8[8]={-W,-W+1,1,W+1,W,W-1,-1,-W-1};   // N8 dookoła, od północy
 
 // Zgodność właścicieli: komnata m ma kod 2m, korytarz m→m+1 kod 2m+1. Odnogi stykają się tylko ze swoją komnatą i ze sobą.
@@ -204,11 +204,18 @@ static int round_(float v){ int n=(int)v; return n+(rf()<v-n); }
 
 static int heapable(int i){ return (T[i]==FLOOR||T[i]==RUBBLE)&&!G[i]&&!O[i]&&!crack[i]; }
 static int narrow(int i){ return (ROCK(T[i-1])&&ROCK(T[i+1]))||(ROCK(T[i-W])&&ROCK(T[i+W])); }
-static int roof(const int*way,int n,int branch){
+static int roof(const int*way,int n,int branch,int props_){   // props_: strop podparty stemplami na obu końcach (i w środku długiego odcinka)
   int L_=ri(3,5); if(n<L_+24||nzone>=ZONES-1) return 0; int r=ri(branch?4:12,n-L_-(branch?4:12));
-  for(int k=-6;k<L_+6;k++){ if(r+k<0||r+k>=n) continue; int i=way[r+k]; if(T[i]==THICKET||T[i]==OIL||T[i]==TALL||depth(i)||crack[i]) return 0; for(int q=0;q<4;q++) if(T[i+N4[q]]==THICKET||T[i+N4[q]]==DOOR) return 0;
+  for(int k=-6;k<L_+6;k++){ if(r+k<0||r+k>=n) continue; int i=way[r+k]; if(T[i]==THICKET||T[i]==OIL||T[i]==TALL||T[i]==PROP||depth(i)||crack[i]) return 0; for(int q=0;q<4;q++) if(T[i+N4[q]]==THICKET||T[i+N4[q]]==DOOR) return 0;
     if(k>=0&&k<L_&&(!(T[i]==FLOOR||T[i]==RUBBLE)||G[i]||O[i]||byWall(i)<2||(branch?own[i]<=OWN_BRANCH:(own[i]>OWN_BRANCH||(own[i]&1))))) return 0; }
-  nzone++; for(int k=0;k<L_;k++) crack[way[r+k]]=nzone; return 1; }
+  nzone++; for(int k=0;k<L_;k++) { crack[way[r+k]]=nzone; if(props_&&(!k||k==L_-1||(L_==5&&k==2))) T[way[r+k]]=PROP; } return 1; }
+// Kieszeń gazu: wnętrze ślepej odnogi, zawsze z dala od trasy głównej, kartek i korzeni. Coś w niej leży, a od wybuchu przepada.
+static int gasAt(int j){ if(own[j]<=OWN_BRANCH||!(T[j]==FLOOR||T[j]==RUBBLE||T[j]==PAVE||T[j]==GRASS||T[j]==TALL||T[j]==WATER||T[j]==WAIST||T[j]==OIL)||isPaper(G[j])||crack[j]) return 0;
+  for(int b=-2;b<=2;b++)for(int a=-2;a<=2;a++){ int e=j+b*W+a; if((own[e]&&own[e]<=OWN_BRANCH)||T[e]==CAVE||T[e]==DOOR||(a*a+b*b<2&&(T[e]==THICKET||isPaper(G[e])))) return 0; } return 1; }
+static int pocket(int c){ static int q[256]; static u8 d[256]; int a=0,b=0,r=ri(3,5); if(!gasAt(c)) return 0; q[b++]=c; d[0]=0; gas[c]=1;
+  while(a<b){ int i=q[a],e=d[a]; a++; if(e<r) for(int k=0;k<4;k++){ int j=i+N4[k]; if(b<256&&!gas[j]&&gasAt(j)){ gas[j]=1; q[b]=j; d[b++]=e+1; } } }
+  int p=0; for(int t=0;t<60&&b>=9&&p<2;t++){ int j=q[rnd()%b]; gas[j]=0; if(bare(j)){ item(j,p?yes(.5f)?I_SHROOM:I_FLINT:I_FLASK); p++; } gas[j]=1; }
+  if(p<2) for(int k=0;k<b;k++) gas[q[k]]=0; return p==2; }
 // Najgorszy powrót: pusty plecak, zgaszona lampka, zero oliwy. Tajemne przejścia i nietknięte korzenie są ścianą, zawały się odgarnia rękami,
 // a pod wodą wolno spędzić z rzędu najwyżej AIR_MAX-3 tur, żeby został zapas na pomyłkę.
 static int wayBack(int from,int home){
@@ -216,8 +223,8 @@ static int wayBack(int from,int home){
   while(a!=b&&cnt++<N*8){ int i=qq[a]; a=(a+1)%(N*2); if(i==home) return 1; for(int k=0;k<4;k++){ int j=i+N4[k]; if(!freeC(j)||T[j]==EXIT) continue; int v=T[j]==DEEP?best[i]+1:0; if(v>AIR_MAX-3||v>=best[j]) continue; best[j]=v; qq[b]=j; b=(b+1)%(N*2); } }
   return 0; }
 static int build(int K,int L_,int*home){
-  for(int i=0;i<N;i++){ T[i]=WALL; O[i]=G[i]=mark[i]=mpos[i]=told[i]=mica[i]=shown[i]=glint[i]=odd[i]=sure[i]=crack[i]=burn[i]=vis[i]=mem[i]=known[i]=onfire[i]=0; life[i]=glife[i]=0; own[i]=0; L[i]=S[i]=(C3){0,0,0}; }
-  wisps=0; nins=1; crossing=0; for(int k=0;k<4;k++) txtAt[k]=rnd()%7;
+  for(int i=0;i<N;i++){ T[i]=WALL; O[i]=G[i]=mark[i]=mpos[i]=told[i]=mica[i]=shown[i]=glint[i]=odd[i]=sure[i]=crack[i]=burn[i]=vis[i]=mem[i]=known[i]=onfire[i]=gas[i]=0; life[i]=glife[i]=0; own[i]=0; L[i]=S[i]=(C3){0,0,0}; }
+  wisps=0; nins=1; crossing=0; splintAt=-1; for(int k=0;k<4;k++) txtAt[k]=rnd()%7;
   if(!layout(K)) return 0;
   // rodzaje komnat: co kilka węzłów trasy głównej coś, co ktoś kiedyś uporządkował
   int next=ri(1,3); for(int i=0;i<nn;i++){ Node*n=&nd[i]; n->kind=i==0?R_START:i==nk?R_GOAL:R_WILD; if(n->main&&i&&i<nk&&i==next){ n->kind=R_MADE; next+=ri(3,6); }
@@ -254,7 +261,7 @@ static int build(int K,int L_,int*home){
   // roślinność i rumosz
   int area=0; for(int i=0;i<N;i++) if(T[i]==FLOOR){ area++; if(yes(.05f)) T[i]=RUBBLE; }
   for(int k=area/190;k>0;k--){ int i=spot(0,-1); if(i>=0) blobT(i,2.5f+3*rf(),GRASS,1); }
-  for(int k=area/330+1;k>0;k--){ int i=spot(0,-1); if(i>=0) blobT(i,1.6f+2.4f*rf(),TALL,0); }   // wysoka: zasłania, dopóki się jej nie zdepcze
+  for(int k=area/330+1;k>0;k--){ int i=spot(0,-1); if(i>=0) blobT(i,1.6f+2.4f*rf(),TALL,0); }   // pnącza: zasłaniają, dopóki się ich nie zerwie
   for(int k=round_(L_/170.f);k>0;k--){ int i=spot(0,-1); if(i>=0) blobT(i,1.6f+1.4f*rf(),OIL,1); }
   // korzenie, które trzeba spalić: przewężenia na trasie głównej
   static int gate[16]; int ng=0,want=ci(round_(L_/230.f+.35f),0,14);
@@ -295,17 +302,21 @@ static int build(int K,int L_,int*home){
   for(int k=(ng+ns)*2+realLen/30,t=0;k>0&&t<4000;t++){ int i=spot(0,-1); if(i<0) continue; if(G[i]||T[i]==PAVE||!byWall(i)||localCut(i)||dist[i]<9) continue; int nearD=0; for(int q=0;q<4;q++) nearD|=T[i+N4[q]]==DOOR; if(nearD) continue; T[i]=THICKET; k--;
     for(int q=ri(0,2);q>0;q--){ int j=i+N4[rnd()%4]; if(bare(j)&&T[j]!=PAVE&&byWall(j)&&!localCut(j)&&j!=*home) T[j]=THICKET; } }
   // spękany strop: 3–5 pól korytarza, z dala od korzeni, wody i komnat. Zawał da się odgarnąć, więc nigdy nie zamyka drogi na stałe.
-  for(int w=round_(.35f+realLen/300.f),t=0;w>0&&t<200;t++) w-=roof(route,nroute,0);
-  for(int i=nk+1;i<nn;i++) if(nd[i].ok&&nd[nd[i].up].main&&yes(.14f)){ static int way[N]; int m=0; for(int k=0;k<ng;k++) T[gate[k]]=FLOOR; bfs(AT(nd[i].cx,nd[i].cy),0,0); for(int k=0;k<ng;k++) T[gate[k]]=THICKET;
-    int to=AT(nd[nd[i].up].cx,nd[nd[i].up].cy); if(dist[to]<0) continue; for(int j=to;j>=0;j=prv[j]) way[m++]=j; for(int t=0;t<12;t++) if(roof(way,m,1)) break; }
+  // Część stropów ktoś podstemplował: trzymają, dopóki stempel nie spłonie.
+  for(int w=round_(.35f+realLen/300.f),t=0;w>0&&t<200;t++) w-=roof(route,nroute,0,0);
+  for(int w=round_(.8f+realLen/260.f),t=0;w>0&&t<200;t++) w-=roof(route,nroute,0,1);
+  for(int i=nk+1;i<nn;i++) if(nd[i].ok&&nd[nd[i].up].main&&yes(.26f)){ int st=yes(.5f); static int way[N]; int m=0; for(int k=0;k<ng;k++) T[gate[k]]=FLOOR; bfs(AT(nd[i].cx,nd[i].cy),0,0); for(int k=0;k<ng;k++) T[gate[k]]=THICKET;
+    int to=AT(nd[nd[i].up].cx,nd[nd[i].up].cy); if(dist[to]<0) continue; for(int j=to;j>=0;j=prv[j]) way[m++]=j; for(int t=0;t<12;t++) if(roof(way,m,1,st)) break; }
   // przejścia zawalone czyjąś ręką: przewężenia zasypane głazami, jedno na trasie głównej, kilka przed odnogami. Odgarnia się je jak każdy zawał.
   { int lo=nroute/4,hi=nroute*3/4;
-    for(int t=0;t<80&&hi>lo+2;t++){ int r=lo+rnd()%(hi-lo); int i=route[r],j=route[r+1]; if(!heapable(i)||(t<40&&!narrow(i))) continue; T[i]=CAVE; if(heapable(j)&&narrow(j)) T[j]=CAVE; break; }
+    for(int t=0;t<80&&hi>lo+2;t++){ int r=lo+rnd()%(hi-lo); int i=route[r],j=route[r+1]; int s=route[r-1]; if(!heapable(i)||(t<40&&!narrow(i))||(t<60&&!heapable(s))) continue; T[i]=CAVE; if(heapable(j)&&narrow(j)) T[j]=CAVE;
+      if(heapable(s)){ O[s]=O_SPLINT; splintAt=s; } break; }          // od strony wejścia leży złamany stempel: nie da się go minąć
     for(int w=round_(.5f+realLen/400.f),t=0;w>0&&t<600&&ncell;t++){ int i=cells_[rnd()%ncell]; if(own[i]<=OWN_BRANCH||!heapable(i)||(t<400&&!narrow(i))||dist[i]<9) continue; T[i]=CAVE; w--; } }
+  for(int w=round_(.5f+realLen/300.f),t=0;w>0&&t<80&&nn>nk+1;t++){ Node*n=&nd[ri(nk+1,nn-1)]; if(n->ok) w-=pocket(AT(n->cx,n->cy)); }
   // sprawdzian: spalone przejścia = Artefakt osiągalny
   for(int k=0;k<ng;k++) T[gate[k]]=FLOOR; bfs(*home,0,0); int ok=dist[goal]>=0&&wayBack(goal,*home);
-  // oliwa na drogę nie może zależeć od znalezienia tajemnych przejść: ile flakoników zostało za nimi, tyle dokładamy gdzie indziej
-  int open_=0; for(int i=0;i<N;i++) open_+=G[i]==I_FLASK&&dist[i]>=0&&depth(i)<2; for(int t=0;open_<nf&&t<60;t++){ int i=spot(1,(int)(rf()*realLen)); if(i>=0&&dist[i]>=0&&!crack[i]){ item(i,I_FLASK); open_++; } }
+  // oliwa na drogę nie może zależeć od znalezienia tajemnych przejść ani od gazu: ile flakoników zostało za nimi albo w nim, tyle dokładamy gdzie indziej
+  int open_=0; for(int i=0;i<N;i++) open_+=G[i]==I_FLASK&&dist[i]>=0&&depth(i)<2&&!gas[i]; for(int t=0;open_<nf&&t<60;t++){ int i=spot(1,(int)(rf()*realLen)); if(i>=0&&dist[i]>=0&&!crack[i]){ item(i,I_FLASK); open_++; } }
   for(int k=0;k<ng;k++) T[gate[k]]=THICKET;
   // odblaskowe kamyki po drodze, pierwszy blisko wejścia
   for(int n=round_(2.2f+realLen/260.f),k=0;k<n;k++){ int i=spot(1,k?(int)(realLen*(k+rf()*.8f)/n):ri(8,28)); if(i>=0) item(i,I_GLINT); }
