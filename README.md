@@ -74,6 +74,7 @@ Ogniki (`guideTurn()`): przy zapalonej lampce uciekają. Po ciemku najbliższy (
 
 Oczy (`eyes()`): po `ADAPT_T` turach bez płomienia widać szaro pola w zasięgu `NIGHT_R`, więc nieznany kamień przestaje grozić potknięciem. Nagły blask płomienia (od `BRIGHT`) oślepia wtedy na `BLIND_T` tur: niczego nie da się rozpoznać ani przeczytać, a kamień znów jest groźny. Zimne światło oczom nie przeszkadza.
 Zasłona lampki (`X`): płomień pali się dalej i zużywa połowę oliwy, ale nie świeci, nie iskrzy i nie płoszy ogników. Zasłonięcie i odsłonięcie trwa turę.
+Papier przy ogniu (`paperTurn()`): leżąca kartka albo mapa spala się od ognia na swoim polu i na czterech sąsiednich, także od ogniska i pochodni; w wodzie nie. Obejrzana mapa zabiera swój rysunek. `risk-test.mjs` sprawdza oba przypadki.
 Palenie kartek (`P`; w dotyku przycisk „Spal” w plecaku): kartka daje światło na `NOTE_TURNS` tur, mapa na `MAP_TURNS`. Ogień trzeba wziąć z lampki, z ognia obok albo z krzemienia. Od płonącej kartki odpala się lampkę i podpałkę (`F`). Treść przepada, a z mapą także jej zarys (`burnMap()`).
 Zimne światło (`coldK`, `CL`): grzyby, kryształy, odłamek i ogniki. Tylko w nim widać część napisów (`ins[].cold`, `lit()`); przy płomieniu gasną. Wskazują najbliższe tajne przejście i to, co za nim leży (`coldDoor()`), i jak wszystkie znaki nie kłamią.
 Odblaskowe kamyki (`I_GLINT`): widać je z każdej odległości w linii wzroku, jeśli tylko na gracza pada jakieś światło. Same nie świecą. Nadają się na znaczniki drogi powrotnej.
