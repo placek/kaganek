@@ -223,7 +223,7 @@ static int wayBack(int from,int home){
   while(a!=b&&cnt++<N*8){ int i=qq[a]; a=(a+1)%(N*2); if(i==home) return 1; for(int k=0;k<4;k++){ int j=i+N4[k]; if(!freeC(j)||T[j]==EXIT) continue; int v=T[j]==DEEP?best[i]+1:0; if(v>AIR_MAX-3||v>=best[j]) continue; best[j]=v; qq[b]=j; b=(b+1)%(N*2); } }
   return 0; }
 static int build(int K,int L_,int*home){
-  for(int i=0;i<N;i++){ T[i]=WALL; O[i]=G[i]=mark[i]=mpos[i]=told[i]=mica[i]=shown[i]=glint[i]=odd[i]=sure[i]=crack[i]=burn[i]=vis[i]=mem[i]=known[i]=onfire[i]=gas[i]=0; life[i]=glife[i]=0; own[i]=0; L[i]=S[i]=(C3){0,0,0}; }
+  for(int i=0;i<N;i++){ T[i]=WALL; O[i]=G[i]=mark[i]=mpos[i]=told[i]=mica[i]=shown[i]=glint[i]=odd[i]=sure[i]=crack[i]=burn[i]=vis[i]=wasT[i]=wasG[i]=mem[i]=known[i]=onfire[i]=gas[i]=0; life[i]=glife[i]=0; own[i]=0; L[i]=S[i]=(C3){0,0,0}; }
   wisps=0; nins=1; crossing=0; splintAt=-1; for(int k=0;k<4;k++) txtAt[k]=rnd()%7;
   if(!layout(K)) return 0;
   // rodzaje komnat: co kilka węzłów trasy głównej coś, co ktoś kiedyś uporządkował
@@ -296,7 +296,7 @@ static int build(int K,int L_,int*home){
   for(int k=round_(1.2f+realLen/300.f);k>0;k--){ int i=spot(0,-1); if(i>=0) addWisp(i%W,i/W); }
   static const u8 SUNK[20]={I_STONE,I_STONE,I_STONE,I_STONE,I_STONE,I_STONE,I_STONE,I_BONE,I_BONE,I_BONE,I_BONE,I_BONE,I_PEBBLE,I_PEBBLE,I_PEBBLE,I_STUB,I_STUB,I_FLASK,I_FLASK,I_FLINT};
   for(int i=0;i<N;i++) if(depth(i)>1&&!G[i]&&yes(.075f)) G[i]=SUNK[rnd()%20];     // na dnie: zwykle kamień albo kość, rzadko coś, co się przyda
-  for(int k=0;k<ng;k++){ G[gate[k]]=0; T[gate[k]]=THICKET; } for(int k=0;k<ns;k++) if(!G[side[k]]&&!O[side[k]]) T[side[k]]=THICKET;
+  for(int k=0;k<ng;k++){ G[gate[k]]=O[gate[k]]=0; T[gate[k]]=THICKET; } for(int k=0;k<ns;k++) if(!G[side[k]]&&!O[side[k]]) T[side[k]]=THICKET;
   for(int k=0;k<nds;k++){ int i=door[k]; if(G[i]||O[i]) continue; T[i]=DOOR; for(int q=0;q<4;q++) if(T[i+N4[q]]==THICKET) T[i+N4[q]]=FLOOR; }
   // korzenie dla zmyłki: przy samej skale, niczego nie zasłaniają
   for(int k=(ng+ns)*2+realLen/30,t=0;k>0&&t<4000;t++){ int i=spot(0,-1); if(i<0) continue; if(G[i]||T[i]==PAVE||!byWall(i)||localCut(i)||dist[i]<9) continue; int nearD=0; for(int q=0;q<4;q++) nearD|=T[i+N4[q]]==DOOR; if(nearD) continue; T[i]=THICKET; k--;
@@ -316,10 +316,10 @@ static int build(int K,int L_,int*home){
   // sprawdzian: spalone przejścia = Artefakt osiągalny
   for(int k=0;k<ng;k++) T[gate[k]]=FLOOR; bfs(*home,0,0); int ok=dist[goal]>=0&&wayBack(goal,*home);
   // oliwa na drogę nie może zależeć od znalezienia tajemnych przejść ani od gazu: ile flakoników zostało za nimi albo w nim, tyle dokładamy gdzie indziej
-  int open_=0; for(int i=0;i<N;i++) open_+=G[i]==I_FLASK&&dist[i]>=0&&depth(i)<2&&!gas[i]; for(int t=0;open_<nf&&t<60;t++){ int i=spot(1,(int)(rf()*realLen)); if(i>=0&&dist[i]>=0&&!crack[i]){ item(i,I_FLASK); open_++; } }
+  int open_=0; for(int i=0;i<N;i++) open_+=G[i]==I_FLASK&&dist[i]>=0&&depth(i)<2&&!gas[i]; for(int t=0;open_<nf&&t<60;t++){ int i=spot(1,(int)(rf()*realLen)); int free_=i>=0&&dist[i]>=0&&!crack[i]; for(int k=0;k<ng;k++) free_&=i!=gate[k];      /* wypalone na próbę korzenie zaraz wrócą */ if(free_){ item(i,I_FLASK); open_++; } }
   for(int k=0;k<ng;k++) T[gate[k]]=THICKET;
   // odblaskowe kamyki po drodze, pierwszy blisko wejścia
-  for(int n=round_(2.2f+realLen/260.f),k=0;k<n;k++){ int i=spot(1,k?(int)(realLen*(k+rf()*.8f)/n):ri(8,28)); if(i>=0) item(i,I_GLINT); }
+  for(int n=round_(2.2f+realLen/260.f),k=0;k<n;k++){ int i=spot(1,k?(int)(realLen*(k+rf()*.8f)/n):ri(8,28)); if(i>=0&&!crack[i]) item(i,I_GLINT); }
   // tafle miki i napisy, które widać tylko w zimnym świetle: przy części kryształów i tu i ówdzie przy drodze
   for(int w=round_(1.4f+realLen/160.f),t=0;w>0&&t<400;t++){ int i=cells_[rnd()%ncell],was=0; if(!freeC(i)||opaque(i)) continue; for(int k=0;k<4;k++) was|=mica[i+N4[k]]; if(was) continue; micaAt(i); for(int k=0;k<4;k++) if(mica[i+N4[k]]){ w--; break; } }
   for(int i=0;i<N;i++) if(O[i]==O_CRYSTAL&&yes(.6f)) for(int t=0;t<6;t++) if(coldIns(i)) break;

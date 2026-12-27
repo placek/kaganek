@@ -15,6 +15,8 @@ for(const len of[60,120,200,400,800,2000]){let bad=0,err=0,t=0,mx=0,cr=0,gates=0
   // jedna droga: usunięcie dowolnego odcinka korytarza trasy głównej (kod nieparzysty) odcina Artefakt
   const nk=X.t_n(1);for(let m=0;m<nk;m++){const T2=T.slice();for(let i=0;i<N;i++)if(own[i]==2*m+2)T2[i]=0;if(bfs(h,T2,c=>c==0||c==9)[goal]>=0){by++;break}}
   ins+=X.t_n(3)-1;for(let i=0;i<N;i++){fl+=G[i]==1;fk+=G[i]==3;th+=T[i]==6;dr+=T[i]==13}
+  // nic nie wrasta w skałę ani w korzenie, a pod kruchym stropem nic nie leży
+  {const O=u8(1),C=u8(8);for(let i=0;i<N;i++){if((G[i]||O[i])&&[0,6,9,13].includes(T[i]))broken.push(`rzecz ${G[i]||'o'+O[i]} w terenie ${T[i]}: ${s} ${len}`);if((G[i]||O[i])&&C[i])broken.push(`rzecz ${G[i]||'o'+O[i]} pod kruchym stropem: ${s} ${len}`)}}
   // krzemień przed przeprawą
   if(X.get(16)){const d=bfs(h,T,c=>c==0||c==9||c==4);let ok=0;for(let i=0;i<N;i++)if(G[i]==3&&d[i]>=0)ok=1;if(!ok)broken.push('brak krzemienia '+s+' '+len)}}
  if(bad)broken.push('bez drogi do Artefaktu: '+bad+' przy '+len);if(by)broken.push('objazd trasy głównej: '+by+' przy '+len);if(lo<len*.85||hi>len*1.15)broken.push('długość '+lo+'–'+hi+' zamiast '+len);
