@@ -130,14 +130,17 @@ EXPORT(recolor) void recolor(void){
 #define MGH 128
 #define MMC 300
 #define MMR 150
+// Kreski szkicu: obrys i kreskowanie dla jednej ćwiartki pola. Każdy kształt ma 4 odmiany, w dwóch rękach: gracza (kreda) i autora znalezionej mapy (cienki ołówek).
+enum {SK_NONE,SK_IN,SK_OUT,SK_HATCH,SK_V,SK_H,SK_SHAPES};          // IN: łuk na polu dna, OUT: łuk na polu skały, HATCH: samo kreskowanie, V i H: prosta przy brzegu skały
+#define SK_N ((SK_SHAPES-1)*4*2)
 // Kolejność znaków w atlasie; JS czyta ten napis i rysuje maski w tej kolejności.
 static const char CHARSET[]=" !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~"
-  "ąćęłńóśźżĄĆĘŁŃÓŚŹŻ–„”·×▲►▼◄─│┌┐└┘├┤┬┴█▏▎▍▌▋▊▉▕▁▂▃▄▅▆▇⌟…⊙∴⋔⋈Ψ△◉◇∿ϟ⊚∩▽◈Ω⋮−☆☼◓◒⁂≀∽╥╨";
+  "ąćęłńóśźżĄĆĘŁŃÓŚŹŻ–„”·×▲►▼◄─│┌┐└┘├┤┬┴█▏▎▍▌▋▊▉▕▁▂▃▄▅▆▇⌟…⊙∴⋔⋈Ψ△◉◇∿ϟ⊚∩▽◈Ω⋮−☆☼◓◒⁂≀∽╥╨°";
 static u16 cps[GLYPHS]; static int ncp;
-typedef struct {C3 bg,fg; u8 g;} Cell;
-typedef struct {u32 bg,fg; u8 g;} Out;
+typedef struct {C3 bg,fg,ink; u8 g; u16 q;} Cell;          // q, ink: kreski szkicu na polu mapy i ich barwa
+typedef struct {u32 bg,fg,ink; u8 g; u16 q;} Out;
 static Cell scr[MAXC*MAXR],mscr[MMC*MMR]; static Out prev[MAXC*MAXR],mprev[MMC*MMR];
-static u32 fb[FBMAX]; static u8 atlas[GLYPHS*GW*GH],matlas[GLYPHS*MGW*MGH];
+static u32 fb[FBMAX]; static u8 atlas[GLYPHS*GW*GH],matlas[GLYPHS*MGW*MGH],satlas[SK_N*MGW*MGH];
 static int fw,fh,cw=11,ch=20,cols,rows,ox,oy;          // interfejs: stała siatka
 static int mcw=11,mch=20,mx0,my0,mpw,mph,mox,moy;      // mapa: rozmiar pola, prostokąt w pikselach, przesunięcie siatki
 
@@ -840,9 +843,9 @@ static void begin(int ph){       // najpierw fabuła, potem poprzednik: to samo 
   logUp=0;camx=px-mw/2;camy=py-mh/2;dirty=1;phase=ph;
   snapshot(); observe();
 }
-// Przesuwa mapę po zakończonej wyprawie, w granicach tego, co gracz widział.
+// Przesuwa mapę po zakończonej wyprawie, w granicach jaskini.
 static void pan(int dx,int dy){
-  int x0=W,x1=0,y0=H,y1=0; for(int i=0;i<N;i++) if(mem[i]||vis[i]){ int x=i%W,y=i/W; if(x<x0)x0=x; if(x>x1)x1=x; if(y<y0)y0=y; if(y>y1)y1=y; } if(x0>x1) return;
+  int x0=W,x1=0,y0=H,y1=0; for(int i=0;i<N;i++) if(!ROCK(T[i])){ int x=i%W,y=i/W; if(x<x0)x0=x; if(x>x1)x1=x; if(y<y0)y0=y; if(y>y1)y1=y; } if(x0>x1) return;
   camx=ci(camx+dx,x0-mw/2,x1-mw/2); camy=ci(camy+dy,y0-mh/2,y1-mh/2); rect(); }
 static void randomSeed(void){ u32 v=hash(ent,(u32)(now*1000),77)%900000+100000; for(int i=5;i>=0;i--){seedS[i]='0'+v%10;v/=10;} seedS[6]=0; }
 enum {F_SEED,F_LEN,F_RAND,F_PAL,F_MEM,F_SIGNS,F_TROF,F_GO,F_OWN,F_GUEST,FN};   // F_OWN i F_GUEST stoją na ekranie najwyżej, a widać je tylko wtedy, gdy jest co wznowić
@@ -892,7 +895,7 @@ EXPORT(act) void act(int a){
   if(help){ if(a==20){ help=0; phase=0; focus=F_GO; } else if(a==11||a==12||a==16||a==4) help=0; return; }
   if(riddle){ riddleKey(a); return; }
   if(a==57){ if(mode==4) arrange(11); riddle=1; help=logOpen=bagOpen=0; mode=0; return; }
-  if(a==53){ if(phase==1){ if(!remember&&!anySketch) say("Ta wyprawa jest bez pamięci mapy. Włącza się ją przed wejściem.",0); else { hideMem=!hideMem; say(hideMem?"Chowasz mapę w pamięci. Widać tylko to, co oświetlone.":"Przypominasz sobie drogę. Znane miejsca wracają jako blady zarys.",0); } } return; }
+  if(a==53){ if(phase==1){ if(!remember&&!anySketch) say("Ta wyprawa jest bez pamięci mapy. Włącza się ją przed wejściem.",0); else { hideMem=!hideMem; say(hideMem?"Chowasz mapę w pamięci. Widać tylko to, co oświetlone.":"Przypominasz sobie drogę. Znane miejsca wracają jako szkic.",0); } } return; }
   if(touchUI&&!inTouch){ inTouch=1; int done=touchAct(a); inTouch=0; if(done) return; }
   if(phase>1){       // po wyprawie: tylko oglądanie
     if(a==20||a==12){ randomSeed(); phase=0; focus=F_GO; } else if(a==16) help=1; else if(a<4) pan(a==1?-2:a==3?2:0,a==0?-1:a==2?1:0);
@@ -921,7 +924,9 @@ static const char*TD[TN]={"skała","skalne dno","suche porosty","woda do kostek"
 static const char*sealLook(void){ static const char*const A[]={"Artefakt, chyba okrągły","Artefakt, wyraźnie graniasty","Artefakt, płaski jak karta","Artefakt, wyższy, niż się wydawał","Artefakt, pusty w środku"}; return A[hash(turns/9,length_,3)%5]; }
 static const char*look(int x,int y){   // opis pola mapy, z tą samą niepewnością, co obraz
   static char b[160]; if(!IN(x,y)) return "ciemność"; int i=AT(x,y); if(x==px&&y==py) return "to ty";
-  float l=lum(S[i]); if(!vis[i]||(l<.02f&&!glint[i])){ if(!mem[i]||!(phase>1||(remember&&!hideMem))) return sketch[i]&&!hideMem?"zarys z dawnej mapy":"ciemność"; if(!sure[i]) return "nie wiadomo co"; if(mark[i]&&known[i]) return insText(mark[i],0);
+  if(phase>1){ if(mark[i]) return insText(mark[i],0); if(G[i]) return G[i]==I_SEAL?sealLook():K[G[i]].desc; if(O[i]) return O[i]==O_BODY?"ktoś tu leży":O[i]==O_CRYSTAL?"kryształ wrośnięty w skałę":O[i]==O_SPLINT?"złamany stempel":"palenisko";
+    return T[i]==DOOR?"tajne przejście, kamień siedzi tu luźno":mica[i]&&T[i]==WALL?"tafla miki":T[i]==PROP?"drewniany stempel, trzyma strop":T[i]==CAVE?"zawał":crack[i]?"spękany strop":gas[i]?"zalega tu gaz":TD[T[i]]; }
+  float l=lum(S[i]); if(!vis[i]||(l<.02f&&!glint[i])){ if(!mem[i]||!remember||hideMem) return sketch[i]&&!hideMem?"zarys z dawnej mapy":"ciemność"; if(!sure[i]) return "nie wiadomo co"; if(mark[i]&&known[i]) return insText(mark[i],0);
     if(known[i]&&G[i]) return K[G[i]].desc; if(known[i]&&O[i]) return O[i]==O_BODY?"ktoś tu leży":O[i]==O_CRYSTAL?"kryształ wrośnięty w skałę":O[i]==O_SPLINT?"złamany stempel":"palenisko"; return TD[T[i]]; } if(burn[i]) return flammable(i)?"ogień":"płonie samo powietrze";
   for(int k=0;k<wisps;k++) if(wisp[k].cx==x&&wisp[k].cy==y) return "błędny ognik, płynie, dokąd chce";
   if(glint[i]) return "odblask: kamyk oddaje twoje światło";
@@ -941,10 +946,29 @@ static const char*look(int x,int y){   // opis pola mapy, z tą samą niepewnoś
 }
 
 // ───────── malowanie jaskini ─────────
+// Mapa w pamięci to szkic: obrys przejść, kreskowana skała i kilka znaków, bez barw i faktury. Obrys biegnie środkami krawędzi między dnem a skałą,
+// więc zakręty są zaokrąglone. Wynika tylko z pól, które gracz widział (albo które są na znalezionej mapie); gdzie ich brak, linia się urywa.
+// Po wyprawie szkic obejmuje całą jaskinię: to, co umknęło, jest narysowane słabiej.
+static int drawn(int i,int chart_){ return i<0||i>=N?0:chart_?sketch[i]:!mem[i]&&phase<2?0:ROCK(T[i])?1:2; }     // 0 nieznane, 1 skała, 2 dno
+static int strokes(int i,int chart_){
+  int me=drawn(i,chart_),q=0; for(int k=0;k<4;k++){ int dx=k&1?1:-1,dy=k&2?W:-W,h=drawn(i+dx,chart_),v=drawn(i+dy,chart_),d=drawn(i+dx+dy,chart_),s=SK_NONE;
+    int a=h&&h!=me,b=v&&v!=me; if(a&&b) s=me==2?SK_IN:d==1?SK_HATCH:SK_OUT; else if(me==1) s=(a||b)&&d!=1?a?SK_V:SK_H:a||b||d==2?SK_HATCH:SK_NONE;
+    q|=s<<3*k; }
+  return q?q|(hash(i%W,i/W,77)&3)<<12|chart_<<14:0; }
+static C3 chalk(int i){ return sc(mix(P[B4],P[B5],.5f),phase<2?.26f:mem[i]?.6f:.26f); }
+static int recalled(int i){ return phase>1||(mem[i]&&remember&&!hideMem&&T[AT(px,py)]!=DEEP); }      // pole, które widać na szkicu, gdy nie pada na nie światło
+static int drawnSign(int i,float n2,float*k){         // co gracz dorysował na polu; k: jak mocno
+  int t=T[i],all=phase>1; *k=1; if(!all&&odd[i]&&!sure[i]) return '?'; if(all?t==DOOR:gap(i)) return '+';
+  if((all||known[i])&&mark[i]){ const char*q=ins[mark[i]].sign; u32 cp='#'; for(int n=0;n<=mpos[i]&&*q;n++) cp=utf(&q); return cp; }
+  if((all||known[i])&&G[i]) return K[G[i]].g; if((all||known[i])&&O[i]) return O[i]==O_BODY?'@':O[i]==O_SPLINT?0x2568:O[i]==O_CRYSTAL?'*':'x';
+  *k=.6f; switch(t){ case WATER: return n2<.4f?'~':' '; case WAIST: return n2<.8f?'~':' '; case DEEP: *k=1; return '~'; case THICKET: return '%'; case CAVE: return '&'; case EXIT: *k=1; return '<';
+    case TALL: return 0x2240; case GRASS: return n2<.35f?0x2042:' '; case PROP: return 0x2565; case OIL: return n2<.6f?0x223D:' '; }
+  if(all){ if(mica[i]&&t==WALL){ *k=.7f; return 0x258C; } if(gas[i]&&n2<.5f) return 0xB0; if(crack[i]) return ':'; if(t==ASH&&n2<.5f) return '\''; *k=.35f; if(t==RUBBLE&&n2<.5f) return ','; if(t==PAVE&&n2<.3f) return '.'; }
+  return ' '; }
 static void drawMap(void){
   static const u16 GL[TN]={'#','.',0x2042,'~','~',',','%','~','\'','<','~','.',0x2240,'#','&',0x2565};
   for(int sy=0;sy<mh;sy++)for(int sx=0;sx<mw;sx++){
-    int x=camx+sx,y=camy+sy; C3 bg=VOID,fg=VOID; int g=' ',blank=!IN(x,y); u32 sym=0;
+    int x=camx+sx,y=camy+sy; C3 bg=VOID,fg=VOID,ink={0,0,0}; int g=' ',blank=!IN(x,y),q_=0; u32 sym=0;
     if(IN(x,y)){ int i=AT(x,y),t=T[i]==DOOR?WALL:T[i],o=O[i],it=G[i],here=x==px&&y==py; C3 s=S[i]; float l=lum(s),c=clarity(x,y,l);
       float n1=hf(x,y,1),n2=hf(x,y,2);
       C3 a=sc(BG[t],.78f+.44f*n1),f=FG[t]; g=GL[t];
@@ -978,24 +1002,26 @@ static void drawMap(void){
       fg=add(VOID,add(mul(f,sc(s,1.25f)),em)); bg=add(VOID,add(mul(a,s),sc(em,.10f)));
       if(nightLvl>0&&l<.14f&&!sym){ float dz=.85f*nightLvl*cl(1.5f-l*7,0,1),v1=lum(fg),v2=lum(bg); fg=mix(fg,(C3){v1*2.9f,v1*3.f,v1*3.2f},dz); bg=mix(bg,(C3){v2*2.f,v2*2.1f,v2*2.2f},dz); }   // nocne widzenie nie rozróżnia barw
       if(burn[i]&&vis[i]){ float p=vn(now*11,i*5+1),q=vn(now*8,i*5+2); g=p>.6f?'^':p>.3f?'"':'\''; int air_=!flammable(i); fg=sc(air_?mix(P[BLUE],P[B7],q):mix(P[ORANGE],P[YELLOW],q),1.5f+q); bg=add(sc(bg,.5f),sc(air_?mix(P[BLUE],P[PURPLE],.3f):mix(P[RED],P[BROWN],.6f),.45f+p*.7f)); }
-      if(glint[i]&&!here){ sym=0; g='o'; C3 q=S[AT(px,py)]; float t_=.8f+.7f*(calm?.5f:vn(now*3.1f,(u32)i)*vn(now*7.3f,(u32)i+5)*2); fg=add(VOID,sc(mix(norm(add(q,sc(P[B4],.02f))),P[B7],.35f),t_)); bg=l<.02f?VOID:bg; }
+      if(glint[i]&&!here&&phase<2){ sym=0; g='o'; C3 q=S[AT(px,py)]; float t_=.8f+.7f*(calm?.5f:vn(now*3.1f,(u32)i)*vn(now*7.3f,(u32)i+5)*2); fg=add(VOID,sc(mix(norm(add(q,sc(P[B4],.02f))),P[B7],.35f),t_)); bg=l<.02f?VOID:bg; }
       else if((l<.02f||!vis[i])&&!here){
-        sym=0; if(i==felt){ g=t==THICKET?'%':'#'; fg=P[B3]; bg=P[B1]; }                   // dotyk
-        else if(mem[i]&&(phase>1||(remember&&!hideMem&&T[AT(px,py)]!=DEEP))){ float up=phase>1?1.7f:1; bg=add(VOID,mix(sc(P[t==WALL?B2:B1],(t==WALL?.22f:.08f)*up),sc(BG[t],.16f),up>1?.6f:0)); fg=add(VOID,mix(sc(P[B3],.45f*up),sc(f,.30f),up>1?.7f:0)); if((o||it)&&!known[i]) g='.'; }
-        else if(sketch[i]&&!hideMem&&T[AT(px,py)]!=DEEP){ g=sketch[i]==1?'#':'.'; sym=0; bg=add(VOID,sc(P[BLUE],.012f)); fg=add(VOID,sc(mix(P[BLUE],P[B4],.35f),sketch[i]==1?.13f:.09f)); }     // ołówkowy zarys z mapy
+        sym=0; if(i==felt&&phase<2){ g=t==THICKET?'%':'#'; fg=P[B3]; bg=P[B1]; }                   // dotyk
+        else if(recalled(i)){ float k; ink=chalk(i); g=drawnSign(i,n2,&k); if(g>126){ sym=g; g=' '; } q_=strokes(i,0); bg=VOID; fg=sc(ink,k); }
+        else if(sketch[i]&&!hideMem&&T[AT(px,py)]!=DEEP){ g=' '; bg=VOID; ink=sc(mix(P[BLUE],P[B4],.35f),.16f); q_=strokes(i,1); }     // ołówkowy zarys ze znalezionej mapy
         else { g=' '; bg=VOID; blank=1; }
       }
-      if(here){ g='@'; if(phase>3) fg=P[B3]; else fg=mix(P[B3],mix(sc(P[B7],1.6f),sc(mix(P[RED],P[ORANGE],.4f),1.5f),.85f*burns/BURN_MAX),cl(.15f+sq(l),0,1));   // poparzenia widać tylko po barwie postaci i ramek
+      else if(l<.06f&&!here&&!burn[i]&&recalled(i)){ q_=strokes(i,0); ink=sc(chalk(i),(.06f-l)/.04f); }      // na skraju światła kreska blednie, zamiast migać razem z płomieniem
+      if(here&&phase>1){ g='@'; sym=0; fg=P[phase>3?ORANGE:B7]; bg=VOID; q_=strokes(i,0); ink=chalk(i); }     // tu skończyła się wyprawa
+      else if(here){ g='@'; fg=mix(P[B3],mix(sc(P[B7],1.6f),sc(mix(P[RED],P[ORANGE],.4f),1.5f),.85f*burns/BURN_MAX),cl(.15f+sq(l),0,1));   // poparzenia widać tylko po barwie postaci i ramek
         bg=add(sc(VOID,.5f),sc(bg,.35f)); }
-      if(blindLvl>.01f&&!blank){ float dx=(x-px)*.6f,dy=y-py,q=blindLvl*(calm?.5f:.9f)*cl(1.25f-sq(dx*dx+dy*dy)/11.f,0,1)*(here?.4f:1); C3 w=sc(mix(P[B7],LT_LAMP,.4f),.75f); fg=mix(fg,w,q); bg=mix(bg,w,q); }   // olśnienie
+      if(blindLvl>.01f&&!blank){ float dx=(x-px)*.6f,dy=y-py,q=blindLvl*(calm?.5f:.9f)*cl(1.25f-sq(dx*dx+dy*dy)/11.f,0,1)*(here?.4f:1); C3 w=sc(mix(P[B7],LT_LAMP,.4f),.75f); fg=mix(fg,w,q); bg=mix(bg,w,q); ink=mix(ink,w,q); }   // olśnienie
     }
     if(blank){ float ex=(x-px)/(mw*.5f),ey=(y-py)/(mh*.5f),d=sq(ex*ex+ey*ey),q=1-d; int dx=x-px,dy=y-py;
       if(T[AT(px,py)]==DEEP){ static const signed char RING[3][3]={{7,0,4},{3,-1,2},{5,1,6}};                                            // pod wodą: bąbel na każdą turę, na którą starczy tchu
         if(dx>=-1&&dx<=1&&dy>=-1&&dy<=1&&RING[dy+1][dx+1]>=0&&RING[dy+1][dx+1]<AIR_MAX-air){ float w=vn(now*2.2f,dx*7+dy*3+90); g=w>.55f?'o':'.'; fg=add(VOID,sc(P[BLUE],.16f+.22f*w)); } }
       else if(q>0&&hf(x,y,501)<.46f*q){ g=",.'`.,\""[hash(x,y,502)%7]; fg=add(VOID,sc(P[B3],.03f+.15f*q)); } }                           // ciemność ma ziarno, tym gęstsze, im bliżej gracza
-    Cell*k=&mscr[sy*mw+sx]; k->bg=bg;k->fg=fg;k->g=sym?gi(sym):g<127?g-32:gi(g);
+    Cell*k=&mscr[sy*mw+sx]; k->bg=bg;k->fg=fg;k->g=sym?gi(sym):g<127?g-32:gi(g);k->q=q_;k->ink=ink;
   }
-  for(int k=0;k<wisps;k++){ int x=(int)wisp[k].x,y=(int)wisp[k].y,sx=x-camx,sy=y-camy; if(!vis[AT(x,y)]||(x==px&&y==py)||sx<0||sy<0||sx>=mw||sy>=mh) continue;
+  for(int k=0;k<wisps&&phase<2;k++){ int x=(int)wisp[k].x,y=(int)wisp[k].y,sx=x-camx,sy=y-camy; if(!vis[AT(x,y)]||(x==px&&y==py)||sx<0||sy<0||sx>=mw||sy>=mh) continue;
     float e=wisp[k].eye/5; Cell*c=&mscr[sy*mw+sx]; c->bg=add(VOID,sc(LT_WISP,.03f+.12f*e)); c->g=(e>.5f?'*':'+')-32; c->fg=mix(P[BLUE],P[B7],.2f+.8f*e); }
 }
 
@@ -1049,7 +1075,7 @@ static const u16 NEEDLE[4]={0x25B2,0x25BA,0x25BC,0x25C4};      // ▲ ► ▼ �
 static void northMark(int x,int y,int w){           // róg mapy, jak na każdej mapie: którędy na północ; tylko gdy kompas jest pod ręką i widać igłę
   if(phase!=1||have(I_COMPASS)<0||w<12) return; x+=w-10; fill(x,y,10,1,P[B1]); setc(text(x+1,y,"północ ",P[B5]),y,NEEDLE[north],P[YELLOW]); }
 static void bagGrid(int x,int y){
-  C3 s=S[AT(px,py)]; s=sc(s,.62f/(1+.45f*mx3(s))); C3 lt=add(sc(P[B4],.13f),s);
+  C3 s=S[AT(px,py)]; if(phase>1) s=sc(P[B6],.6f); s=sc(s,.62f/(1+.45f*mx3(s))); C3 lt=add(sc(P[B4],.13f),s);
   for(int j=0;j<BAG_H*BCH;j++)for(int i=0;i<BAG_W*BCW;i++){ int odd=(i/BCW+j/BCH)&1; setb(x+i,y+j,mul(mix(P[B1],P[B2],odd?.9f:.35f),lt)); setc(x+i,y+j,' ',P[B3]); }
   gx0=x;gy0=y; if(mode==4) for(int i=0;i<BAG_W*BAG_H;i++) hot(x+i%BAG_W*BCW,y+i/BAG_W*BCH,BCW,BCH,100+i);
   u32 occ=taken(mode==4&&!heldFits()?sel:-1);      // z klockiem w ręku: od razu widać, co by przykrył
@@ -1196,14 +1222,18 @@ static void paint(int X,int Y,int w,int h,int cx0,int cy0,int cx1,int cy1,Out o,
   for(int y=y0;y<y1;y++){ u32*p=fb+(Y+y)*fw+X; const u8*q=m+y*w; if(!o.g){ for(int x=x0;x<x1;x++) p[x]=0xff000000u|B; continue; }
     for(int x=x0;x<x1;x++){ u32 a=q[x]; a+=a>>7; u32 k=256-a; p[x]=0xff000000u|((b2*k+f2*a)>>8)<<16|((b1*k+f1*a)>>8)<<8|((b0*k+f0*a)>>8); } }
 }
+static void draw(int X,int Y,int cx0,int cy0,int cx1,int cy1,Out o){       // kreski szkicu na polu mapy: każda ćwiartka ma swój kształt
+  int hx_=mcw/2,hy_=mch/2,F0=o.ink&255,F1=o.ink>>8&255,F2=o.ink>>16; for(int k=0;k<4;k++){ int s=o.q>>3*k&7; if(!s) continue; const u8*m=satlas+(((o.q>>14&1)*(SK_SHAPES-1)+s-1)*4+(o.q>>12&3))*mcw*mch;
+    int x0=k&1?hx_:0,x1=k&1?mcw:hx_,y0=k&2?hy_:0,y1=k&2?mch:hy_; if(X+x0<cx0) x0=cx0-X; if(X+x1>cx1) x1=cx1-X; if(Y+y0<cy0) y0=cy0-Y; if(Y+y1>cy1) y1=cy1-Y;
+    for(int y=y0;y<y1;y++){ u32*p=fb+(Y+y)*fw+X; for(int x=x0;x<x1;x++){ u32 a=m[y*mcw+x],c=p[x]; if(!a) continue; a+=a>>7; u32 r=256-a; p[x]=0xff000000u|(((c>>16&255)*r+F2*a)>>8)<<16|(((c>>8&255)*r+F1*a)>>8)<<8|(((c&255)*r+F0*a)>>8); } } } }
 static int blit(void){
   // Mapa jest pod interfejsem. Gdy okno odsłania jej kawałek, malujemy ją całą; pola okna leżące na mapie malujemy znowu, gdy mapa pod nimi się zmieniła.
   int n=0,md=help||riddle,all=0; for(int i=0;i<rows*cols&&!all;i++) all=scr[i].g==HOLE&&prev[i].g!=HOLE;
   int X1=mx0+mpw>fw?fw:mx0+mpw,Y1=my0+mph>fh?fh:my0+mph;
-  if(phase) for(int r=0;r<mh;r++)for(int c=0;c<mw;c++){ int i=r*mw+c; Cell*k=&mscr[i]; Out o={pack(md?sc(k->bg,.45f):k->bg),k->g?pack(md?sc(k->fg,.35f):k->fg):0,k->g};
-    if(!all&&o.bg==mprev[i].bg&&o.fg==mprev[i].fg&&o.g==mprev[i].g) continue; mprev[i]=o; n++; paint(mx0+mox+c*mcw,my0+moy+r*mch,mcw,mch,mx0,my0,X1,Y1,o,matlas); }
+  if(phase) for(int r=0;r<mh;r++)for(int c=0;c<mw;c++){ int i=r*mw+c; Cell*k=&mscr[i]; Out o={pack(md?sc(k->bg,.45f):k->bg),k->g?pack(md?sc(k->fg,.35f):k->fg):0,k->q?pack(md?sc(k->ink,.35f):k->ink):0,k->g,k->q};
+    if(!all&&o.bg==mprev[i].bg&&o.fg==mprev[i].fg&&o.g==mprev[i].g&&o.ink==mprev[i].ink&&o.q==mprev[i].q) continue; mprev[i]=o; n++; paint(mx0+mox+c*mcw,my0+moy+r*mch,mcw,mch,mx0,my0,X1,Y1,o,matlas); if(o.q) draw(mx0+mox+c*mcw,my0+moy+r*mch,mx0,my0,X1,Y1,o); }
   int under=n>0,c0=(mx0-ox)/cw,r0=(my0-oy)/ch,c1=c0+mpw/cw,r1=r0+mph/ch;      // prostokąt mapy w polach interfejsu
-  for(int r=0;r<rows;r++)for(int c=0;c<cols;c++){ int i=r*cols+c; if(scr[i].g==HOLE){ prev[i].g=HOLE; continue; } Out o={pack(scr[i].bg),scr[i].g?pack(scr[i].fg):0,scr[i].g};
+  for(int r=0;r<rows;r++)for(int c=0;c<cols;c++){ int i=r*cols+c; if(scr[i].g==HOLE){ prev[i].g=HOLE; continue; } Out o={pack(scr[i].bg),scr[i].g?pack(scr[i].fg):0,0,scr[i].g,0};
     if(!(under&&c>=c0&&c<c1&&r>=r0&&r<r1)&&o.bg==prev[i].bg&&o.fg==prev[i].fg&&o.g==prev[i].g) continue; prev[i]=o; n++; paint(ox+c*cw,oy+r*ch,cw,ch,0,0,fw,fh,o,atlas); }
   return n;
 }
@@ -1211,6 +1241,7 @@ static int blit(void){
 // ───────── interfejs dla JS ─────────
 EXPORT(fb_ptr) u32*fb_ptr(void){return fb;}
 EXPORT(atlas_ptr) u8*atlas_ptr(int map){return map?matlas:atlas;}
+EXPORT(sketch_ptr) u8*sketch_ptr(void){return satlas;}
 EXPORT(fb_max) int fb_max(void){return FBMAX;}
 EXPORT(charset) const char*charset(void){ if(!ncp){ const char*s=CHARSET; while(*s&&ncp<GLYPHS) cps[ncp++]=utf(&s); } return CHARSET; }
 static void wipe(void){ u32 v=0xff000000u|pack(VOID); for(int i=0;i<fw*fh&&i<FBMAX;i++) fb[i]=v; for(int i=0;i<MAXC*MAXR;i++) prev[i].g=254; for(int i=0;i<MMC*MMR;i++) mprev[i].g=254; }
@@ -1234,7 +1265,7 @@ EXPORT(click) int click(int x,int y){ int c=(x-ox)/cw,r=(y-oy)/ch; for(int i=nbt
 static int hotX0,hotY0,hotX1=W-1,hotY1=H-1;
 static void smooth(float up,float dn){
   int x0=hotX0<vx0?hotX0:vx0,x1=hotX1>vx1?hotX1:vx1,y0=hotY0<vy0?hotY0:vy0,y1=hotY1>vy1?hotY1:vy1; hotX0=W; hotY0=H; hotX1=hotY1=-1;
-  for(int y=y0;y<=y1;y++)for(int x=x0;x<=x1;x++){ int i=AT(x,y); C3 g=(x>=vx0&&x<=vx1&&y>=vy0&&y<=vy1&&vis[i])?L[i]:(C3){0,0,0}; float a=lum(g),b=lum(S[i]); if(a<=0&&b<1e-7f){ S[i]=(C3){0,0,0}; continue; }   // zero zamiast zdenormalizowanych resztek, na których procesor zwalnia
+  for(int y=y0;y<=y1;y++)for(int x=x0;x<=x1;x++){ int i=AT(x,y); C3 g=(x>=vx0&&x<=vx1&&y>=vy0&&y<=vy1&&vis[i]&&phase<2)?L[i]:(C3){0,0,0}; float a=lum(g),b=lum(S[i]); if(a<=0&&b<1e-7f){ S[i]=(C3){0,0,0}; continue; }   // zero zamiast zdenormalizowanych resztek, na których procesor zwalnia
     S[i]=mix(S[i],g,a>b?up:dn); if(x<hotX0)hotX0=x; if(x>hotX1)hotX1=x; if(y<hotY0)hotY0=y; if(y>hotY1)hotY1=y; } }
 EXPORT(frame) int frame(float dt){
   dt=cl(dt,0,.1f); now+=dt; step_=dt; ent=ent*1664525u+1013904223u; flash*=1-cl(dt*3.5f,0,1);
@@ -1257,6 +1288,7 @@ EXPORT(t_scr) int t_scr(int k){ return k==0?fw:k==1?fh:k==2?cols:rows; }
 EXPORT(t_ch) int t_ch(int x,int y){ int g=scr[y*cols+x].g; return g<ncp?cps[g]:0; }   // co stoi w kratce ekranu
 EXPORT(t_hit) int t_hit(int x,int y){ int c=(x-ox)/cw,r=(y-oy)/ch; for(int i=nbtn-1;i>=0;i--) if(c>=btn[i].x&&c<btn[i].x+btn[i].w&&r>=btn[i].y&&r<btn[i].y+btn[i].h) return btn[i].a; return -1; }
 EXPORT(t_xy) int t_xy(int i){ return (mx0+mox+(i%W-camx)*mcw+mcw/2)<<16|(my0+moy+(i/W-camy)*mch+mch/2); }
+EXPORT(t_sketch) int t_sketch(int i){ int x=i%W-camx,y=i/W-camy; if(x<0||y<0||x>=mw||y>=mh) return -1; Cell*k=&mscr[y*mw+x]; if(k->ink.r+k->ink.g+k->ink.b<=0) return -1; return k->q|k->g<<16|(k->bg.r==VOID.r&&k->bg.g==VOID.g&&k->bg.b==VOID.b)<<24; }   // pole narysowane jako szkic: kreski, znak, czy tło jest puste
 EXPORT(t_burn) void t_burn(int i,int v){ burn[i]=v; }
 EXPORT(t_cover) int t_cover(int e){ return cover(e,taken(mode==4?sel:-1)); }
 EXPORT(t_named) const char*t_named(int e){ const char*u; int s; return bagName(e,taken(-1),&s,&u); }

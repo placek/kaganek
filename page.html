@@ -79,9 +79,10 @@ function atlas(map,cw,ch){
     else if(e>=0)c.fillRect(0,0,cw*(8-e)/8,ch);
     else if('▂▃▄▅▆▇'.includes(s)){const q=Math.round(ch*('▂▃▄▅▆▇'.indexOf(s)+2)/8);c.fillRect(0,ch-q,cw,q)}      // poziom oliwy
     else if('▕▁⌟'.includes(s)){if(s!=='▁')c.fillRect(cw-lw,0,lw,ch);if(s!=='▕')c.fillRect(0,ch-lw,cw,lw)}
-    else if('⁂≀∽╥╨'.includes(s)){                 // porosty, pnącza (dwa wygięcia), stempel cały i złamany
+    else if('⁂≀∽╥╨°'.includes(s)){                 // porosty, pnącza (dwa wygięcia), stempel cały i złamany, gaz (tylko na szkicu po wyprawie)
       const u=Math.max(1,ch/16);c.save();c.strokeStyle='#fff';c.lineWidth=u;c.lineCap='round';
       if(s==='⁂')for(const[x,y,r]of[[.3,.34,.15],[.68,.5,.2],[.32,.72,.17]]){c.beginPath();c.arc(cw*x,ch*y,cw*r,.6,5.9);c.stroke();c.beginPath();c.arc(cw*x,ch*y,u*.55,0,7);c.fill()}
+      else if(s==='°'){c.lineWidth=u*.8;for(const[x,y,r]of[[.34,.62,.17],[.7,.4,.12]]){c.beginPath();c.arc(cw*x,ch*y,cw*r,0,7);c.stroke()}}
       else if(s==='╥'){c.lineWidth=u*1.7;c.lineCap='butt';c.beginPath();c.moveTo(cw*.04,ch*.27);c.lineTo(cw*.96,ch*.27);c.moveTo(cw*.24,ch*.27);c.lineTo(cw*.24,ch*.86);c.moveTo(cw*.76,ch*.27);c.lineTo(cw*.76,ch*.86);c.stroke()}
       else if(s==='╨'){c.lineWidth=u*1.7;c.lineCap='butt';c.beginPath();c.moveTo(cw*.24,ch*.3);c.lineTo(cw*.24,ch*.56);c.lineTo(cw*.06,ch*.62);c.moveTo(cw*.3,ch*.5);c.lineTo(cw*.98,ch*.8);c.moveTo(cw*.1,ch*.86);c.lineTo(cw*.62,ch*.86);c.stroke()}
       else{const k=s==='≀'?1:-1;for(const x of[.3,.7]){c.beginPath();c.moveTo(cw*x,ch*.04);c.bezierCurveTo(cw*(x+.3*k),ch*.3,cw*(x-.3*k),ch*.6,cw*(x+.06*k),ch*(x>.5?.8:.96));c.stroke()}}
@@ -97,8 +98,22 @@ function atlas(map,cw,ch){
     else c.fillText(s,cw/2,s==='*'||s==='~'||s==='^'||s==='"'||s==="'"?base+ch*({'*':0,'~':0,'^':.14,'"':.12,"'":.12}[s]):base);
     const d=c.getImageData(0,0,cw,ch).data;for(let i=0;i<cw*ch;i++)out[g*cw*ch+i]=d[i*4+3]})}
 
+// Kreski szkicu, w kolejności SK_* z core.c: łuk na dnie, łuk na skale, kreskowanie, prosta pionowa, prosta pozioma; po 4 odmiany, najpierw kreda gracza, potem cienki ołówek z mapy.
+function strokes(cw,ch){
+  const a=document.createElement('canvas');a.width=cw;a.height=ch;const c=a.getContext('2d',{willReadFrequently:true}),out=new Uint8Array(mem.buffer,X.sketch_ptr(),40*cw*ch);
+  let n=0,r=7;const rnd=()=>(r=Math.imul(r,48271)%2147483647,(r>>>0)%1000/1000);c.strokeStyle='#fff';c.lineCap='round';
+  for(const pencil of[0,1])for(let s=0;s<5;s++)for(let v=0;v<4;v++){
+    c.clearRect(0,0,cw,ch);const lw=Math.max(1,ch/(pencil?22:13)),e=lw/2,
+      arcs=()=>{c.beginPath();for(const[x,y]of[[0,0],[1,0],[0,1],[1,1]]){const X0=x*cw,Y0=y*ch,k=.14+.05*rnd();c.moveTo(X0,ch/2);c.quadraticCurveTo(X0+(cw/2-X0)*k,Y0+(ch/2-Y0)*k,cw/2,Y0)}},
+      hatch=()=>{c.lineWidth=Math.max(.7,ch/26);const d=ch/3.2;c.globalAlpha=.55;for(let y=-ch;y<ch*2;y+=d){const j=rnd()*.3,q=rnd()*.35;c.beginPath();c.moveTo(cw*j-1,y+cw*(1-j));c.lineTo(cw*(1-q)+1,y+cw*q);c.stroke()}c.globalAlpha=1};
+    if(s<3&&!pencil){c.save();if(s<2){arcs();const p=new Path2D();for(const[x,y]of[[0,0],[1,0],[0,1],[1,1]]){const X0=x*cw,Y0=y*ch;p.moveTo(X0,ch/2);p.quadraticCurveTo(X0+(cw/2-X0)*.16,Y0+(ch/2-Y0)*.16,cw/2,Y0);if(s)p.lineTo(cw/2,ch/2);else p.lineTo(X0,Y0);p.closePath()}c.clip(p)}hatch();c.restore()}
+    if(s>2&&!pencil)hatch();
+    c.lineWidth=lw;if(s<2){arcs();c.stroke()}
+    if(s>2)for(const far of[0,1]){const w=(rnd()*.8+.3)*ch/20,f=1+(rnd()*2|0),L=s==3?ch:cw,E=(s==3?cw:ch);c.beginPath();for(let k=0;k<=12;k++){const t=k/12,o=e+w*Math.sin(Math.PI*t*f)**2,p=far?E-o:o;s==3?c.lineTo(p,t*L):c.lineTo(t*L,p)}c.stroke()}
+    const d=c.getImageData(0,0,cw,ch).data;for(let i=0;i<cw*ch;i++)out[n*cw*ch+i]=d[i*4+3]*(.72+.28*rnd());n++}}   // kreda sypie się nierówno
+
 const ZOOM=[.4,.5,.62,.75,.87,1,1.2,1.45,1.75,2.1,2.5];let zi=5,uiH=20;   // powiększenie dotyczy tylko mapy
-function zoom(d){zi=Math.max(0,Math.min(ZOOM.length-1,zi+d));const ch=Math.max(6,Math.min(128,Math.round(uiH*ZOOM[zi]))),cw=Math.max(4,Math.min(72,Math.round(ch*.55)));atlas(1,cw,ch);X.zoom(cw,ch);store('kaganek.zoom',zi)}
+function zoom(d){zi=Math.max(0,Math.min(ZOOM.length-1,zi+d));const ch=Math.max(6,Math.min(128,Math.round(uiH*ZOOM[zi]))),cw=Math.max(4,Math.min(72,Math.round(ch*.55)));atlas(1,cw,ch);strokes(cw,ch);X.zoom(cw,ch);store('kaganek.zoom',zi)}
 let touch=0,lastW=0;                                 // 0 szeroki ekran, 1 pionowo, 2 poziomo
 function layout(){
   if(touch&&document.activeElement===$('inp')&&innerWidth===lastW&&X.get(5)===0)return;lastW=innerWidth;   // klawiatura ekranowa nie zmienia układu
