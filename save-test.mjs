@@ -18,7 +18,7 @@ for(let s=PART;s<48;s+=OF){r=s*7919+7;const len=[80,200,400,900][s%4];A.set_mem(
   start(A,'z'+s,len);const rt=new Int32Array(A.memory.buffer,A.t_ptr(5),A.t_n(0)).slice();
   for(let round=0;round<6&&A.get(5)==1;round++){
     if(round){A.t_set(6,0);A.t_set(0,120+R(180));A.t_set(1,rt[rt.length*round/6|0])}         // dalej w głąb, żeby zapis trafiał na różne miejsca
-    if(round==2)A.t_set(2,3);if(round==3)A.t_set(3,1);
+    if(round==2)A.t_set(2,3);if(round==3){A.t_set(3,1);A.t_set(4,0);A.t_set(5,6);A.act(5);A.act(12)}         // dalej z Artefaktem, więc i z jego cechą
     for(let k=0;k<60&&A.get(5)==1;k++)A.act(ACT[R(ACT.length)]);if(A.get(5)!=1)break;
     if(A.get(10)==4){held++;A.act(11);if(A.get(5)!=1)break}
     A.zoom(11,20);                                         // odczyt ustawia kamerę na postaci; pola rozpoznaje się tylko w oknie, więc okno ma być to samo

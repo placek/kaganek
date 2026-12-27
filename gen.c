@@ -217,10 +217,11 @@ static int pocket(int c){ static int q[256]; static u8 d[256]; int a=0,b=0,r=ri(
   int p=0; for(int t=0;t<60&&b>=9&&p<2;t++){ int j=q[rnd()%b]; gas[j]=0; if(bare(j)){ item(j,p?yes(.5f)?I_SHROOM:I_FLINT:I_FLASK); p++; } gas[j]=1; }
   if(p<2) for(int k=0;k<b;k++) gas[q[k]]=0; return p==2; }
 // Najgorszy powrót: pusty plecak, zgaszona lampka, zero oliwy. Tajemne przejścia i nietknięte korzenie są ścianą, zawały się odgarnia rękami,
-// a pod wodą wolno spędzić z rzędu najwyżej AIR_MAX-3 tur, żeby został zapas na pomyłkę.
-static int wayBack(int from,int home){
+// a pod wodą wolno spędzić z rzędu najwyżej lim tur, żeby został zapas na pomyłkę: AIR_MAX-3, a z ciężkim Artefaktem AIR_MAX/2-2.
+static int heavyOk;                                  // czy tą jaskinią da się wrócić z ciężkim Artefaktem
+static int wayBack(int from,int home,int lim){
   static u8 best[N]; for(int i=0;i<N;i++) best[i]=99; int a=0,b=0,cnt=0; static int qq[N*2]; qq[b++]=from; best[from]=T[from]==DEEP;
-  while(a!=b&&cnt++<N*8){ int i=qq[a]; a=(a+1)%(N*2); if(i==home) return 1; for(int k=0;k<4;k++){ int j=i+N4[k]; if(!freeC(j)||T[j]==EXIT) continue; int v=T[j]==DEEP?best[i]+1:0; if(v>AIR_MAX-3||v>=best[j]) continue; best[j]=v; qq[b]=j; b=(b+1)%(N*2); } }
+  while(a!=b&&cnt++<N*8){ int i=qq[a]; a=(a+1)%(N*2); if(i==home) return 1; for(int k=0;k<4;k++){ int j=i+N4[k]; if(!freeC(j)||T[j]==EXIT) continue; int v=T[j]==DEEP?best[i]+1:0; if(v>lim||v>=best[j]) continue; best[j]=v; qq[b]=j; b=(b+1)%(N*2); } }
   return 0; }
 static int build(int K,int L_,int*home){
   for(int i=0;i<N;i++){ T[i]=WALL; O[i]=G[i]=mark[i]=mpos[i]=told[i]=mica[i]=shown[i]=glint[i]=odd[i]=sure[i]=crack[i]=burn[i]=vis[i]=wasT[i]=wasG[i]=mem[i]=known[i]=onfire[i]=gas[i]=0; life[i]=glife[i]=0; own[i]=0; L[i]=S[i]=(C3){0,0,0}; }
@@ -314,7 +315,7 @@ static int build(int K,int L_,int*home){
     for(int w=round_(.5f+realLen/400.f),t=0;w>0&&t<600&&ncell;t++){ int i=cells_[rnd()%ncell]; if(own[i]<=OWN_BRANCH||!heapable(i)||(t<400&&!narrow(i))||dist[i]<9) continue; T[i]=CAVE; w--; } }
   for(int w=round_(.5f+realLen/300.f),t=0;w>0&&t<80&&nn>nk+1;t++){ Node*n=&nd[ri(nk+1,nn-1)]; if(n->ok) w-=pocket(AT(n->cx,n->cy)); }
   // sprawdzian: spalone przejścia = Artefakt osiągalny
-  for(int k=0;k<ng;k++) T[gate[k]]=FLOOR; bfs(*home,0,0); int ok=dist[goal]>=0&&wayBack(goal,*home);
+  for(int k=0;k<ng;k++) T[gate[k]]=FLOOR; bfs(*home,0,0); int ok=dist[goal]>=0&&wayBack(goal,*home,AIR_MAX-3); heavyOk=ok&&wayBack(goal,*home,AIR_MAX/2-2);
   // oliwa na drogę nie może zależeć od znalezienia tajemnych przejść ani od gazu: ile flakoników zostało za nimi albo w nim, tyle dokładamy gdzie indziej
   int open_=0; for(int i=0;i<N;i++) open_+=G[i]==I_FLASK&&dist[i]>=0&&depth(i)<2&&!gas[i]; for(int t=0;open_<nf&&t<60;t++){ int i=spot(1,(int)(rf()*realLen)); int free_=i>=0&&dist[i]>=0&&!crack[i]; for(int k=0;k<ng;k++) free_&=i!=gate[k];      /* wypalone na próbę korzenie zaraz wrócą */ if(free_){ item(i,I_FLASK); open_++; } }
   for(int k=0;k<ng;k++) T[gate[k]]=THICKET;

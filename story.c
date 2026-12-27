@@ -201,6 +201,11 @@ static const char*const DOUBT[]={
   "Komnaty wykuto od środka. Nie rozumiem, dlaczego nikt inny się tym nie martwi."};
 #define ND ((int)(sizeof DOUBT/sizeof*DOUBT))
 static const char ENTRY[]="Powód wyprawy: ";
+static const char*const HINT[TRAITS]={               // cecha Artefaktu, między wierszami; wejściowa notatka nigdy nie kłamie
+  "Ci, którzy go nieśli, szli brzegiem i omijali wodę.","Było tu już kilka wypraw i każda miała północ gdzie indziej.","Podobno śnieg nad tą jaskinią nigdy nie leży.",
+  "Stary przewodnik mówił, że wracał bez lampy, i nie chciał powiedzieć dlaczego.","Skrzynię na niego robiono dwa razy i dwa razy na nic."};
+static void pickTrait(void){                         // ze skrótu ziarna, poza strumieniem losowym generatora: cecha nie zmienia jaskini
+  trait=hash(seedHash,length_,61)%TRAITS; if(trait==TR_HEAVY&&!heavyOk) trait=1+hash(seedHash,length_,62)%(TRAITS-1); }
 static void fillStory(void){                       // po wygenerowaniu jaskini: treść napisów, ciała i notatek
   static u8 keep[N]; int home=AT(px,py); anySketch=0; for(int i=0;i<N;i++) sketch[i]=veil[i]=0;
   makeTale();
@@ -223,7 +228,7 @@ static void fillStory(void){                       // po wygenerowaniu jaskini: 
   if(entId){ for(int i=0;i<N;i++) if(G[i]==I_NOTE&&glife[i]==NOTES-1) glife[i]=nreg+1; entId=nreg+1; }
   nnote=nreg+(entId?1:0);
   for(int id=1;id<=nnote;id++){ paper[id].learn=0; paper[id].read=0; paper[id].kind=K_NONE; paper[id].ck=paper[id].cn=paper[id].ca=0; }
-  if(entId){ paper[entId].kind=K_ENT; int k=cat(paper[entId].s,0,ENTRY); k=cat(paper[entId].s,k,WHY[tale.why]); cat(paper[entId].s,k,". Schodzimy dzisiaj. Jeśli nie wrócimy, niech ktoś wie, po co tu byliśmy."); }
+  if(entId){ paper[entId].kind=K_ENT; int k=cat(paper[entId].s,0,ENTRY); k=cat(paper[entId].s,k,WHY[tale.why]); k=cat(paper[entId].s,k,". "); k=cat(paper[entId].s,k,HINT[trait]); cat(paper[entId].s,k," Schodzimy dzisiaj. Jeśli nie wrócimy, niech ktoś wie, po co tu byliśmy."); }
   for(int k=ne-1;k>0;k--){ int j=rnd()%(k+1),t=el[k]; el[k]=el[j]; el[j]=t; }
   lieId=0; for(int k=0;k<nclue&&k<ne;k++){ int id=el[k]; paper[id].kind=K_CLUE; paper[id].ck=clue[k].q; paper[id].cn=clue[k].n; paper[id].ca=clue[k].a; clueText(paper[id].s,clue[k],tale.var>>k); if(k==clueLie) lieId=id; }
   int gasN=0; for(int i=0;i<N;i++) gasN+=gas[i];

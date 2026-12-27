@@ -113,7 +113,7 @@ footer{color:var(--cichy);font-size:15px}
 <header class="cover band"><img src="@@IMG:sala@@" width="1400" height="1168" alt="Sala jaskini w świetle lampki: skały, kości, kryształy, grzyb, pochodnie i znaki na ścianie, a wokół ciemność.">
 <div class="in"><h1>Kaganek</h1><p>Schodzisz do jaskini z lampką, która zgaśnie. W głębi leży Artefakt. Trzeba go znaleźć i wynieść na światło dzienne.</p><p class="go"><a href="index.html">Wejdź do jaskini</a></p></div></header>
 
-<nav aria-label="Rozdziały"><div class="row"><a href="#start">Pierwsza wyprawa</a><a href="#ster">Sterowanie</a><a href="#mapa">Mapa</a><a href="#swiatlo">Światło</a><a href="#groza">Zagrożenia</a><a href="#plecak">Plecak</a><a href="#slady">Znaki i kartki</a><a href="#zagadka">Zagadka</a><a href="#odkrycia">Odkrycia</a><a href="#koniec">Po wyprawie</a></div><div id="oil"></div></nav>
+<nav aria-label="Rozdziały"><div class="row"><a href="#start">Pierwsza wyprawa</a><a href="#ster">Sterowanie</a><a href="#mapa">Mapa</a><a href="#swiatlo">Światło</a><a href="#groza">Zagrożenia</a><a href="#plecak">Plecak</a><a href="#slady">Znaki i kartki</a><a href="#zagadka">Zagadka</a><a href="#odkrycia">Odkrycia</a><a href="#artefakt">Artefakt</a><a href="#koniec">Po wyprawie</a></div><div id="oil"></div></nav>
 
 <main>
 <section class="band" id="start"><div class="in two"><div>
@@ -126,7 +126,7 @@ footer{color:var(--cichy);font-size:15px}
 <li><span>Podnoś flakoniki oliwy. Ile jej zostało, widać w naczyniu obok mapy. Pamiętaj, że droga prowadzi w obie strony.</span></li>
 <li><span>Patrz na wiersz pod dziennikiem. Strzałki pokazują w nim, z której strony grozi ogień, woda albo kruchy strop. Nikt cię nie zatrzyma: naciśnięty krok zawsze się wykona.</span></li>
 <li><span>Zapamiętuj drogę. Do Artefaktu prowadzi jedna, reszta to ślepe odnogi, w których leżą zapasy.</span></li>
-<li><span>Zostaw w plecaku miejsce na Artefakt. Zajmuje prostokąt dwa na trzy pola.</span></li>
+<li><span>Zostaw w plecaku miejsce na Artefakt. Zwykle zajmuje prostokąt dwa na trzy pola, ale trafiają się nieforemne.</span></li>
 <li><span>Zawróć, zanim skończy się oliwa. Po ciemku też da się wyjść, ale to inna wyprawa.</span></li>
 </ol></div></section>
 
@@ -257,7 +257,16 @@ footer{color:var(--cichy);font-size:15px}
 <div><h3>Pnącza</h3><p>Zwisają ze stropu, zasłaniają widok i to, co za nimi leży. Wejdź w nie, a się osuną. Pamiętaj tylko, że są suche.</p></div>
 </div></div></section>
 
-<section class="band" id="koniec"><div class="in two"><div><h2>Po wyprawie</h2>
+<section class="band" id="artefakt"><div class="in"><h2>Droga z Artefaktem</h2><p>Każdy Artefakt ma jedną cechę, która zmienia drogę powrotną. Notatka przy wejściu wspomina o niej między wierszami i nigdy w tej sprawie nie kłamie. Artefakt zawsze możesz odłożyć i podnieść później.</p><div class="danger" style="margin-top:2.4em">
+<div><h3>Ciężki</h3><p>Ciągnie na dno, więc pod wodą szybciej brakuje tchu, a spękany strop daje mniej czasu. Miażdży flakonik i grzyb, na których leży. Zanim go włożysz, plecak pokaże je na czerwono. Najlepiej położyć go na samym dnie.</p></div>
+<div><h3>Magnetyczny</h3><p>Za każdym razem, gdy trafia do plecaka, cała mapa obraca się w przypadkową stronę. Jaskinia się nie zmienia, tylko droga, która wiodła w górę, może teraz wieść w bok. Igła kompasu przy nim krąży. Żeby odczytać północ, odłóż go i odejdź kawałek.</p></div>
+<div><h3>Ciepły</h3><p>Podpala gaz, nawet gdy lampka jest zasłonięta. Spękany strop zaczyna trzeszczeć, zanim pod niego wejdziesz. Zdążysz przejść, jeśli się nie zatrzymasz.</p></div>
+<div><h3>Świecący</h3><p>Świeci bez oliwy i odsłania znaki, których nie widać przy ogniu. Nie da się go zgasić, a ogniki tłoczą się wokół ciebie i żaden nie poprowadzi.</p></div>
+<div><h3>Nieforemny</h3><p>Nie jest prostokątem i trudno znaleźć mu miejsce. Czasem trzeba przełożyć cały plecak, zanim się zmieści.</p></div>
+<div><h3>Jak go stłumić</h3><p>Ciepło i blask znikają, gdy nad Artefaktem leżą trzy rzędy rzeczy. Połóż go na płask na dnie i postaw na nim coś długiego. Wystarczy zwykła kość.</p></div>
+</div></div></section>
+
+<section class="band rock" id="koniec"><div class="in two"><div><h2>Po wyprawie</h2>
 <p>Gdy wyprawa się skończy, szkic pokazuje całą jaskinię: rzeczy, znaki, tajne przejścia, spękane stropy, nawet gaz. To, co udało ci się zobaczyć, narysowane jest mocno, a to, co umknęło, słabiej. Mapę możesz przesuwać i pytać o każde pole.</p>
 <p>Każdy wyniesiony Artefakt wygląda inaczej i trafia do <em>Trofeów</em>, razem z tym, jak poszła ci zagadka. Trofea zostają w tej przeglądarce i gra nigdy ich nie usuwa.</p>
 <p>Kto zginie, zostaje w jaskini. Jeśli wejdziesz do tej samej jeszcze raz, możesz znaleźć poprzednika i część tego, co miał przy sobie.</p>
@@ -300,7 +309,7 @@ const bag=(rows,label)=>{const g=rows.map(r=>[...r]);return`<div class="bag" rol
 $('bags').innerHTML=[[['....','....','///.','mmm.','^m..'],'Dwa rzędy nad krzemieniem. Sięgniesz po niego bez kłopotu.'],[['....','lll.','///.','mmm.','?m..'],'Trzy rzędy. Nie sięgniesz, a w spisie jest już tylko domysł: „notatka?”.'],[['iii.','lll.','///.','mmm.','#m..'],'Cztery rzędy. Został sam kształt: „coś małego”.']].map(([r,t])=>`<figure>${bag(r,t)}<figcaption>${t}</figcaption></figure>`).join('');
 
 const sh=(s,c)=>{const r=s.split('/'),w=Math.max(...r.map(a=>a.length));return`<span class="sh" style="grid-template-columns:repeat(${w},15px)">${r.map(a=>[...a.padEnd(w,'.')].map(q=>`<i${q=='x'?` style="background:${c}"`:''}></i>`).join('')).join('')}</span>`};
-$('items').tBodies[0].innerHTML=[['x./x./xx','#fabd2f','flakonik oliwy','dolej do lampki'],['x','#fbf1c7','krzemień','skrzesze ogień, nawet gdy nic już nie płonie; nie jest wieczny i nie działa w wodzie po pas'],['xxx/.x.','#8ec07c','świecący grzyb','wystarczy go nieść'],['x/x/x','#d65d0e','pochodnia','użyj, a stanie na ziemi już zapalona'],['x','#fbf1c7','notatka','przeczytaj, potem możesz ją spalić'],['xx/xx','#fbf1c7','kawałek mapy','rozrysuje okolicę'],['x','#ebdbb2','odblaskowy kamyk','upuść jako znacznik drogi'],['xxxx/xxxx/.xx./.xx./.xx.','#bdae93','kilof','użyj przy krysztale'],['x','#d3869b','odłamek kryształu','świeci słabo, bez końca'],['x','#fbf1c7','kompas','wystarczy go nieść, pokazuje północ'],['xx/xx/xx','#fe8019','Artefakt','wynieś go na światło'],['x/x/x','#7c6f64','kość, ogarek','do niczego, ale po ciemku łatwo pomylić z pochodnią'],['x./x./xx','#7c6f64','kamień','do niczego, a kształt ma jak flakonik']].map(([s,c,n,t])=>`<tr><td>${sh(s,c)}</td><td><em>${n}</em></td><td>${t}</td></tr>`).join('');
+$('items').tBodies[0].innerHTML=[['x./x./xx','#fabd2f','flakonik oliwy','dolej do lampki'],['x','#fbf1c7','krzemień','skrzesze ogień, nawet gdy nic już nie płonie; nie jest wieczny i nie działa w wodzie po pas'],['xxx/.x.','#8ec07c','świecący grzyb','wystarczy go nieść'],['x/x/x','#d65d0e','pochodnia','użyj, a stanie na ziemi już zapalona'],['x','#fbf1c7','notatka','przeczytaj, potem możesz ją spalić'],['xx/xx','#fbf1c7','kawałek mapy','rozrysuje okolicę'],['x','#ebdbb2','odblaskowy kamyk','upuść jako znacznik drogi'],['xxxx/xxxx/.xx./.xx./.xx.','#bdae93','kilof','użyj przy krysztale'],['x','#d3869b','odłamek kryształu','świeci słabo, bez końca'],['x','#fbf1c7','kompas','wystarczy go nieść, pokazuje północ'],['xx/xx/xx','#fe8019','Artefakt','wynieś go na światło; bywa, że ma inny kształt'],['x/x/x','#7c6f64','kość, ogarek','do niczego, ale po ciemku łatwo pomylić z pochodnią'],['x./x./xx','#7c6f64','kamień','do niczego, a kształt ma jak flakonik']].map(([s,c,n,t])=>`<tr><td>${sh(s,c)}</td><td><em>${n}</em></td><td>${t}</td></tr>`).join('');
 
 const oil=$('oil'),links=[...document.querySelectorAll('nav a')],secs=links.map(a=>document.querySelector(a.getAttribute('href')));let cur=null;
 const burn=()=>{const d=document.documentElement,p=d.scrollTop/Math.max(1,d.scrollHeight-innerHeight);oil.style.transform=`scaleX(${1-p})`;let k=-1;secs.forEach((s,i)=>{if(s.getBoundingClientRect().top<140)k=i});if(links[k]!==cur){cur&&cur.removeAttribute('aria-current');cur=links[k];if(cur){cur.setAttribute('aria-current','true');const r=cur.parentNode;r.scrollTo({left:cur.offsetLeft-r.clientWidth/2+cur.clientWidth/2})}}};
