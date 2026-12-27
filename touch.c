@@ -8,13 +8,12 @@ static void pane(int*x,int*y,int*w,int*h){          // prostokąt mapy w polach 
   *w=ci(*w,1,cols-*x);*h=ci(*h,1,rows-*y); }      // w maleńkim oknie: nigdy poza siatkę
 
 static void setTip(const char*s){ cat(tip,0,s); tipAt=now; }
-static const int GO[4]={-W,-1,W,1};
 static void doAct(int a){ int o=inTouch; inTouch=1; act(a); inTouch=o; }
 static void closeAll(void){ if(mode==4) arrange(11); bagOpen=logOpen=0; }
-static int uneasy(int i){ return gas[i]&&flame()&&!gas[AT(px,py)]; }      // płomień drży: gra nie mówi, z której strony, ale sama tam nie poprowadzi
+static int uneasy(int i){ return gas[i]&&(flame()||sealOut(TR_WARM))&&!gas[AT(px,py)]; }      // płomień drży: gra nie mówi, z której strony, ale sama tam nie poprowadzi
 // Krok gestem albo klawiszem. first: świeży gest zawsze wykonuje krok. Przytrzymany (first=0) sam staje przed groźnym polem. 1: można iść dalej.
 EXPORT(swipe) int swipe(int d,int first){
-  if(phase>1){ doAct(d); return 1; } if(phase!=1||help||riddle) return 0; d&=3; int me=AT(px,py),i=me+GO[d],l=lgn; closeAll();
+  if(phase>1){ doAct(d); return 1; } if(phase!=1||help||riddle) return 0; d&=3; int me=AT(px,py),i=me+go(d),l=lgn; closeAll();
   if(!first&&(danger(i)||uneasy(i))) return 0; doAct(d); for(;l<lgn;l++) if(lg[l%LOGN].tone) return 0; return phase==1&&AT(px,py)!=me; }
 
 // ── marsz do wskazanego pola: tylko przez miejsca, które gracz widzi lub pamięta, i nigdy przez nic groźnego ──
@@ -22,19 +21,19 @@ static int seenCell(int i){ return mem[i]&&(vis[i]||(remember&&!hideMem&&sure[i]
 static int mayWalk(int i){ return seenCell(i)&&(!opaque(i)||(T[i]==TALL&&i==walkTo))&&depth(i)<2&&!danger(i)&&T[i]!=EXIT; }
 static int nextStep(void){                           // kierunek pierwszego kroku najkrótszej drogi albo -1
   static int d[N],q[N]; int me=AT(px,py),a=0,b=0; if(!mayWalk(walkTo)) return -1;      /* cel mógł się po drodze zapalić */ for(int i=0;i<N;i++) d[i]=0; q[b++]=walkTo; d[walkTo]=1;
-  while(a<b){ int i=q[a++]; for(int k=0;k<4;k++){ int j=i+GO[k]; if(j==me) return (k+2)&3; if(!d[j]&&mayWalk(j)){ d[j]=1; q[b++]=j; } } } return -1; }
+  while(a<b){ int i=q[a++]; for(int k=0;k<4;k++){ int j=i+go(k); if(j==me) return (k+2)&3; if(!d[j]&&mayWalk(j)){ d[j]=1; q[b++]=j; } } } return -1; }
 static int nearest(int to){                          // dokąd da się dojść najbliżej wskazanego pola; to samo pole, gdy nigdzie bliżej
   static u8 d[N]; static int q[N]; int me=AT(px,py),a=0,b=0,best=me,bd=1<<30; for(int i=0;i<N;i++) d[i]=0; q[b++]=me; d[me]=1;
-  while(a<b){ int i=q[a++],dx=i%W-to%W,dy=i/W-to/W,s=dx*dx+dy*dy; if(s<bd){ bd=s; best=i; } for(int k=0;k<4;k++){ int j=i+GO[k]; if(!d[j]&&mayWalk(j)){ d[j]=1; q[b++]=j; } } } return best; }
+  while(a<b){ int i=q[a++],dx=i%W-to%W,dy=i/W-to/W,s=dx*dx+dy*dy; if(s<bd){ bd=s; best=i; } for(int k=0;k<4;k++){ int j=i+go(k); if(!d[j]&&mayWalk(j)){ d[j]=1; q[b++]=j; } } } return best; }
 static int knownN(void){ int n=0; for(int i=0;i<N;i++) n+=known[i]&&(G[i]||O[i]); return n; }
 static int trod[N],trodN;                          // pola przebyte w tym marszu: widok zmienia się z każdym krokiem, więc bez tego droga potrafi zawracać w kółko
 EXPORT(walk) int walk(void){                         // jeden krok marszu; 0: stop
-  if(walkTo<0||phase!=1||help||riddle||mode) return 0; int d=nextStep(),me=AT(px,py); if(d<0||trod[me+GO[d]]==trodN){ walkTo=-1; return 0; } if(uneasy(me+GO[d])){ walkTo=-1; setTip("Płomień drży. Dalej tylko ostrożnie."); return 0; } trod[me]=trodN;
-  int l=lgn,k=knownN(); found=0; doAct(d); if(AT(px,py)==me||AT(px,py)==walkTo||lgn!=l||found||knownN()>k||phase!=1){ if(phase==1&&lgn==l&&!found&&knownN()>k&&AT(px,py)!=walkTo){ int g=0; for(int i=0;i<4;i++) g|=danger(AT(px,py)+GO[i])!=0; if(!g) setTip("Widać coś nowego."); } walkTo=-1; return 0; } return 1; }
-static int cellAt(int x,int y){ if(x<mx0||y<my0||x>=mx0+mpw||y>=my0+mph) return -1; int c=camx+(int)fl((x-mx0-mox)/(float)mcw),r=camy+(int)fl((y-my0-moy)/(float)mch); return IN(c,r)?AT(c,r):-1; }
+  if(walkTo<0||phase!=1||help||riddle||mode) return 0; int d=nextStep(),me=AT(px,py); if(d<0||trod[me+go(d)]==trodN){ walkTo=-1; return 0; } if(uneasy(me+go(d))){ walkTo=-1; setTip(flame()?"Płomień drży. Dalej tylko ostrożnie.":"Powietrze jest tu ciężkie. Dalej tylko ostrożnie."); return 0; } trod[me]=trodN;
+  int l=lgn,k=knownN(); found=0; doAct(d); if(AT(px,py)==me||AT(px,py)==walkTo||lgn!=l||found||knownN()>k||phase!=1){ if(phase==1&&lgn==l&&!found&&knownN()>k&&AT(px,py)!=walkTo){ int g=0; for(int i=0;i<4;i++) g|=danger(AT(px,py)+go(i))!=0; if(!g) setTip("Widać coś nowego."); } walkTo=-1; return 0; } return 1; }
+static int cellAt(int x,int y){ if(x<mx0||y<my0||x>=mx0+mpw||y>=my0+mph) return -1; int c=camx+(int)fl((x-mx0-mox)/(float)mcw),r=camy+(int)fl((y-my0-moy)/(float)mch); return c>=0&&r>=0&&c<VW()&&r<VH()?AT(WX(c,r),WY(c,r)):-1; }
 EXPORT(tap) int tap(int x,int y){                    // 1: ruszył marsz. Obok: krok. W siebie: to, co leży pod nogami, albo czekanie. Dalej: marsz najbliżej, jak się da.
   walkTo=-1; int i=cellAt(x,y),me=AT(px,py); if(i<0||phase!=1||help||riddle) return 0; closeAll(); if(i==me){ Act o[ACTS]; actions(o); doAct(o[A_HAND].code>=0?5:4); return 0; }
-  for(int k=0;k<4;k++) if(i==me+GO[k]){ swipe(k,1); return 0; }
+  for(int k=0;k<4;k++) if(i==me+go(k)){ swipe(k,1); return 0; }
   if(i<W||i>=N-W) return 0; walkTo=i; walkTo=nearest(i); if(walkTo==me||nextStep()<0){ walkTo=-1; setTip("Bliżej się stąd nie podejdzie."); return 0; } trodN++; return 1; }
 EXPORT(stop) void stop(void){ walkTo=-1; }
 
@@ -66,7 +65,7 @@ static void key(int x,int y,int w,int h,const char*a,const char*b,int code,int o
 static void actKey(int x,int y,int w,int h,const Act*o){ if(o->code>=0) key(x,y,w,h,o->a,o->b,o->code,o->on); }
 static void dpad(int x,int y,int w,int h){ int c=w/3,r=h/2; key(x+c,y,c,r,"▲","",0,0); key(x,y+r,c,h-r,"◄","",1,0); key(x+c,y+r,c,h-r,"▼","",2,0); key(x+2*c,y+r,c,h-r,"►","",3,0); }
 int over_map(int x,int y);
-static void aim(void){ int c=cellAt(hmx,hmy); if(hmx<0||c<0||!over_map(hmx,hmy)) return; int k=(c/W-camy)*mw+c%W-camx; if(k>=0&&k<mw*mh) mscr[k].bg=mix(mscr[k].bg,P[B4],.45f); }     // pole pod kursorem albo palcem
+static void aim(void){ int c=cellAt(hmx,hmy); if(hmx<0||c<0||!over_map(hmx,hmy)) return; int k=(VY(c%W,c/W)-camy)*mw+VX(c%W,c/W)-camx; if(k>=0&&k<mw*mh) mscr[k].bg=mix(mscr[k].bg,P[B4],.45f); }     // pole pod kursorem albo palcem
 static void underLine(int x,int y,int w){            // dwa wiersze: na czym się stoi i co grozi obok; albo opis pola pod palcem
   char b[320]; int c=cellAt(hmx,hmy),n; clip0=y;clip1=y+2;
   if(hmx>=0&&c>=0&&over_map(hmx,hmy)){ n=cat(b,0,"Wskazujesz: "); cat(b,n,look(c%W,c/W)); wrap(x,y,w,b,P[B7],1,999); }

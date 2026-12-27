@@ -4,10 +4,10 @@ const X=(await WebAssembly.instantiate(fs.readFileSync('core.wasm'))).instance.e
 const str=p=>{const b=new Uint8Array(mem(),p);return dec.decode(b.subarray(0,b.indexOf(0)))},u8=k=>new Uint8Array(mem(),X.t_ptr(k),N),log=()=>X.get(26)?str(X.t_log(0)):'';
 X.init(0,3);X.recolor();X.charset();X.resize(1280,800,11,20);X.zoom(11,20);
 const start=s=>{if(X.get(5)==1){X.act(16);X.act(20)}else if(X.get(5)>1)X.act(12);const b=new Uint8Array(mem(),X.seed_ptr(),16);b.fill(0);[...s].forEach((c,i)=>b[i]=c.charCodeAt(0));X.set_len(300);X.act(74);
- const T=u8(0),G=u8(2),O=u8(1),r=new Int32Array(mem(),X.t_ptr(5),X.t_n(0));const c=r.slice(r.length>>1).find(i=>T[i]==1&&!G[i]&&!O[i]);X.t_set(4,0);X.t_set(1,c);calm()};
+ const T=u8(0),G=u8(2),O=u8(1),r=new Int32Array(mem(),X.t_ptr(5),X.t_n(0));const c=r.slice(r.length>>1).find(i=>T[i]==1&&!G[i]&&!O[i]);X.t_set(4,0);X.t_set(1,c);X.t_set(11,s.charCodeAt(1)&1?4:2);SH[6]=[,,,,['xx','xx','xx'],,,['x..','x..','x..','xxx'],['.x.','xxx','.x.']][X.t_trait(4)];calm()};
 const calm=()=>{X.t_set(0,300);X.t_set(3,1);X.t_set(6,0);X.t_set(5,0)};
 // własne, niezależne od gry kształty i reguły
-const dot=['x'],bar=['x','x','x'],ell=['x.','x.','xx'],SH={1:ell,2:['xxx','.x.'],3:dot,4:dot,5:bar,6:['xx','xx','xx'],7:bar,8:bar,9:ell,10:['xxxx','xxxx','.xx.','.xx.','.xx.'],11:dot,12:dot,13:dot,14:['xx','xx'],15:dot};
+const dot=['x'],bar=['x','x','x'],ell=['x.','x.','xx'],SH={1:ell,2:['xxx','.x.'],3:dot,4:dot,5:bar,7:bar,8:bar,9:ell,10:['xxxx','xxxx','.xx.','.xx.','.xx.'],11:dot,12:dot,13:dot,14:['xx','xx'],15:dot};
 const turn=s=>[...s[0]].map((_,x)=>s.map(r=>r[x]).reverse().join('')),shape=(k,r)=>{let s=SH[k];for(;r--;)s=turn(s);const o=[];s.forEach((l,y)=>[...l].forEach((c,x)=>c=='x'&&o.push([x,y])));return o};
 const items=()=>[...Array(X.get(1)).keys()].map(e=>{const v=X.bag_at(e),k=v&31,x=v>>5&15,y=v>>9&15,r=v>>13&3;return{e,k,x,y,r,c:shape(k,r).map(([a,b])=>[a+x,b+y])}});
 const grid=l=>{const g=Array.from({length:BH},()=>Array(BW).fill(-1));for(const i of l)for(const[x,y]of i.c){if(x>=BW||y>=BH)return null;if(g[y][x]>=0)return null;g[y][x]=i.e}return g};

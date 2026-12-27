@@ -95,7 +95,18 @@ Stemple (`PROP`): strefa spękanego stropu, w której stoi choć jeden, nie rusz
 Gaz (`gas`): kieszenie w ślepych odnogach (`pocket()` w `gen.c`), zawsze z dala od trasy głównej i kartek; w każdej leży flakonik i jeszcze jedna rzecz, a flakoniki na drogę liczy się bez nich. Gazu nic nie rysuje. Płomień sinieje `GAS_NEAR` pola od niego (`smell()`), po ciemku czuć go dopiero w środku. Pełny płomień podpala go od razu, krótki knot z szansą `GAS_WICK` na turę, zasłonięta lampka i zimne światło nigdy (`endTurn()`). Każdy ogień obok też go podpala, a `F` robi to z brzegu. Tak samo, bez względu na knot, działa iskra z krzemienia (`spark`). Kieszeń wypala się cała naraz (`flare()`), ale rzeczom w wodzie ogień nic nie robi. Marsz i przytrzymany klawisz same w gaz nie wejdą (`uneasy()`).
 `risk-test.mjs` sprawdza stemple i gaz.
  Poprzednik: `placeBody()`.
+### Artefakt
+
 Artefakt niesiony w plecaku wpływa na: kierunek płomienia lampki, blask grzybów (`shy()`), ruch ogników (`wispTurn()`), kolejność znaków (`artShift`), swój opis (`sealLook()`).
+Oprócz tego ma jedną cechę (`trait`). `pickTrait()` bierze ją ze skrótu ziarna, poza strumieniem losowym generatora, więc nie zmienia ona jaskini. Zapowiada ją zdanie w notatce przy wejściu (`HINT`), a trofeum pamięta ją w bitach od ósmego.
+
+- `TR_HEAVY`: pod wodą tchu ubywa dwa razy szybciej, spękany strop wali się turę wcześniej, a flakonik albo grzyb tuż pod Artefaktem zostaje zmiażdżony (`crushed()`, `crush()`). Tę cechę dostają tylko jaskinie, z których da się z nią wrócić (`heavyOk`, `wayBack()` z mniejszym limitem).
+- `TR_MAG`: każde podniesienie z ziemi obraca mapę losowo o ćwierć, pół albo trzy ćwierci obrotu (`spin`). Obraca się tylko widok: `VX()`, `VY()`, `WX()`, `WY()` przeliczają pola, a `go()` klawisze. Plansza, notatki i strony świata zostają. W plecaku Artefakt wprawia igłę w krążenie, a z `PULL_R` pól przyciąga ją do siebie. Podpis „północ” zmienia się wtedy na „igła” (`pulled()`).
+- `TR_WARM`: podpala gaz także bez płomienia i narusza spękany strop z `HEAT_R` pól. Zapasu tur starcza na przejście odcinka. Porostów nie zapala.
+- `TR_GLOW`: świeci zimno na `GLOW_R` pól, w plecaku i na ziemi.
+- `TR_ODD`: ma kształt długiego L albo krzyża (`shOf()`).
+
+Ciepło i blask tłumi przysypanie: trzy rzędy nad Artefaktem (`sealOut()`, `BURY`). Prostokąt 2×3 trzeba do tego położyć na płask i postawić na nim coś długiego. `trait-test.mjs` sprawdza każdą cechę, a `return-test.mjs` powrót z nią.
 
 ## Interfejs
 

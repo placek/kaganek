@@ -26,7 +26,7 @@ for(let s=0;s<36;s++){let r=s*7919+13;const R=n=>{r=(Math.imul(r,1103515245)+123
  let[w,h]=size(),step=0,last=[];seed(X,'r'+s,60+s%5*40);X.act(74);
  try{for(;step<500;step++){const q=R(100);let a=q<58?R(4):q<65?5:q<70?6:q<74?7:q<79?8:q<82?9:q<87?12:q<90?21+R(20):q<97?[10,11,13,14,15,16,20,50,51,53,54,56,57,58,60,61,62,81][R(18)]:-1;
   last=[...last.slice(-7),a];if(a>=0)X.act(a);else{const x=R(w),y=R(h);X.hover(x,y);if(tm&&X.bag_down(x,y)){X.bag_move(R(w),R(h));X.bag_up()}else{const c=X.click(x,y);if(c>=0)X.act(c);else if(tm&&X.over_map(x,y)){X.tap(x,y);for(let i=0;i<20&&X.walk();i++);}}}
-  if(X.get(5)===1&&R(40)===0&&X.get(10)!==4){const n=X.t_n(0);X.t_set(1,new Int32Array(X.memory.buffer,X.t_ptr(5),n)[R(n)])}
+  if(X.get(5)===1&&R(40)===0&&X.get(10)!==4){const n=X.t_n(0);X.t_set(1,new Int32Array(X.memory.buffer,X.t_ptr(5),n)[R(n)]);if(R(2)){X.t_set(11,R(5));X.t_set(12,R(4));X.t_set(5,6);X.act(5);X.act(12)}}   // czasem z Artefaktem o losowej cesze i z obróconą mapą
   if(R(120)===0)[w,h]=size();if(R(4)===0){X.frame(R(40)/1000);frames++;if(R(3)===0&&!X.t_clean())throw Error('niedomalowany obraz')}
   if(X.get(1)<0||X.get(1)>20||X.get(0)<0||X.get(0)>300)throw Error('plecak albo oliwa poza zakresem')}turns+=X.get(3)}
  catch(e){bad.push(`gra ${s}, krok ${step}, okno ${w}×${h}, czyny ${last}: ${e.message}`)}}

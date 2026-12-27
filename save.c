@@ -9,7 +9,7 @@ static const struct {void*p;int n;} PART[]={
   #define V(x) {&x,sizeof x}
   V(rs),V(px),V(py),V(turns),V(used),V(lampOn),V(fuel),V(hideMem),V(fuelStage),V(burns),V(air),V(felt),V(mode),V(hand),V(sel),V(nbag),V(bag),V(bag0),
   V(hood),V(beam),V(face),V(paperT),V(adapt),V(blind),V(wick),V(wickN),V(artShift),V(zoneT),V(alarm_),V(wisp),V(guide),V(guideMet),V(guideGo),V(guideTo),V(gapSeen),V(whiff),V(splintRead),
-  V(bodyN),V(bodyRead),V(crew),V(geoPick),V(needle),V(lastRead),V(accused),V(heard),V(ans),V(lex),V(seen),V(hall),V(paper),V(chartOn),V(anySketch)
+  V(bodyN),V(bodyRead),V(crew),V(geoPick),V(needle),V(lastRead),V(accused),V(heard),V(ans),V(lex),V(seen),V(hall),V(paper),V(chartOn),V(anySketch),V(spin)
   #undef V
 };
 // Plansze. mem jest pierwsza: mówi koderowi, gdzie gracz był, a poza tymi miejscami rzadko coś się zmienia.
@@ -85,4 +85,4 @@ EXPORT(load) int load(void){                    // czyta stext: 0 dobrze, 1 zapi
   begin(1); __builtin_memcpy(grave,own,sizeof own); memOn=m0; lexOn=s0; lexAll=all;                                  // …ale ustawienia, znaki i poprzednik tego urządzenia zostają
   if(sum!=(int)firstSum){ __builtin_memcpy(seedS,seed0,16); length_=len0; begin(0); return 2; }
   body(0); settleWisps();
-  if(mode==4) arrange(11); camx=px-mw/2; camy=py-mh/2; dirty=1; observe(); return 0; }
+  if(mode==4) arrange(11); center(); observe(); return 0; }
