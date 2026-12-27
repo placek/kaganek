@@ -79,9 +79,10 @@ function atlas(map,cw,ch){
     else if(e>=0)c.fillRect(0,0,cw*(8-e)/8,ch);
     else if('▂▃▄▅▆▇'.includes(s)){const q=Math.round(ch*('▂▃▄▅▆▇'.indexOf(s)+2)/8);c.fillRect(0,ch-q,cw,q)}      // poziom oliwy
     else if('▕▁⌟'.includes(s)){if(s!=='▁')c.fillRect(cw-lw,0,lw,ch);if(s!=='▕')c.fillRect(0,ch-lw,cw,lw)}
-    else if('⁂≀∽╥╨'.includes(s)){                 // porosty, pnącza (dwa wygięcia), stempel cały i złamany
+    else if('⁂≀∽╥╨°'.includes(s)){                 // porosty, pnącza (dwa wygięcia), stempel cały i złamany, gaz (tylko na szkicu po wyprawie)
       const u=Math.max(1,ch/16);c.save();c.strokeStyle='#fff';c.lineWidth=u;c.lineCap='round';
       if(s==='⁂')for(const[x,y,r]of[[.3,.34,.15],[.68,.5,.2],[.32,.72,.17]]){c.beginPath();c.arc(cw*x,ch*y,cw*r,.6,5.9);c.stroke();c.beginPath();c.arc(cw*x,ch*y,u*.55,0,7);c.fill()}
+      else if(s==='°'){c.lineWidth=u*.8;for(const[x,y,r]of[[.34,.62,.17],[.7,.4,.12]]){c.beginPath();c.arc(cw*x,ch*y,cw*r,0,7);c.stroke()}}
       else if(s==='╥'){c.lineWidth=u*1.7;c.lineCap='butt';c.beginPath();c.moveTo(cw*.04,ch*.27);c.lineTo(cw*.96,ch*.27);c.moveTo(cw*.24,ch*.27);c.lineTo(cw*.24,ch*.86);c.moveTo(cw*.76,ch*.27);c.lineTo(cw*.76,ch*.86);c.stroke()}
       else if(s==='╨'){c.lineWidth=u*1.7;c.lineCap='butt';c.beginPath();c.moveTo(cw*.24,ch*.3);c.lineTo(cw*.24,ch*.56);c.lineTo(cw*.06,ch*.62);c.moveTo(cw*.3,ch*.5);c.lineTo(cw*.98,ch*.8);c.moveTo(cw*.1,ch*.86);c.lineTo(cw*.62,ch*.86);c.stroke()}
       else{const k=s==='≀'?1:-1;for(const x of[.3,.7]){c.beginPath();c.moveTo(cw*x,ch*.04);c.bezierCurveTo(cw*(x+.3*k),ch*.3,cw*(x-.3*k),ch*.6,cw*(x+.06*k),ch*(x>.5?.8:.96));c.stroke()}}

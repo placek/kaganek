@@ -49,7 +49,8 @@ Mapy z pierwszej połowy drogi są wierne, z drugiej odbite lub obrócone. Pozna
 ### Mapa jako szkic
 
 Pole, na które nie pada światło, a które gracz już widział (`mem`), rysuje się jako szkic: obrys przejść, kreskowana skała i znaki rozpoznanych rzeczy (`drawnSign()`), jedną barwą i na pustym tle. `strokes()` w `core.c` dobiera kształt osobno dla każdej ćwiartki pola, z sąsiadów, które gracz widział; obrys biegnie przez środki krawędzi między dnem a skałą, a tam, gdzie sąsiad jest nieznany, urywa się. Same kreski, po cztery odmiany każdego kształtu, rysuje `strokes()` w `page.html` przy każdej zmianie powiększenia; na polu nakłada je `draw()`.
-Znaleziona mapa (`sketch[]`) ma drugą rękę: cienki, niebieskawy ołówek bez kreskowania. Jej obrys zależy tylko od rysunku, więc nie zdradza, co naprawdę jest w tym miejscu. Na skraju światła kreda blednie płynnie, żeby nie migała razem z płomieniem. `sketch-test.mjs` sprawdza, że obrys nie ma dziur i nie pokazuje nic ponad to, co gracz widział.
+Znaleziona mapa (`sketch[]`) ma drugą rękę: cienki, niebieskawy ołówek bez kreskowania. Jej obrys zależy tylko od rysunku, więc nie zdradza, co naprawdę jest w tym miejscu. Po wyprawie (`phase>1`) światła gasną i szkic obejmuje całą jaskinię ze wszystkim, co w niej jest, także z tym, czego gracz nie znalazł: tajnymi przejściami, gazem (°), spękanym stropem, rzeczami w pnączach i pod wodą. Pominięte są tylko ogniki. Pola, których gracz nie widział, mają słabszą kreskę (`chalk()`), a `look()` opisuje każde.
+Na skraju światła kreda blednie płynnie, żeby nie migała razem z płomieniem. `sketch-test.mjs` sprawdza, że obrys nie ma dziur i nie pokazuje w czasie wyprawy nic ponad to, co gracz widział, a po niej niczego nie pomija.
 
 ## Zapis i przekazywanie
 
