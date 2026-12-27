@@ -116,7 +116,7 @@ static void startTouch(void){
     else if(i==3){ key(c,y,12,3,memOn?"mapa: tak":"mapa: nie","",78,memOn); key(c+12,y,12,3,lexOn?"znaki: tak":"znaki: nie","",91,lexOn); } else if(i==4) key(c,y,24,3,arrows_?"strzałki i gesty":"gesty","",79,0); else { key(x,y,11,3,"Instrukcja","",92,0); key(c,y,24,3,"WEJDŹ","",74,1); } }
   { int y=y0+(two?3:6)*sp,W_=two?2*cwid+3:cwid,n=1+(slots&1)+(slots>>1),k=0;      // najpierw to, co można wznowić
     int h=y+4<=rows?4:3; if(y+3<=rows){ if(slots&1) key(x0,y,W_/n,h,"Wróć",n>2?"do swojej":"do wyprawy",96,1),k++; if(slots&2) key(x0+k*(W_/n),y,W_/n,h,"Podejmij",n>2?"przekazaną":"przekazaną wyprawę",97,1),k++; key(x0+k*(W_/n),y,W_-k*(W_/n),h,"Trofea","i znaki",90,0); } }
-  version_(cols-1,0); if(note_[0]){ clip1=ty?ty+1:2; fill(0,0,cols-12,ci(wrap(1,0,cols-14,note_,P[B5],0,999),0,clip1),VOID); wrap(1,0,cols-14,note_,P[B5],1,999); clip1=1<<20; } }
+  version_(cols-1,0); if(!note_[0]) repo(1,0); if(note_[0]){ clip1=ty?ty+1:2; fill(0,0,cols-12,ci(wrap(1,0,cols-14,note_,P[B5],0,999),0,clip1),VOID); wrap(1,0,cols-14,note_,P[B5],1,999); clip1=1<<20; } }
 static void helpTouch(void){
   static const char*Q[][2]={{"przesuń","krok, przytrzymaj: idź"},{"stuknij pole","idź tam, głazy ustąpią"},{"stuknij @","podnieś albo czekaj"},{"przytrzymaj","opis pola"},{"dwa palce","powiększ, przesuń mapę"},{"stuknij wpis","dziennik i zagadka"}};
   int w=ci(cols-2,36,66),x=(cols-w)/2,one=w>=62&&rows<17,h=one?13:16,y=ci((rows-h)/2,0,99),B=y+h-4,go=phase==1?0:-1; dimAll(); box(x,y,w,h); version_(x+w-2,y+1);

@@ -67,32 +67,18 @@ function scheme(text){                       // rozpoznaje base00…base0F w dow
   SCHEMES['własny']=v.join(' ');store('kaganek.wlasny',SCHEMES['własny']);paint('własny');return true}
 const cycle=d=>{const k=Object.keys(SCHEMES);paint(k[(k.indexOf(cur)+d+k.length)%k.length]);note('Własny schemat base16 wkleisz tu przez Ctrl+V.')};
 
-// Atlas: przeglądarka raz rysuje maski znaków; ramki i paski kreślimy sami, żeby stykały się bez szczelin.
+// Atlas: przeglądarka raz rysuje maski znaków. Na mapie każdy znak pochodzi z Iosevki (map=1); tylko ramki i paski interfejsu kreślimy sami, żeby stykały się bez szczelin.
 const ARMS={'─':10,'│':5,'┌':6,'┐':12,'└':3,'┘':9,'├':7,'┤':13,'┬':14,'┴':11};   // bity: góra1 prawo2 dół4 lewo8
 function atlas(map,cw,ch){
   const chars=[...str(X.charset())],a=document.createElement('canvas');a.width=cw;a.height=ch;
   const c=a.getContext('2d',{willReadFrequently:true}),out=new Uint8Array(mem.buffer,X.atlas_ptr(map),chars.length*cw*ch);
   const fs=Math.min(ch*.97,cw/.5),lw=Math.max(1,Math.round(ch/18)),mx=(cw-lw)>>1,my=(ch-lw)>>1;c.fillStyle='#fff';c.textAlign='center';c.font=`${fs}px Iosevka,monospace`;
   const base=ch*.5+fs*.29;
-  chars.forEach((s,g)=>{c.clearRect(0,0,cw,ch);const m=ARMS[s],e='█▉▊▋▌▍▎▏'.indexOf(s);
+  chars.forEach((s,g)=>{c.clearRect(0,0,cw,ch);const m=!map&&ARMS[s],e=map?-1:'█▉▊▋▌▍▎▏'.indexOf(s);
     if(m){if(m&1)c.fillRect(mx,0,lw,my+lw);if(m&4)c.fillRect(mx,my,lw,ch);if(m&2)c.fillRect(mx,my,cw,lw);if(m&8)c.fillRect(0,my,mx+lw,lw)}
     else if(e>=0)c.fillRect(0,0,cw*(8-e)/8,ch);
-    else if('▂▃▄▅▆▇'.includes(s)){const q=Math.round(ch*('▂▃▄▅▆▇'.indexOf(s)+2)/8);c.fillRect(0,ch-q,cw,q)}      // poziom oliwy
-    else if('▕▁⌟'.includes(s)){if(s!=='▁')c.fillRect(cw-lw,0,lw,ch);if(s!=='▕')c.fillRect(0,ch-lw,cw,lw)}
-    else if('⁂≀∽╥╨°'.includes(s)){                 // porosty, pnącza (dwa wygięcia), stempel cały i złamany, gaz (tylko na szkicu po wyprawie)
-      const u=Math.max(1,ch/16);c.save();c.strokeStyle='#fff';c.lineWidth=u;c.lineCap='round';
-      if(s==='⁂')for(const[x,y,r]of[[.3,.34,.15],[.68,.5,.2],[.32,.72,.17]]){c.beginPath();c.arc(cw*x,ch*y,cw*r,.6,5.9);c.stroke();c.beginPath();c.arc(cw*x,ch*y,u*.55,0,7);c.fill()}
-      else if(s==='°'){c.lineWidth=u*.8;for(const[x,y,r]of[[.34,.62,.17],[.7,.4,.12]]){c.beginPath();c.arc(cw*x,ch*y,cw*r,0,7);c.stroke()}}
-      else if(s==='╥'){c.lineWidth=u*1.7;c.lineCap='butt';c.beginPath();c.moveTo(cw*.04,ch*.27);c.lineTo(cw*.96,ch*.27);c.moveTo(cw*.24,ch*.27);c.lineTo(cw*.24,ch*.86);c.moveTo(cw*.76,ch*.27);c.lineTo(cw*.76,ch*.86);c.stroke()}
-      else if(s==='╨'){c.lineWidth=u*1.7;c.lineCap='butt';c.beginPath();c.moveTo(cw*.24,ch*.3);c.lineTo(cw*.24,ch*.56);c.lineTo(cw*.06,ch*.62);c.moveTo(cw*.3,ch*.5);c.lineTo(cw*.98,ch*.8);c.moveTo(cw*.1,ch*.86);c.lineTo(cw*.62,ch*.86);c.stroke()}
-      else{const k=s==='≀'?1:-1;for(const x of[.3,.7]){c.beginPath();c.moveTo(cw*x,ch*.04);c.bezierCurveTo(cw*(x+.3*k),ch*.3,cw*(x-.3*k),ch*.6,cw*(x+.06*k),ch*(x>.5?.8:.96));c.stroke()}}
-      c.restore()}
-    else if('☆☼◓◒'.includes(s)){                 // strony świata: gwiazda, słońce, słońce wstaje, słońce siada
-      const r=Math.min(cw*.44,ch*.26),X0=cw/2,Y0=ch*.52,A=Math.PI;c.save();c.strokeStyle='#fff';c.lineWidth=Math.max(1,ch/16);c.beginPath();
-      if(s==='☆'){for(let i=0;i<8;i++){const q=i&1?r*.36:i&2?r*1.05:r*1.45,t=i*A/4;c.lineTo(X0+q*Math.sin(t),Y0-q*Math.cos(t))}c.fill()}
-      else if(s==='☼'){c.arc(X0,Y0,r*.5,0,2*A);c.fill();c.beginPath();for(let i=0;i<8;i++){const t=i*A/4;c.moveTo(X0+r*.75*Math.sin(t),Y0-r*.75*Math.cos(t));c.lineTo(X0+r*1.15*Math.sin(t),Y0-r*1.15*Math.cos(t))}c.stroke()}
-      else{c.arc(X0,Y0,r*.92,0,2*A);c.stroke();c.beginPath();c.arc(X0,Y0,r*.92,s==='◓'?A:0,s==='◓'?2*A:A);c.fill()}
-      c.restore()}
+    else if(!map&&'▂▃▄▅▆▇'.includes(s)){const q=Math.round(ch*('▂▃▄▅▆▇'.indexOf(s)+2)/8);c.fillRect(0,ch-q,cw,q)}      // poziom oliwy
+    else if(!map&&'▕▁⌟'.includes(s)){if(s!=='▁')c.fillRect(cw-lw,0,lw,ch);if(s!=='▕')c.fillRect(0,ch-lw,cw,lw)}
     else if(s>'⊀'||'∴△◉◇∿'.includes(s)){c.save();c.font=`${fs*.95}px Iosevka,monospace`;c.fillText(s,cw/2,base,cw);c.restore()}
     else if('ĆŃÓŚŹŻ'.includes(s)){c.save();c.translate(0,base);c.scale(1,.86);c.fillText(s,cw/2,0);c.restore()}   // żeby kreska nad wielką literą nie wychodziła poza pole
     else c.fillText(s,cw/2,s==='*'||s==='~'||s==='^'||s==='"'||s==="'"?base+ch*({'*':0,'~':0,'^':.14,'"':.12,"'":.12}[s]):base);
@@ -133,7 +119,7 @@ const putSeed=s=>{const b=new Uint8Array(mem.buffer,X.seed_ptr(),16);b.fill(0);[
 let heard=['',''],hurt=0,alarm=0,dazed=0,walking=false,nextWalk=0;
 const guide=()=>open('instrukcja.html','_blank');   // obok gry; osobna karta, żeby nie przerwać wyprawy
 function act(a){
-  if(a===92)return guide();if(a===95)return share();
+  if(a===92)return guide();if(a===95)return share();if(a===99)return open('https://github.com/placek/kaganek','_blank','noopener');
   if(a===17||a===18)return zoom(a===17?1:-1);
   const p=X.get(5);X.act(a);after(p)}
 function after(p){                            // po każdej czynności: zapis tego, co ma przetrwać, i czytnik ekranu

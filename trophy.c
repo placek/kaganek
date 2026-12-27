@@ -47,7 +47,7 @@ static void trophScreen(void){                 // dwie karty: wyniesione Artefak
   if(!n) wrap(x+2,line,w-4,"Jeszcze żadnego. Trofeum to Artefakt wyniesiony na światło.",P[B4],1,999);
   clip1=end;
   for(int i=trophPage;i<n&&line+1<end;i++){ const int*e=trof+1+i*6; char b[200]; int k=0;
-    u32 ah=artHash(e); setc(x+2,line,'$',P[ART_COL[ah&7]]); artName(b,0,e); line+=wrap(x+4,line,w-6,b,P[B6],1,999);
+    u32 ah=artHash(e); setc(x+2,line,0x3A9,P[ART_COL[ah&7]]); artName(b,0,e); line+=wrap(x+4,line,w-6,b,P[B6],1,999);
     char s[13]; const u8*p=(const u8*)e; for(int j=0;j<12;j++) s[j]=p[j]; s[12]=0;
     k=cat(b,0,s); k=cat(b,k,"-"); k=catn(b,k,e[3]); int ok=e[5]&15; k=cat(b,k,ok==5?", zagadka rozwiązana":ok>2?", zagadka prawie rozwiązana":ok?", zagadka ledwie ruszona":", zagadka nierozwiązana");
     if(e[5]>>4&3) cat(b,k,(e[5]>>4&3)==1?", kłamca wskazany":", kłamca chybiony");

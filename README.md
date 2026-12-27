@@ -8,7 +8,7 @@
 - `VERSION` – numer wersji, który pokazują gra i instrukcja; podnosi się go przy każdej zmianie, która idzie na stronę
 - `page.html` – powłoka: klawisze, atlasy znaków i kresek szkicu, powiększenie mapy, schematy barw; `build.sh` wkleja do niej wasm i czcionkę i tworzy `index.html`
 - `manual/page.html` – instrukcja dla gracza; `build.sh` robi z niej `instrukcja.html` obok gry. Liczby w `@@NAZWA@@` pochodzą z `#define` w `core.c`, więc zmiana stałej zmienia też instrukcję. Obrazy (`manual/*.webp`) robi z silnika `manual/shots.cjs`
-- `iosevka.woff2` – podzbiór Iosevki (SIL OFL 1.1, zob. `iosevka-LICENSE.txt`)
+- `iosevka.woff2` – podzbiór Iosevki Medium 34.9.2 (SIL OFL 1.1, zob. `iosevka-LICENSE.txt`). Każdy znak na mapie pochodzi z niej; atlas kreśli sam tylko ramki i poziom oliwy. Dobór znaków idzie za Dwarf Fortress (♠ grzyb, • kamień, ♦ kryształ, ≈ głęboka woda, Ω Artefakt, ┼ przejście, ‼ ogień). Nowy znak trzeba dopisać do `CHARSET` w `core.c` i dołożyć do podzbioru: `pyftsubset Iosevka-Medium.ttf --text-file=… --flavor=woff2 --layout-features=`; `font-test.mjs` wykryje brakujący
 - `*-test.mjs` – testy w Node, `./test.sh` uruchamia je wszystkie naraz; każdy opisuje w pierwszej linii, czego pilnuje. `robust-test.mjs` gra losowo w oknach każdej wielkości i sprawdza, czy oszczędne malowanie daje to samo, co malowanie od zera
 
 Budowanie: `./build.sh` (clang, wasm-ld, python3 — wszystkie z `shell.nix`, raz `direnv allow`).
