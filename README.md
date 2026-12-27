@@ -6,7 +6,7 @@
 - `trophy.c` – arkusz zagadki, rozstrzygnięcie po wyjściu i Trofea, włączany do `core.c`
 - `save.c` – zapis wyprawy: różnice wobec stanu z wejścia, ściśnięte do kilkuset–paru tysięcy znaków, włączany do `core.c`
 - `VERSION` – numer wersji, który pokazują gra i instrukcja; podnosi się go przy każdej zmianie, która idzie na stronę
-- `page.html` – powłoka: klawisze, atlasy znaków, powiększenie mapy, schematy barw; `build.sh` wkleja do niej wasm i czcionkę i tworzy `index.html`
+- `page.html` – powłoka: klawisze, atlasy znaków i kresek szkicu, powiększenie mapy, schematy barw; `build.sh` wkleja do niej wasm i czcionkę i tworzy `index.html`
 - `manual/page.html` – instrukcja dla gracza; `build.sh` robi z niej `instrukcja.html` obok gry. Liczby w `@@NAZWA@@` pochodzą z `#define` w `core.c`, więc zmiana stałej zmienia też instrukcję. Obrazy (`manual/*.webp`) robi z silnika `manual/shots.cjs`
 - `iosevka.woff2` – podzbiór Iosevki (SIL OFL 1.1, zob. `iosevka-LICENSE.txt`)
 - `*-test.mjs` – testy w Node, `./test.sh` uruchamia je wszystkie naraz; każdy opisuje w pierwszej linii, czego pilnuje. `robust-test.mjs` gra losowo w oknach każdej wielkości i sprawdza, czy oszczędne malowanie daje to samo, co malowanie od zera
@@ -45,6 +45,11 @@ Zawały (`&`) leżą też od początku: przewężenie na trasie głównej i kilk
 Trofea: każdy wyniesiony Artefakt dostaje wygląd wyliczony z ziarna i długości (`artName()`) i trafia na listę razem z tym, jak poszła zagadka (`kaganek.trofea`). Lista tylko rośnie: przed zapisem `trophies()` w `page.html` łączy ją z tym, co już leży w przeglądarce, a powtórzona wyprawa zostawia lepszy wynik. Druga karta tego ekranu pokazuje poznane znaki.
 Strony świata: `north` mówi, gdzie na ekranie jest północ; losuje ją ziarno, osobno dla każdej jaskini. Napisy i kartki podają prawdziwe strony świata (`worldDir()`), a znaki ☆ ☼ ◓ ◒ tylko je nazywają; rysuje je `atlas()` w `page.html`, bo czcionka ich nie ma. Kompas (`needle`) leży zawsze przy jednym z ciał, nigdy przy najgłębszym. Niesiony, w świetle i nie głębiej niż pod dwiema warstwami, pokazuje strzałkę w rogu mapy (`northMark()`).
 Mapy z pierwszej połowy drogi są wierne, z drugiej odbite lub obrócone. Poznane znaki trzyma przeglądarka (`kaganek.slownik`, w C `lexAll`) i też ich nie usuwa. „Pamięć znaków” na ekranie startowym decyduje, czy wyprawa zaczyna się z nimi (`lex`), czy od zera.
+
+### Mapa jako szkic
+
+Pole, na które nie pada światło, a które gracz już widział (`mem`), rysuje się jako szkic: obrys przejść, kreskowana skała i znaki rozpoznanych rzeczy (`drawnSign()`), jedną barwą i na pustym tle. `strokes()` w `core.c` dobiera kształt osobno dla każdej ćwiartki pola, z sąsiadów, które gracz widział; obrys biegnie przez środki krawędzi między dnem a skałą, a tam, gdzie sąsiad jest nieznany, urywa się. Same kreski, po cztery odmiany każdego kształtu, rysuje `strokes()` w `page.html` przy każdej zmianie powiększenia; na polu nakłada je `draw()`.
+Znaleziona mapa (`sketch[]`) ma drugą rękę: cienki, niebieskawy ołówek bez kreskowania. Jej obrys zależy tylko od rysunku, więc nie zdradza, co naprawdę jest w tym miejscu. Na skraju światła kreda blednie płynnie, żeby nie migała razem z płomieniem. `sketch-test.mjs` sprawdza, że obrys nie ma dziur i nie pokazuje nic ponad to, co gracz widział.
 
 ## Zapis i przekazywanie
 
