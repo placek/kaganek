@@ -139,9 +139,9 @@ enum {SK_NONE,SK_IN,SK_OUT,SK_HATCH,SK_V,SK_H,SK_SHAPES};          // IN: łuk n
 #define SK_N ((SK_SHAPES-1)*4*2)
 // Kolejność znaków w atlasie; JS czyta ten napis i rysuje maski w tej kolejności.
 static const char CHARSET[]=" !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~"
-  "ąćęłńóśźżĄĆĘŁŃÓŚŹŻ–„”·×▲►▼◄─│┌┐└┘├┤┬┴█▏▎▍▌▋▊▉▕▁▂▃▄▅▆▇⌟…⊙∴⋔⋈Ψ△◉◇∿ϟ⊚∩▽◈Ω⋮−☆☼◓◒∽╥╨°§≈≡¤♠♦•■ƒ‼┼";
+  "ąćęłńóśźżĄĆĘŁŃÓŚŹŻ–„”·×▲►▼◄─│┌┐└┘├┤┬┴█▏▎▍▌▋▊▉▕▁▂▃▄▅▆▇⌟…⊙∴⋔⋈Ψ△◉◇∿ϟ⊚∩▽◈Ω⋮−☆☼◓◒∽╥╨°§≈≡¤♠♦•■ƒ‼┼✓✗";
 static u16 cps[GLYPHS]; static int ncp;
-typedef struct {C3 bg,fg,ink; u8 g; u16 q;} Cell;          // q, ink: kreski szkicu na polu mapy i ich barwa
+typedef struct {C3 bg,fg,ink; u8 g; u16 q;} Cell;          // q, ink: kreski szkicu na polu mapy i ich barwa, a na polu interfejsu brzegi przycisków (E_*)
 typedef struct {u32 bg,fg,ink; u8 g; u16 q;} Out;
 static Cell scr[MAXC*MAXR],mscr[MMC*MMR]; static Out prev[MAXC*MAXR],mprev[MMC*MMR];
 static u32 fb[FBMAX]; static u8 atlas[GLYPHS*GW*GH],matlas[GLYPHS*MGW*MGH],satlas[SK_N*MGW*MGH];
@@ -1081,13 +1081,27 @@ static struct {short x,y,w,h,a;} btn[48]; static int nbtn;
 static int hmx=-1,hmy=-1;     // kursor w pikselach
 static int over(int x,int y,int w,int h){ return hx>=x&&hx<x+w&&hy>=y&&hy<y+h; }
 static void hot(int x,int y,int w,int h,int a){ if(nbtn<48){btn[nbtn].x=x;btn[nbtn].y=y;btn[nbtn].w=w;btn[nbtn].h=h;btn[nbtn++].a=a;} }
-static void fill(int x,int y,int w,int h,C3 bg){ for(int j=y;j<y+h;j++)for(int i=x;i<x+w;i++) if(i>=0&&j>=0&&i<cols&&j<rows){ scr[j*cols+i].bg=bg; scr[j*cols+i].g=0; } }
+static void fill(int x,int y,int w,int h,C3 bg){ for(int j=y;j<y+h;j++)for(int i=x;i<x+w;i++) if(i>=0&&j>=0&&i<cols&&j<rows){ scr[j*cols+i].bg=bg; scr[j*cols+i].g=scr[j*cols+i].q=0; } }
 static C3 LINE(void){ return mix(P[B2],P[B3],.5f); }
 static C3 seam(void){ return mix(LINE(),P[RED],phase?.8f*burns/burnMax():0); }   // ślad po ogniu
 static void rule(int x,int y,int w,const char*t){ for(int i=0;i<w;i++) setc(x+i,y,0x2500,seam()); if(t){ setc(x+1,y,' ',P[B4]); int e=text(x+2,y,t,mix(P[YELLOW],P[B4],.35f)); setc(e,y,' ',P[B4]); } }
 static void panel(int x,int y,int w,int h){ fill(x,y,w,h,mix(P[B0],P[B1],.18f)); }
+// Obramówka przycisku: jedna cienka linia. Dolna i prawa krawędź leżą już na sąsiednim polu, więc przyciski obok siebie mają wspólną linię, a ogonki liter jej nie dotykają.
+// Ramki zbierają się na liście, a frames() nanosi je naraz: na końcu rysowania i zanim okno (x, y, w, h) coś przykryje.
+// To, co znajdzie się pod oknem, nie dostaje linii, więc nic nie wystaje spod niego, a przycisk stykający się z nim zachowuje swoją.
+enum {E_T=1,E_L=2,E_B=4,E_R=8,E_DOT=16};
+static struct {short x,y,w,h;} frm[64]; static int nfrm;
+static void frame_(int x,int y,int w,int h){ if(nfrm<64){ frm[nfrm].x=x;frm[nfrm].y=y;frm[nfrm].w=w;frm[nfrm++].h=h; } }
+static int ovx,ovy,ovw,ovh;
+static int free_(int x,int y){ return x>=0&&y>=0&&x<cols&&y<rows&&scr[y*cols+x].g!=HOLE&&!(x>=ovx&&y>=ovy&&x<ovx+ovw&&y<ovy+ovh); }
+static void edge_(int x,int y,int e){ if(free_(x,y)){ Cell*k=&scr[y*cols+x]; k->q|=e; k->ink=mix(P[B3],P[B4],.35f); } }
+static void frames(int ox_,int oy_,int ow_,int oh_){ ovx=ox_;ovy=oy_;ovw=ow_;ovh=oh_; for(int f=0;f<nfrm;f++){ int x=frm[f].x,y=frm[f].y,X=x+frm[f].w,Y=y+frm[f].h;
+    for(int i=x;i<X;i++){ edge_(i,y,E_T); if(!free_(i,Y)) edge_(i,Y-1,E_B); else if(free_(i,Y-1)) edge_(i,Y,E_T); }
+    for(int j=y;j<Y;j++){ edge_(x,j,E_L); if(!free_(X,j)) edge_(X-1,j,E_R); else if(free_(X-1,j)) edge_(X,j,E_L); }
+    if(free_(X-1,Y-1)) edge_(X,Y,E_DOT); }
+  nfrm=0; }
 static void button(int x,int y,int w,int h,const char*t,int a,int on){
-  C3 b=over(x,y,w,h)?P[B3]:mix(P[B1],P[B2],on?.9f:.3f); fill(x,y,w,h,b); int n=slen(t); text(x+(w-n)/2,y+(h-1)/2,t,on?P[YELLOW]:P[B5]); hot(x,y,w,h,a); }
+  C3 b=over(x,y,w,h)?P[B3]:mix(P[B1],P[B2],on?.9f:.3f); fill(x,y,w,h,b); int n=slen(t); text(x+(w-n)/2,y+(h-1)/2,t,on?P[YELLOW]:P[B5]); hot(x,y,w,h,a); frame_(x,y,w,h); }
 // Oliwa stoi w naczyniu jak prawdziwy płyn: widać poziom, bez podziałki i liczb. Po zgaszeniu lampki tylko majaczy.
 static void oilJar(int x,int y,int w,int h){
   int in=(h-1)*8-3,v=(fuel*in+FUEL_MAX/2)/FUEL_MAX; if(fuel>0&&v<1) v=1; if(v>in) v=in; C3 oil=mix(P[YELLOW],P[ORANGE],.4f),gl=mix(P[B3],P[B4],.5f); if(!lampOn) oil=mix(oil,P[B1],.6f);
@@ -1120,7 +1134,7 @@ static void dangerLine(char*b){                      // „► ogień”: kierun
   static const char*const AR[4]={"▲","◄","▼","►"}; const char*w[4]; int n=0; b[0]=0; for(int k=0;k<4;k++) w[k]=danger(AT(px,py)+go(k));
   for(int k=0;k<4;k++) if(w[k]){ const char*t=w[k]; if(n) n=cat(b,n,"   "); for(int q=k;q<4;q++) if(w[q]==t){ n=cat(b,n,AR[q]); w[q]=0; } n=cat(b,n," "); n=cat(b,n,t); } }
 static int actBtn(int x,int y,int w,const char*key,const char*t,int code,int on){    // klawisz i nazwa; w=0: tyle, ile trzeba
-  int k=slen(key),n=slen(t); if(!w) w=k+n+3; fill(x,y,w,1,over(x,y,w,1)?P[B3]:mix(P[B1],P[B2],on>0?.9f:.3f)); text(x+1,y,key,on<0?P[B3]:P[YELLOW]); text(x+2+k,y,t,on<0?P[B3]:on?P[B7]:P[B5]); hot(x,y,w,1,code); return x+w+1; }
+  int k=slen(key),n=slen(t); if(!w) w=k+n+3; fill(x,y,w,1,over(x,y,w,1)?P[B3]:mix(P[B1],P[B2],on>0?.9f:.3f)); text(x+1,y,key,on<0?P[B3]:P[YELLOW]); text(x+2+k,y,t,on<0?P[B3]:on?P[B7]:P[B5]); hot(x,y,w,1,code); frame_(x,y,w,1); return x+w+1; }
 // Plecak oświetla to samo światło, które pada na gracza: w mroku nie widać, co się w nim trzyma.
 static const u16 NEEDLE[4]={0x25B2,0x25BA,0x25BC,0x25C4};      // ▲ ► ▼ ◄
 // Magnetyczny Artefakt psuje kompas, ale nie po cichu: w plecaku igła krąży, a gdy leży blisko, igła stoi zwrócona ku niemu i podpis przestaje mówić o północy.
@@ -1191,7 +1205,7 @@ static void titleScene(int ty){     // ty: wiersz, w którym zaczyna się latarn
       C3 a=mix(P[B4],P[YELLOW],.25f); float q=at*(face?1.05f:.62f)*(.9f+.2f*n1)*(solid[y*cols+x]>1?.30f:1)+.012f; /* oprawa latarni ciemniejsza od płomienia */ bg=add(VOID,mul(a,sc(LT_LAMP,q))); fg=add(VOID,mul(P[B7],sc(LT_LAMP,q*.55f))); g='#'; }
     else { float v=0; for(int q=0;q<5;q++) v+=shade(x+.5f+OX[q],y+.5f+OY[q],lx+OX[q]*1.6f,ly+OY[q],lh); v*=.2f; float q=at*(.05f+v*.62f); C3 l=sc(LT_LAMP,q);
       bg=add(VOID,mul(sc(BG[FLOOR],.78f+.44f*n1),l)); fg=add(VOID,mul(FG[FLOOR],l)); if(n2>.72f) g=n2>.96f?',':'.'; }
-    k->bg=bg;k->fg=fg;k->g=g-32; }
+    k->bg=bg;k->fg=fg;k->g=g-32;k->q=0; }
   for(int j=3;j<5;j++)for(int i=0;i<lw;i++){ char c=(big?LAMPW:LAMPN)[j][i]; if(c!='f'&&c!='F') continue;
     float mid=1-ab(i+.5f-lw*.5f)/(big?2.6f:1.6f),a=vn(now*9,i*5+j),b=vn(now*7,i*5+j+40),h=calm?.6f:c=='F'?.55f+.45f*a:cl(mid*1.1f+(a-.55f)*1.3f,0,1);   // dół płomienia pełny, czubki strzelają
     float t=cl(h*(.35f+.85f*mid)+.25f*(b-.4f),0,1);                                     // od czerwieni na brzegu do bieli w środku
@@ -1203,18 +1217,17 @@ static void box(int x,int y,int w,int h){
   for(int i=1;i<w-1;i++){setc(x+i,y,0x2500,c);setc(x+i,y+h-1,0x2500,c);} for(int j=1;j<h-1;j++){setc(x,y+j,0x2502,c);setc(x+w-1,y+j,0x2502,c);}
   setc(x,y,0x250C,c);setc(x+w-1,y,0x2510,c);setc(x,y+h-1,0x2514,c);setc(x+w-1,y+h-1,0x2518,c);
 }
-static int field(int x,int y,int w,const char*s,int on,int a){ fill(x,y,w,1,mix(P[B1],P[B2],on?.9f:.25f)); int e=text(x+1,y,s,on?P[B7]:P[B5]); if(on&&(calm||vn(now*2.2f,60)>.35f)) setc(e,y,0x258F,P[YELLOW]); hot(x,y,w,1,a); return x+w; }
+static int field(int x,int y,int w,const char*s,int on,int a){ fill(x,y,w,1,mix(P[B1],P[B2],on?.9f:.25f)); int e=text(x+1,y,s,on?P[B7]:P[B5]); if(on&&(calm||vn(now*2.2f,60)>.35f)) setc(e,y,0x258F,P[YELLOW]); hot(x,y,w,1,a); frame_(x,y,w,1); return x+w; }
 static void digits(int n,char*b){ char t[8]; int k=0; do{t[k++]='0'+n%10;n/=10;}while(n); while(k) *b++=t[--k]; *b=0; }
 EXPORT(version) const char*version(void){ return VERSION; }
 static void version_(int x,int y){ static const char v[]="wersja " VERSION; text(x-(int)sizeof v+1,y,v,P[B4]); }     // kończy się przed kolumną x
 static void repo(int x,int y){ static const char r[]="kod na GitHubie"; int n=slen(r),o=over(x,y,n,1); text(x,y,r,P[o?YELLOW:B4]); hot(x,y,n,1,99); }     // odnośnik do źródeł; otwiera go JS
+static void window(int x,int y,int w,int h);
 static void modal(void){
-  int w=ci(cols-2,36,64),x=(cols-w)/2;
-  for(int i=0;i<cols*rows;i++) if(scr[i].g!=HOLE){ scr[i].bg=sc(scr[i].bg,.45f); scr[i].fg=sc(scr[i].fg,.35f); }
-  nbtn=0; {
+  int w=ci(cols-2,36,64),x=(cols-w)/2; {
     static const char*Q[][2]={{"W A S D","idź; głazy i luźny kamień ustąpią po drodze"},{"mysz","kliknij pole, a tam dojdziesz"},{"spacja","odczekaj turę"},{"E","podnieś, przeszukaj, odłup"},{"F","ogień: zapal coś obok albo lampkę"},{"C  V  X","skręć knot, skup światło, zasłoń lampkę"},{"",""},
       {"1–9  Tab","wybierz rzecz w plecaku"},{"R  Q","użyj jej, upuść ją"},{"G","weź ją do ręki i ułóż"},{"P  K","spal kartkę, oznacz ją jako kłamstwo"},{"",""},{"Z  T","zagadka, znaki i trofea"},{"L","przekaż wyprawę linkiem: sobie albo komuś"},{"M","pokaż albo ukryj pamięć mapy"},{"+  −","powiększ, pomniejsz mapę"}}; enum {NQ=sizeof Q/sizeof*Q};
-    int h=NQ+9,y=ci((rows-h)/2,0,99); box(x,y,w,h); text(x+2,y+1,"Sterowanie",P[YELLOW]); version_(x+w-2,y+1);
+    int h=NQ+9,y=ci((rows-h)/2,0,99); window(x,y,w,h); text(x+2,y+1,"Sterowanie",P[YELLOW]); version_(x+w-2,y+1);
     for(int i=0;i<NQ;i++){ text(x+2,y+3+i,Q[i][0],P[YELLOW]); text(x+13,y+3+i,Q[i][1],P[B5]); }
     int Y=y+NQ+4,go=phase==1; button(x+2,Y,17,1,"Esc  wróć",11,1); button(x+20,Y,w-22,1,"T  znaki i trofea",90,0);
     button(x+2,Y+2,17,1,"N  nowa wyprawa",20,0); int e=x+20; if(go){ button(e,Y+2,(w-23)/2,1,w>=60?"L  przekaż wyprawę":"L  przekaż",95,0); e+=(w-23)/2+1; } button(e,Y+2,x+w-2-e,1,"F1  instrukcja",92,0);
@@ -1246,7 +1259,7 @@ static int paneH(void){ return ci(rows-1-(LOGH+5),5,rows); }
 #include "touch.c"
 #include "save.c"
 
-static void ui(void){
+static void ui_(void){
   if(phase==0){ if(touchUI) startTouch(); else startScreen(); if(trophOpen) trophScreen(); return; }
   if(touchUI){ touchScreen(); if(help&&!trophOpen) helpTouch(); if(riddle) riddleScreen(); if(trophOpen) trophScreen(); return; }
   int X0_,Y0_,w,h; pane(&X0_,&Y0_,&w,&h); nbtn=0; for(int y=0;y<h;y++)for(int x=0;x<w;x++) scr[(y+Y0_)*cols+x].g=HOLE; aim(); northMark(X0_,Y0_,w);
@@ -1273,6 +1286,8 @@ static void ui(void){
   if(riddle) riddleScreen();
 }
 
+static void ui(void){ nfrm=0; ui_(); frames(0,0,0,0); }
+
 // ───────── siatka → piksele ─────────
 static C3 tone(C3 c){ float m=mx3(c),k=(1+m*.12f)/(1+m*.62f); return sc(c,k); }
 static u32 pack(C3 c){ c=tone(c); return (u32)(cl(sq(c.b),0,1)*255.f+.5f)<<16|(u32)(cl(sq(c.g),0,1)*255.f+.5f)<<8|(u32)(cl(sq(c.r),0,1)*255.f+.5f); }
@@ -1285,6 +1300,11 @@ static void draw(int X,int Y,int cx0,int cy0,int cx1,int cy1,Out o){       // kr
   int hx_=mcw/2,hy_=mch/2,F0=o.ink&255,F1=o.ink>>8&255,F2=o.ink>>16; for(int k=0;k<4;k++){ int s=o.q>>3*k&7; if(!s) continue; const u8*m=satlas+(((o.q>>14&1)*(SK_SHAPES-1)+s-1)*4+(o.q>>12&3))*mcw*mch;
     int x0=k&1?hx_:0,x1=k&1?mcw:hx_,y0=k&2?hy_:0,y1=k&2?mch:hy_; if(X+x0<cx0) x0=cx0-X; if(X+x1>cx1) x1=cx1-X; if(Y+y0<cy0) y0=cy0-Y; if(Y+y1>cy1) y1=cy1-Y;
     for(int y=y0;y<y1;y++){ u32*p=fb+(Y+y)*fw+X; for(int x=x0;x<x1;x++){ u32 a=m[y*mcw+x],c=p[x]; if(!a) continue; a+=a>>7; u32 r=256-a; p[x]=0xff000000u|(((c>>16&255)*r+F2*a)>>8)<<16|(((c>>8&255)*r+F1*a)>>8)<<8|(((c&255)*r+F0*a)>>8); } } } }
+static void bar(int x0,int y0,int x1,int y1,u32 c){ if(x0<0)x0=0; if(y0<0)y0=0; if(x1>fw)x1=fw; if(y1>fh)y1=fh; for(int y=y0;y<y1;y++)for(int x=x0;x<x1;x++) fb[y*fw+x]=0xff000000u|c; }
+static void edges(int X,int Y,Out o){ int l=(ch+9)/18; if(l<1) l=1; int x=X+cw,y=Y+ch;      // tak gruba, jak ramki kreślone w atlasie
+  if(o.q&E_B&&o.g){ bar(X,y-l,x,y,o.ink); const u8*m=atlas+(o.g*ch+ch-l)*cw; for(int j=0;j<l;j++)for(int i=0;i<cw;i++) if(m[j*cw+i]>90) bar(X+i,y-l+j,X+i+1,y-l+j+1,o.fg); }     // w ostatnim wierszu ogonki liter idą po wierzchu
+  else if(o.q&E_B) bar(X,y-l,x,y,o.ink);
+  if(o.q&E_T) bar(X,Y,x,Y+l,o.ink); if(o.q&E_L) bar(X,Y,X+l,y,o.ink); if(o.q&E_R) bar(x-l,Y,x,y,o.ink); if(o.q&E_DOT) bar(X,Y,X+l,Y+l,o.ink); }
 static int blit(void){
   // Mapa jest pod interfejsem. Gdy okno odsłania jej kawałek, malujemy ją całą; pola okna leżące na mapie malujemy znowu, gdy mapa pod nimi się zmieniła.
   int n=0,md=help||riddle,all=0; for(int i=0;i<rows*cols&&!all;i++) all=scr[i].g==HOLE&&prev[i].g!=HOLE;
@@ -1292,8 +1312,8 @@ static int blit(void){
   if(phase) for(int r=0;r<mh;r++)for(int c=0;c<mw;c++){ int i=r*mw+c; Cell*k=&mscr[i]; Out o={pack(md?sc(k->bg,.45f):k->bg),k->g?pack(md?sc(k->fg,.35f):k->fg):0,k->q?pack(md?sc(k->ink,.35f):k->ink):0,k->g,k->q};
     if(!all&&o.bg==mprev[i].bg&&o.fg==mprev[i].fg&&o.g==mprev[i].g&&o.ink==mprev[i].ink&&o.q==mprev[i].q) continue; mprev[i]=o; n++; paint(mx0+mox+c*mcw,my0+moy+r*mch,mcw,mch,mx0,my0,X1,Y1,o,matlas); if(o.q) draw(mx0+mox+c*mcw,my0+moy+r*mch,mx0,my0,X1,Y1,o); }
   int under=n>0,c0=(mx0-ox)/cw,r0=(my0-oy)/ch,c1=c0+mpw/cw,r1=r0+mph/ch;      // prostokąt mapy w polach interfejsu
-  for(int r=0;r<rows;r++)for(int c=0;c<cols;c++){ int i=r*cols+c; if(scr[i].g==HOLE){ prev[i].g=HOLE; continue; } Out o={pack(scr[i].bg),scr[i].g?pack(scr[i].fg):0,0,scr[i].g,0};
-    if(!(under&&c>=c0&&c<c1&&r>=r0&&r<r1)&&o.bg==prev[i].bg&&o.fg==prev[i].fg&&o.g==prev[i].g) continue; prev[i]=o; n++; paint(ox+c*cw,oy+r*ch,cw,ch,0,0,fw,fh,o,atlas); }
+  for(int r=0;r<rows;r++)for(int c=0;c<cols;c++){ int i=r*cols+c; if(scr[i].g==HOLE){ prev[i].g=HOLE; continue; } Out o={pack(scr[i].bg),scr[i].g?pack(scr[i].fg):0,scr[i].q?pack(scr[i].ink):0,scr[i].g,scr[i].q};
+    if(!(under&&c>=c0&&c<c1&&r>=r0&&r<r1)&&o.bg==prev[i].bg&&o.fg==prev[i].fg&&o.g==prev[i].g&&o.ink==prev[i].ink&&o.q==prev[i].q) continue; prev[i]=o; n++; paint(ox+c*cw,oy+r*ch,cw,ch,0,0,fw,fh,o,atlas); if(o.q) edges(ox+c*cw,oy+r*ch,o); }
   return n;
 }
 
@@ -1344,6 +1364,7 @@ static u32 fbSum(void){ u32 h=2166136261u; for(int i=0;i<fw*fh;i++) h=(h^fb[i])*
 EXPORT(t_clean) int t_clean(void){ u32 a=fbSum(); wipe(); blit(); return a==fbSum(); }      // czy oszczędne malowanie dało to samo, co malowanie od zera
 EXPORT(t_set) void t_set(int k,int v){ if(k==0)fuel=v; if(k==10) wick=v; if(k==11){ trait=v; observe(); } if(k==12){ spin=v&3; center(); observe(); } if(k==1){px=v%W;py=v/W;dirty=1;observe();} if(k==2) stow(v,v==I_SHROOM?SHROOM_TURNS:v==I_TORCH?TORCH_TURNS:0); if(k==3){setLamp(v);observe();} if(k==8) adapt=v; if(k==9) paperT=v; if(k==4) nbag=hand=mode=0; if(k==6) burns=v; if(k==7) O[AT(px,py)]=v; if(k==5) G[AT(px,py)]=v; }
 EXPORT(t_scr) int t_scr(int k){ return k==0?fw:k==1?fh:k==2?cols:rows; }
+EXPORT(t_edge) int t_edge(int x,int y){ return scr[y*cols+x].q; }      // brzegi przycisków w kratce ekranu
 EXPORT(t_ch) int t_ch(int x,int y){ int g=scr[y*cols+x].g; return g<ncp?cps[g]:0; }   // co stoi w kratce ekranu
 EXPORT(t_hit) int t_hit(int x,int y){ int c=(x-ox)/cw,r=(y-oy)/ch; for(int i=nbtn-1;i>=0;i--) if(c>=btn[i].x&&c<btn[i].x+btn[i].w&&r>=btn[i].y&&r<btn[i].y+btn[i].h) return btn[i].a; return -1; }
 EXPORT(t_xy) int t_xy(int i){ return (mx0+mox+(VX(i%W,i/W)-camx)*mcw+mcw/2)<<16|(my0+moy+(VY(i%W,i/W)-camy)*mch+mch/2); }

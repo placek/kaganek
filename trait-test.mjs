@@ -58,7 +58,7 @@ for(let s=0;s<12;s++){let c,l;
 // zapis pamięta obrót, a trofeum cechę
 {room('z',MAG);lift();const sp=X.t_trait(1),at=me(),q=X.t_xy(at);if(X.save(0)){X.act(4);X.t_set(12,0);hit('wczytana wyprawa ma obróconą mapę',X.load()==0&&X.t_trait(1)==sp&&me()==at)}else bad.push('zapis się nie udał');
  for(let t=0;t<5;t++){start('tr'+t,60);const e=T().indexOf(9),d=[0,1,2,3].find(d=>T()[e-D[d]]&&T()[e-D[d]]!=13);T()[e-D[d]]=1;X.t_set(4,0);X.t_set(11,t);X.t_set(2,SEAL);X.t_set(1,e-D[d]);go(d);hit('wyjście z Artefaktem',X.get(5)==2);
-  const f=new Int32Array(mem(),X.trophy_ptr(),7);hit('trofeum zna cechę',f[6]>>8==t+1);hit('dziennik nazywa cechę',new RegExp(['ciężk','magnetyczn','ciepł','świecąc','nieforemn'][t]).test(since(X.get(26)-3)));
+  const f=new Int32Array(mem(),X.trophy_ptr(),7);hit('trofeum zna cechę',(f[6]>>8&255)==t+1);hit('dziennik nazywa cechę',new RegExp(['ciężk','magnetyczn','ciepł','świecąc','nieforemn'][t]).test(since(X.get(26)-3)));
   const old=[...f].slice(1);old[5]=5|1<<4;new Int32Array(mem(),X.trophy_in(),6).set(old);X.trophy_merge(1);hit('lepszy wynik z innej karty zostawia cechę',new Int32Array(mem(),X.trophy_ptr(),7)[6]==(5|1<<4|t+1<<8))}}
 for(const k in n)console.log((n[k][0]==n[k][1]?'✓ ':'✗ ')+k,n[k].join('/'));
 if(bad.length){console.log('BŁĘDY:',bad.join(' · '));process.exit(1)}

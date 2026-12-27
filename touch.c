@@ -57,8 +57,7 @@ static int touchAct(int a){                          // 1: obsłużone tutaj
 
 // ── rysowanie ──
 static void key(int x,int y,int w,int h,const char*a,const char*b,int code,int on){      // przycisk pod palec, do dwóch wierszy; on −1: teraz nie zadziała
-  fill(x,y,w,h,over(x,y,w,h)?P[B3]:mix(P[B1],P[B2],on>0?.9f:on<0?0:.35f)); C3 ed=sc(P[B0],.6f); for(int j=0;j<h;j++) setc(x+w-1,y+j,h>1&&j==h-1?0x231F:0x2595,ed);
-  if(h>1) for(int i=0;i<w-1;i++) setc(x+i,y+h-1,0x2581,ed);
+  fill(x,y,w,h,over(x,y,w,h)?P[B3]:mix(P[B1],P[B2],on>0?.9f:on<0?0:.35f)); frame_(x,y,w,h);
   int la=slen(a),lb=0; const char*p=b; while(*p&&lb<w-2){ if(*p==' '&&slen(b)>w-2) break; utf(&p); lb++; } int two=lb>0&&h>1; if(two&&((h&1)||h==2)&&la+1+slen(b)<=w-3){ int X=text(x+(w-la-1-slen(b))/2,y+h/2,a,on<0?P[B3]:on?P[YELLOW]:P[B6]); text(X+1,y+h/2,b,on<0?P[B3]:on?P[B7]:P[B4]); hot(x,y,w,h,code); return; }   // w nieparzystej wysokości lepiej jeden wiersz
   int ty=y+(h-1-two)/2; text(x+(w-la)/2,ty,a,on<0?P[B3]:on?P[YELLOW]:P[B6]);
   if(two){ int X=x+(w-lb)/2; const char*q=b; for(int i=0;i<lb;i++) setc(X+i,ty+1,utf(&q),on<0?P[B3]:on?P[B7]:P[B4]); } hot(x,y,w,h,code); }
@@ -77,7 +76,7 @@ static void bagKeys(int e,int*n,Act*o){              // czynności wybranej rzec
   if(isPaper(bag[e].k)&&sees()==2){ if(bag[e].k==I_READ&&bag[e].life) label(o+(*n)++,"",accused==bag[e].life?"Nie":"Kłamie!",accused==bag[e].life?"kłamie":"",14,accused==bag[e].life); label(o+(*n)++,"","Spal","",13,reach(e)?0:-1); } }
 static void sheet(void){                             // plecak: siatka, pod nią dziennik, żeby było widać skutek, i czynności wybranej rzeczy
   int land=touchUI==2,Lw=land?ci(arrows_?22:12,0,cols-1):0,x=Lw,w=cols-x,logh=land?0:4; BCW=ci((cols-2)/BAG_W,4,6); BCH=land?(rows<20?2:3):rows<46?2:3;
-  int gw=BCW*BAG_W,gh=BCH*BAG_H,h=land?rows:2+gh+logh+6,y=land?0:ci(rows-h,0,rows); shY=y; hot(x,y,w,h,-1); panel(x,y,w,h); bagHead(x,y,land?w-14:w);
+  int gw=BCW*BAG_W,gh=BCH*BAG_H,h=land?rows:2+gh+logh+6,y=land?0:ci(rows-h,0,rows); shY=y; frames(x,y,w,h); hot(x,y,w,h,-1); panel(x,y,w,h); bagHead(x,y,land?w-14:w);
   int fits=mode!=4||heldFits(); if(!nbag) text(x+1,y+1,"pusty",P[B3]); else { const char*u; int s_,e=text(x+1,y+1,bagName(sel,taken(-1),&s_,&u),P[YELLOW]); text(e,y+1,u,P[YELLOW]); if(!fits) text(land?x+gw+3:x+w-18,y+(land?3:1),"tu się nie mieści",P[RED]); }
   bagGrid(land?x+1:x+(w-gw)/2,y+2); Act o[4]; int n=0; if(nbag&&mode!=4) bagKeys(sel,&n,o); int r=nbag&&reach(sel)?0:-1; const char*back=hand&&hand<4?"Zostaw":"Cofnij";
   if(!land&&(w-gw)/2>=7) oilJar(x+(w+gw)/2+1,y+2,6,gh);
@@ -102,9 +101,9 @@ static void touchScreen(void){
     int k=ci(rows/4,3,8),u=X-7; key(0,0,arrows_?6:u,k,"?","",16,0); key(arrows_?6:u,0,arrows_?8:7,k,"Knot",wk,10,lk);
     if(arrows_){ key(14,0,X-14,k,hd,"",54,lk<0?lk:hood); key(0,k,10,rows-3*k,bm,"",55,bl); key(10,k,X-10,rows-3*k,"Plecak","",56,0); dpad(0,rows-2*k,X-1,2*k); } else { key(0,k,X,k,hd,"lampkę",54,lk<0?lk:hood); key(0,2*k,X,k,bm,beam?"":"światło",55,bl); key(0,3*k,X,rows-3*k,"Plecak","",56,0); }
     if(phase>1) key(R,0,cols-R,rows,"Nowa","przygoda",20,1); else { key(R,0,cols-R,k,"Czekaj","turę",4,0); for(int i=0;i<ACTS;i++) actKey(R,rows-(i+1)*k,cols-R,k,o+i); } }
-  if(logOpen){ hot(X,0,Wd,Y+Ht,-1); panel(X,0,Wd,Y+Ht); rule(X,0,Wd,"Dziennik"); logPane(X+1,1,Wd-2,Y+Ht-5); int id=suspect(),c_=id&&phase==1?Wd/3:0,d_=c_?c_:Wd/2; if(c_) key(X,Y+Ht-4,c_,4,accused==id?"Nie kłamie":"Kłamie!",id==lastRead?"ostatnia kartka":"wybrana kartka",14,0); key(X+c_,Y+Ht-4,d_,4,"Zagadka","",57,0); key(X+c_+d_,Y+Ht-4,Wd-c_-d_,4,"Zamknij","",58,0); }
+  if(logOpen){ frames(X,0,Wd,Y+Ht); hot(X,0,Wd,Y+Ht,-1); panel(X,0,Wd,Y+Ht); rule(X,0,Wd,"Dziennik"); logPane(X+1,1,Wd-2,Y+Ht-5); int id=suspect(),c_=id&&phase==1?Wd/3:0,d_=c_?c_:Wd/2; if(c_) key(X,Y+Ht-4,c_,4,accused==id?"Nie kłamie":"Kłamie!",id==lastRead?"ostatnia kartka":"wybrana kartka",14,0); key(X+c_,Y+Ht-4,d_,4,"Zagadka","",57,0); key(X+c_+d_,Y+Ht-4,Wd-c_-d_,4,"Zamknij","",58,0); }
   if(bagOpen) sheet(); }
-static void bigField(int x,int y,int w,const char*s,int on,int a){ fill(x,y,w,3,mix(P[B1],P[B2],on?.9f:.25f)); int e=text(x+1,y+1,s,on?P[B7]:P[B5]); if(on&&(calm||vn(now*2.2f,60)>.35f)) setc(e,y+1,0x258F,P[YELLOW]); hot(x,y,w,3,a); }
+static void bigField(int x,int y,int w,const char*s,int on,int a){ fill(x,y,w,3,mix(P[B1],P[B2],on?.9f:.25f)); int e=text(x+1,y+1,s,on?P[B7]:P[B5]); if(on&&(calm||vn(now*2.2f,60)>.35f)) setc(e,y+1,0x258F,P[YELLOW]); hot(x,y,w,3,a); frame_(x,y,w,3); }
 static void startTouch(void){
   char b[8]; digits(length_,b); nbtn=0; int two=touchUI==2,cwid=36,ty=two?0:ci((rows-34)/2,0,6),y0=ty+(two?8:9),x0=two?ci((cols-2*cwid-3)/2,0,40):ci((cols-cwid)/2,0,40); titleScene(ty); panel(0,y0-1,cols,rows-y0+1);
   int sp=two&&rows<24?3:4;
@@ -113,13 +112,13 @@ static void startTouch(void){
     if(i==0){ bigField(c,y,15,seedS,focus==F_SEED,70); key(c+16,y,8,3,"losuj","",71,0); }
     else if(i==1){ key(c,y,6,3,"−","",72,0); bigField(c+6,y,12,b,focus==F_LEN,75); key(c+18,y,6,3,"+","",73,0); }
     else if(i==2){ key(c,y,6,3,"◄","",76,0); key(c+6,y,12,3,palName,"",77,0); key(c+18,y,6,3,"►","",77,0); }
-    else if(i==3){ key(c,y,12,3,memOn?"mapa: tak":"mapa: nie","",78,memOn); key(c+12,y,12,3,lexOn?"znaki: tak":"znaki: nie","",91,lexOn); } else if(i==4) key(c,y,24,3,arrows_?"strzałki i gesty":"gesty","",79,0); else { key(x,y,11,3,"Instrukcja","",92,0); key(c,y,24,3,"WEJDŹ","",74,1); } }
+    else if(i==3){ key(c,y,12,3,memOn?"mapa: tak":"mapa: nie","",78,memOn); key(c+12,y,12,3,lexOn?"znaki: tak":"znaki: nie","",91,lexOn); } else if(i==4) key(c,y,24,3,arrows_?"strzałki i gesty":"gesty","",79,0); else { key(x,y,12,3,"Instrukcja","",92,0); key(c,y,24,3,"WEJDŹ","",74,1); } }
   { int y=y0+(two?3:6)*sp,W_=two?2*cwid+3:cwid,n=1+(slots&1)+(slots>>1),k=0;      // najpierw to, co można wznowić
     int h=y+4<=rows?4:3; if(y+3<=rows){ if(slots&1) key(x0,y,W_/n,h,"Wróć",n>2?"do swojej":"do wyprawy",96,1),k++; if(slots&2) key(x0+k*(W_/n),y,W_/n,h,"Podejmij",n>2?"przekazaną":"przekazaną wyprawę",97,1),k++; key(x0+k*(W_/n),y,W_-k*(W_/n),h,"Trofea","i znaki",90,0); } }
   version_(cols-1,0); if(!note_[0]) repo(1,0); if(note_[0]){ clip1=ty?ty+1:2; fill(0,0,cols-12,ci(wrap(1,0,cols-14,note_,P[B5],0,999),0,clip1),VOID); wrap(1,0,cols-14,note_,P[B5],1,999); clip1=1<<20; } }
 static void helpTouch(void){
   static const char*Q[][2]={{"przesuń","krok, przytrzymaj: idź"},{"stuknij pole","idź tam, głazy ustąpią"},{"stuknij @","podnieś albo czekaj"},{"przytrzymaj","opis pola"},{"dwa palce","powiększ, przesuń mapę"},{"stuknij wpis","dziennik i zagadka"}};
-  int w=ci(cols-2,36,66),x=(cols-w)/2,one=w>=62&&rows<17,h=one?13:16,y=ci((rows-h)/2,0,99),B=y+h-4,go=phase==1?0:-1; dimAll(); box(x,y,w,h); version_(x+w-2,y+1);
+  int w=ci(cols-2,36,66),x=(cols-w)/2,one=w>=62&&rows<17,h=one?13:16,y=ci((rows-h)/2,0,99),B=y+h-4,go=phase==1?0:-1; window(x,y,w,h); version_(x+w-2,y+1);
   for(int i=0;i<6;i++){ text(x+2,y+2+i,Q[i][0],P[YELLOW]); text(x+15,y+2+i,Q[i][1],P[B5]); }
   int c=one?(w-2)/6:(w-2)/3,U=one?B:B-3,e=one?x+1+3*c:x+1; key(e,U,c,3,"Przekaż",one||c<17?"wyprawę":"wyprawę dalej",95,go); key(e+c,U,c,3,"Znaki","i trofea",90,0); key(e+2*c,U,x+w-1-e-2*c,3,"Instrukcja","",92,0);
   key(x+1,B,c,3,"Wróć","",11,1); key(x+1+c,B,c,3,hideMem?"Mapa: nie":"Mapa: tak","",53,0); key(x+1+2*c,B,one?c:w-2-2*c,3,"Od nowa","",20,0); }
