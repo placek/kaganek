@@ -49,12 +49,18 @@ const log=()=>[0,1,2,3].map(n=>str(X.t_log(n))).join(' | ');
     X.act(57);if(!X.get(40))bad.push(seed+': arkusz się nie otwiera');const turns=X.get(3);
     // każdy wiersz: klikaj dalej, aż stanie właściwe imię (−1 → pierwsze poznane)
     for(let r=0;r<5;r++){const order=[0,1,2,3].map(n=>str(X.t_name(n)));const names='Halina Irena Zofia Wanda Marta Agata Natalia Dorota Róża Lena Celina Janina Tadeusz Jakub Emil Bronisław Kazimierz Ludwik Stefan Oskar Henryk Roman Feliks Gustaw'.split(' ');
-      const sorted=[...order].sort((a,b)=>names.indexOf(a)-names.indexOf(b)),target=right?want[r]:want[r<4?(r+1)%4:(X.t_tale(1)+1)%4];for(let k=0;k<=sorted.indexOf(target);k++)X.act(80+r)}
+      const sorted=[...order].sort((a,b)=>names.indexOf(a)-names.indexOf(b)),target=(right===true?31:+right)>>r&1?want[r]:want[r<4?(r+1)%4:(X.t_tale(1)+1)%4];for(let k=0;k<=sorted.indexOf(target);k++)X.act(80+r)}
     X.act(11);if(X.get(40)||X.get(3)!=turns)bad.push(seed+': arkusz nie zamyka się albo kosztuje turę');
     X.t_set(6,0);X.t_set(3,1);X.t_set(0,300);outside();return X.get(5)==2?1:0};
   let n=0,last='';for(let s=0;s<30&&n<3;s++){const right=n!=1;if(!run('t'+s,right))continue;n++;const L=[0,1,2,3,4].map(k=>str(X.t_log(k))).join(' | ');
     if(!L.includes(right?'wszystkie odpowiedzi są trafne':'żadna odpowiedź nie jest trafna'))bad.push('zagadka: '+L);if(!L.includes('W świetle dnia Artefakt to '))bad.push('brak opisu Artefaktu: '+L);
     const t=trof();if(t[0]!=n||(t[6]&15)!=(right?5:0)||t[4]!=150)bad.push('trofeum: '+t.slice(0,7));last='t'+s}
+  // trofeum wie, które odpowiedzi były trafne, i pokazuje to przy każdym pytaniu; bez odpowiedzi jest kreska
+  {const F=1<<26,look=()=>{X.act(90);X.act(93);X.frame(.02);let r='';for(let y=0;y<X.t_scr(3);y++){for(let x=0;x<X.t_scr(2);x++)r+=String.fromCodePoint(X.t_ch(x,y)||32);r+='\n'}X.act(11);return r};
+   for(let s=0;s<30;s++){if(!run('m'+s,0b01010))continue;const v=trof()[6];if((v>>16&31)!==0b01010||(v>>21&31)!==31||!(v&F)||(v&15)!==2)bad.push('trofeum nie wie, co było trafne: '+v.toString(2));const l=look();for(const q of['✗ rylec','✓ kompas','✗ flakoniki','✓ młotek','✗ kto zawalił','– kłamstwo'])if(!l.includes(q))bad.push('Trofea nie pokazują: '+q);n++;break}
+   const keep=trof().slice(0,1+trof()[0]*6),one=v=>{const p=new Int32Array(mem(),X.trophy_ptr(),7);p.set([1,1,0,0,200,9,v]);const l=look();return l};
+   if(!one(3|1<<4|2<<8).includes('zagadka prawie rozwiązana'))bad.push('dawne trofeum straciło opis zagadki');if(!one(5|2<<4).includes('✓ kto zawalił')||!one(5|2<<4).includes('✗ kłamstwo'))bad.push('dawne trofeum z kompletem trafień');if(!one(F).includes('zagadka nietknięta'))bad.push('zagadka nietknięta');
+   const p=new Int32Array(mem(),X.trophy_ptr(),keep.length);p.set(keep);X.trophy_merge(0)}
   const before=trof()[0];run(last,true);if(trof()[0]!=before)bad.push('ta sama wyprawa dała drugie trofeum');
   console.log('trofea',trof()[0],'po 3 wyprawach; powtórka nie dubluje');if(n<3)bad.push('za mało wypraw z Artefaktem: '+n);
   X.act(12);X.act(90);X.frame(.016);X.act(2);X.act(2);X.act(0);X.frame(.016);X.act(11);X.frame(.016);if(X.get(5)!=0)bad.push('Trofea wypuściły z ekranu startowego');
