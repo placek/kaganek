@@ -1428,7 +1428,7 @@ EXPORT(t_burn) void t_burn(int i,int v){ burn[i]=v; }
 EXPORT(t_cover) int t_cover(int e){ return cover(e,taken(mode==4?sel:-1)); }
 EXPORT(t_named) const char*t_named(int e){ const char*u; int s; return bagName(e,taken(-1),&s,&u); }
 EXPORT(t_gen) int t_gen(u32 s,int len){ return generate(s,len); }
-EXPORT(t_ptr) void*t_ptr(int k){ return k==0?(void*)T:k==1?(void*)O:k==2?(void*)G:k==3?(void*)own:k==4?(void*)mark:k==6?(void*)odd:k==7?(void*)L:k==8?(void*)crack:k==9?(void*)sketch:k==10?(void*)glife:k==11?(void*)mica:k==40?(void*)lith:k==41?(void*)plant:k==12?(void*)glint:k==13?(void*)shown:k==14?(void*)known:k==15?(void*)told:k==16?(void*)mem:k==17?(void*)sure:k==18?(void*)life:k==19?(void*)gas:k==20?(void*)vis:k==21?(void*)wasT:(void*)route; }
+EXPORT(t_ptr) void*t_ptr(int k){ return k==0?(void*)T:k==1?(void*)O:k==2?(void*)G:k==3?(void*)own:k==4?(void*)mark:k==6?(void*)odd:k==7?(void*)L:k==8?(void*)crack:k==9?(void*)sketch:k==10?(void*)glife:k==11?(void*)mica:k==40?(void*)lith:k==41?(void*)plant:k==12?(void*)glint:k==13?(void*)shown:k==14?(void*)known:k==15?(void*)told:k==16?(void*)mem:k==17?(void*)sure:k==18?(void*)life:k==19?(void*)gas:k==20?(void*)vis:k==21?(void*)wasT:k==22?(void*)burn:(void*)route; }
 EXPORT(t_dir) int t_dir(int d){ return (d-spin)&3; }       // klawisz, który daje krok na planszy w stronę d
 EXPORT(t_trait) int t_trait(int k){ return k==0?trait:k==1?spin:k==2?heavyOk:k==3?nIgla():shOf(I_SEAL); }
 EXPORT(t_n) int t_n(int k){ return k==0?nroute:k==1?nk:k==2?nn:k==3?nins:wisps; }
@@ -1447,6 +1447,10 @@ EXPORT(t_kind) int t_kind(int id){ return paper[id].kind; }
 // zagadka dla dowolnego układu fabuły, bez jaskini: c = zawrócił | sprawca<<2 | kłamca<<4 | miejsca<<6 | ślad na stemplu<<12; zwraca liczbę prób
 EXPORT(t_make) int t_make(int c,int seed){ tale.gone=c&3; tale.fell=c>>2&3; tale.liar=c>>4&3; for(int r=0,k=0;r<4;r++) tale.place[r]=r==tale.gone?3:c>>(6+2*k++)&3; splintAt=c>>12&1?0:-1; rs=seed; return makePuzzle(); }
 EXPORT(t_clue) int t_clue(int k){ return k<0?nclue:clue[k].q<<16|clue[k].n<<8|clue[k].a|(k==clueLie)<<24; }
+// barwy w świetle lampki, do legendy w instrukcji: k<100 teren, od 100 skały; t_mix: dwie barwy z palety; f: znak czy tło
+static u32 lampLit(C3 c,int f){ return pack(add(VOID,mul(c,sc(lit_(LT_LAMP),f?2.2f:1.f)))); }
+EXPORT(t_col) u32 t_col(int k,int f){ return lampLit(k>=100?f?RKF[k-100]:RKB[k-100]:f?FG[k]:BG[k],f); }
+EXPORT(t_mix) u32 t_mix(int a,int b,int k,int f){ return lampLit(mix(P[a],P[b],k*.01f),f); }
 EXPORT(t_read) void t_read(int id){ readNote(id); }
 EXPORT(t_hand) int t_hand(int id){ return paper[id].hand-1; }
 EXPORT(t_liar) int t_liar(int r){ return r<0?tale.liar:tale.late[r]; }
