@@ -75,7 +75,8 @@ static void bagKeys(int e,int*n,Act*o){              // czynności wybranej rzec
   int on; const char*v=verb(e,&on),*b=v; while(*b&&*b!=' ') b++; char a[24]; int k=0; for(const char*p=v;p<b&&k<23;) a[k++]=*p++; a[k]=0; static char A_[24]; cat(A_,0,a); label(o,"",A_,*b?b+1:"",6,on); *n=1;
   if(isPaper(bag[e].k)&&sees()==2){ if(bag[e].k==I_READ&&bag[e].life) label(o+(*n)++,"",accused==bag[e].life?"Nie":"Kłamie!",accused==bag[e].life?"kłamie":"",14,accused==bag[e].life); label(o+(*n)++,"","Spal","",13,reach(e)?0:-1); } }
 static void sheet(void){                             // plecak: siatka, pod nią dziennik, żeby było widać skutek, i czynności wybranej rzeczy
-  int land=touchUI==2,Lw=land?ci(arrows_?22:12,0,cols-1):0,x=Lw,w=cols-x,logh=land?0:4; BCW=ci((cols-2)/BAG_W,4,6); BCH=land?(rows<20?2:3):rows<46?2:3;
+  int land=touchUI==2,Lw=land?ci(arrows_?22:12,0,cols-1):0,x=Lw,w=cols-x,logh=0; BCW=ci((cols-2)/BAG_W,4,6); BCH=land?(rows<20?2:3):rows<46?2:3;
+  if(!land){ logh=lgn?wrap(0,0,w-2,lg[(lgn-1)%LOGN].s,P[B5],0,0):0; logh=ci(logh,4,ci(rows-BCH*BAG_H-14,4,8)); }      // świeżo przeczytana kartka mieści się cała
   int gw=BCW*BAG_W,gh=BCH*BAG_H,h=land?rows:2+gh+logh+6,y=land?0:ci(rows-h,0,rows); shY=y; frames(x,y,w,h); hot(x,y,w,h,-1); panel(x,y,w,h); bagHead(x,y,land?w-14:w);
   int fits=mode!=4||heldFits(); if(!nbag) text(x+1,y+1,"pusty",P[B3]); else { const char*u; int s_,e=text(x+1,y+1,bagName(sel,taken(-1),&s_,&u),P[YELLOW]); text(e,y+1,u,P[YELLOW]); if(!fits) text(land?x+gw+3:x+w-18,y+(land?3:1),"tu się nie mieści",P[RED]); }
   bagGrid(land?x+1:x+(w-gw)/2,y+2); Act o[4]; int n=0; if(nbag&&mode!=4) bagKeys(sel,&n,o); int r=nbag&&reach(sel)?0:-1; const char*back=hand&&hand<4?"Zostaw":"Cofnij";
