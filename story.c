@@ -156,6 +156,8 @@ static int holds(Clue c,const u8*P,int fell){    // czy zdanie jest prawdą, gdy
     case Q_FELLR: return P[fell]==c.a; default: return P[fell]!=c.a; } }
 static int count(const Clue*s,int n,int*one,int ev){    // ev: przedmiot, którego ślad został na stemplu (−1: brak); ile stanów ma co najwyżej jedno fałszywe zdanie; one: ile ma dokładnie jedno
   int m=0; *one=0; for(int p=0;p<24;p++)for(int f=0;f<4;f++){ if(ev>=0&&PERM[p][f]!=ev) continue; int bad=0; for(int i=0;i<n&&bad<2;i++) bad+=!holds(s[i],PERM[p],f); if(bad<2){ m++; *one+=bad==1; } } return m; }
+static int onProp(void){ return splintAt<0?-1:tale.fell; }                  // przedmiot, którego ślad został na stemplu
+static int together(const Clue*s,int n){ int one; return count(s,n,&one,onProp())>one; }      // czy wszystkie te zdania mogą być prawdą naraz
 static int fits(const Clue*s,int n,Clue c){      // bez powtórek i bez zbyt wielu zdań wprost
   int is=0,at=0,gone=0,fell=0,same=0; for(int i=0;i<n;i++){ if(s[i].q==c.q&&s[i].n==c.n&&s[i].a==c.a) return 0;
     is+=s[i].q==Q_IS; at+=s[i].q==Q_AT; gone+=s[i].q==Q_GONE; fell+=s[i].q==Q_FELL||s[i].q==Q_FELLR; same+=s[i].q==c.q; }
@@ -168,19 +170,19 @@ static int shields(Clue c){
   switch(c.q){ case Q_NOTFELL: case Q_STAYED: case Q_GONE: case Q_AT: return c.n==f; case Q_NOT: return c.n==f&&c.a==f; case Q_FELL: return c.n!=f&&!own_; case Q_IS: return c.n!=f&&c.a==f&&!own_; } return 0; }
 static int spare(const Clue*s,int n,int ev){     // prawdziwe zdanie, bez którego rozwiązanie i tak jest jedno; 0: każde jest potrzebne (kłamliwe stoi pierwsze)
   int from=rnd()%n; for(int k=0;k<n;k++){ int i=(from+k)%n,m=0,o; if(!i) continue; Clue r[CLUE_MAX]; for(int j=0;j<n;j++) if(j!=i) r[m++]=s[j]; count(r,m,&o,ev); if(o==1) return i; } return 0; }
-static void makePuzzle(void){
-  static Clue yes_[128],no_[128]; int ny=0,nn_=0,ev=splintAt<0?-1:tale.fell; static const u8 SELF[4]={0,1,2,3};
+// Szuka, aż zagadka spełni wszystkie warunki z DOWOD.md; że zawsze jest co znaleźć, sprawdza proof-test.mjs dla każdego układu fabuły.
+static int makePuzzle(void){                     // zwraca liczbę prób
+  static Clue yes_[128],no_[128]; int ny=0,nn_=0,ev=onProp(); static const u8 SELF[4]={0,1,2,3};
   for(int q=Q_IS;q<QN;q++){ int na=q==Q_IS||q==Q_NOT||q>=Q_FELLR?4:q==Q_AT||q==Q_NOTAT?3:1;
     for(int n=0;n<(q>=Q_FELLR?1:4);n++)for(int a=0;a<na;a++){ Clue c={q,n,a}; if(holds(c,SELF,tale.fell)){ if(ev<0||q<Q_FELLR) yes_[ny++]=c; } else if(shields(c)) no_[nn_++]=c; } }
-  for(int t=0;t<2000;t++){
+  for(int t=1;;t++){
     Clue s[CLUE_MAX]; int n=1,one=0; { int q,j,has=0; do{ q=1+rnd()%(QN-1); for(j=0;j<nn_;j++) has|=no_[j].q==q; }while(!has); do j=rnd()%nn_; while(no_[j].q!=q); s[0]=no_[j]; }      // każdy sposób osłaniania równie częsty
     while(n<CLUE_MAX){ int best=-1,bs=1<<30; for(int k=0,seen_=0;k<60&&seen_<5;k++){ int j=rnd()%ny; if(!fits(s,n,yes_[j])) continue; seen_++; s[n]=yes_[j]; int o,m=count(s,n+1,&o,ev); if(m<bs){ bs=m; best=j; } }
       if(best<0) break; s[n++]=yes_[best]; count(s,n,&one,ev); if(one==1&&n>=CLUE_MIN&&covers(s,n)) break; }
     count(s,n,&one,ev); if(one!=1||n<CLUE_MIN||!covers(s,n)) continue;
-    if(t<1900){ for(int i;(i=spare(s,n,ev));n--) for(int j=i;j<n-1;j++) s[j]=s[j+1]; if(n<CLUE_MIN||!covers(s,n)) continue; }     // żadnej zbędnej kartki
-    if(ev>=0&&t<1500){ count(s,n,&one,-1); if(one<2) continue; }                    // ślad ma być potrzebny
-    nclue=n; clueLie=0; for(int i=0;i<n;i++) clue[i]=s[i]; return; }
-  nclue=0; clueLie=-1;
+    for(int i;(i=spare(s,n,ev));n--) for(int j=i;j<n-1;j++) s[j]=s[j+1]; if(n<CLUE_MIN||!covers(s,n)) continue;     // żadnej zbędnej kartki
+    if(ev>=0){ count(s,n,&one,-1); if(one<2) continue; }                    // ślad ma być potrzebny
+    nclue=n; clueLie=0; for(int i=0;i<n;i++) clue[i]=s[i]; return t; }
 }
 // Każda kartka o ludziach niesie jedno zdanie zagadki, wplecione w coś, co ktoś naprawdę mógł zanotować. Reszta kartki nie mówi o przedmiotach,
 // miejscach ani zawale niczego ponad to zdanie. Imię stoi zawsze w mianowniku, pierwsza osoba tylko bez końcówki rodzaju.
@@ -322,7 +324,7 @@ static void fillStory(void){                       // po wygenerowaniu jaskini: 
   // kartki z ludźmi leżą tam, dokąd da się dojść bez tajemnych przejść; w razie potrzeby dokładamy kartek
   makePuzzle();
   int nreg=nnote-(entId?1:0),pos[NOTES]; for(int i=0;i<NOTES;i++) pos[i]=-1; for(int i=0;i<N;i++) if(G[i]==I_NOTE) pos[glife[i]]=i;
-  int extra=4+ci(realLen/150,0,5),nf=0,np=0,el[NOTES],ne=0,late=clueLie>=0&&clue[clueLie].q<Q_FELL;       // late: kłamstwo o czymś innym niż zawał, ale napisane po nim; extra: tyle kartek zostaje na powód kłamstwa, zapiski, znaki, przejścia i gaz; nf: zdania o zawale; np: kartki za zawałem
+  int extra=4+ci(realLen/150,0,5),nf=0,np=0,el[NOTES],ne=0,late=clue[clueLie].q<Q_FELL;       // late: kłamstwo o czymś innym niż zawał, ale napisane po nim; extra: tyle kartek zostaje na powód kłamstwa, zapiski, znaki, przejścia i gaz; nf: zdania o zawale; np: kartki za zawałem
   for(int k=0;k<nclue;k++) nf+=clue[k].q>=Q_FELL;
   nf+=late;
   for(int id=1;id<=nreg;id++) if(pos[id]>=0&&veil[pos[id]]<2){ el[ne++]=id; np+=past_[pos[id]]; }
@@ -330,6 +332,7 @@ static void fillStory(void){                       // po wygenerowaniu jaskini: 
   for(int t=0;t<600&&(ne<nclue+2||nreg<nclue+extra||(np<nf+3&&t<300))&&nreg<NOTES-2;t++){ int over=np<nf+3&&t<300; int i=spot(rf()<.5f?1:2,(int)(rf()*realLen*.85f)); if(i<0) i=spot(0,-1);
     if(over&&t>=200){ int a=rnd()%N; for(int k=0;k<N;k++){ i=(a+k)%N; if(past_[i]&&bare(i)&&!crack[i]) break; } }      // za zawałem bywa ciasno
     if(i<0||veil[i]>1||!bare(i)||(over&&!past_[i])) continue; np+=past_[i]; item(i,I_NOTE); glife[i]=++nreg; pos[nreg]=i; el[ne++]=nreg; }
+  for(int i=0;i<N&&ne<nclue&&nreg<NOTES-2;i++) if(veil[i]<2&&bare(i)&&!crack[i]){ item(i,I_NOTE); glife[i]=++nreg; pos[nreg]=i; el[ne++]=nreg; }      // żadna kartka zagadki nie może przepaść
   if(entId){ for(int i=0;i<N;i++) if(G[i]==I_NOTE&&glife[i]==NOTES-1) glife[i]=nreg+1; entId=nreg+1; }
   nnote=nreg+(entId?1:0);
   for(int id=1;id<=nnote;id++){ paper[id].learn=0; paper[id].read=0; paper[id].kind=K_NONE; paper[id].ck=paper[id].cn=paper[id].ca=paper[id].hand=0; }
@@ -343,11 +346,12 @@ static void fillStory(void){                       // po wygenerowaniu jaskini: 
   for(int a=0;a<2;a++){ int left=0,j=nf,z=m_; for(int k=m_;k<ne;k++) left+=past_[pos[el[k]]]; while(j<m_&&!past_[pos[el[j]]]) j++; while(z<ne&&past_[pos[el[z]]]) z++; if(left<2&&j<m_&&z<ne){ int t=el[j]; el[j]=el[z]; el[z]=t; } }     // za zawałem zostają dwie kartki: na zapisek i na tę o powodzie kłamstwa
   spread(el+nf,m_-nf,pos);
   lieId=0; for(int k=0;k<m_;k++){ int id=el[k]; Clue c=clue[ord[k]]; paper[id].kind=K_CLUE; paper[id].ck=c.q; paper[id].cn=c.n; paper[id].ca=c.a; clueText(paper[id].s,c); if(ord[k]==clueLie) lieId=id; }
-  { int goneToo=0,twin=0; for(int k=0;k<nclue;k++) goneToo|=clue[k].q==Q_GONE&&k!=clueLie;                       // ślady autorów; kto skłamał, ten napisał też choć jedną prawdziwą kartkę, jeśli się da
-    if(lieId) paper[lieId].hand=tale.liar+1;
-    for(int a=0;a<2;a++) for(int k=0;k<m_;k++){ int id=el[k],c_=0,w[4]; if(id==lieId||paper[id].hand) continue; Clue c=clue[ord[k]]; int far=past_[pos[id]];
-      if(!a){ if(!twin&&mayWrite(c,tale.liar,goneToo,far)){ twin=1; paper[id].hand=tale.liar+1; } continue; }
-      for(int r=0;r<4;r++) if(mayWrite(c,r,goneToo,far)) w[c_++]=r; if(c_) paper[id].hand=w[hash(tale.var,id,68)%c_]+1; } }
+  { Clue his[CLUE_MAX]; int hn=0,goneToo=0,twin=0; for(int k=0;k<nclue;k++) goneToo|=clue[k].q==Q_GONE&&k!=clueLie;                       // ślady autorów; kto skłamał, ten napisał też choć jedną prawdziwą kartkę, jeśli się da
+    if(lieId){ paper[lieId].hand=tale.liar+1; his[hn++]=clue[clueLie]; }                                         // his: kartki kłamcy; razem z kłamstwem muszą brzmieć jak prawda
+    for(int a=0;a<2;a++) for(int k=0;k<m_;k++){ int id=el[k],c_=0,w[4]; if(id==lieId||paper[id].hand) continue; Clue c=clue[ord[k]]; int far=past_[pos[id]],own_=mayWrite(c,tale.liar,goneToo,far); his[hn]=c; own_=own_&&together(his,hn+1);
+      if(!a){ if(!twin&&own_){ twin=1; hn++; paper[id].hand=tale.liar+1; } continue; }
+      for(int r=0;r<4;r++) if(r==tale.liar?own_:mayWrite(c,r,goneToo,far)) w[c_++]=r;
+      if(c_){ int r=w[hash(tale.var,id,68)%c_]; paper[id].hand=r+1; hn+=r==tale.liar; } } }
   int gasN=0; for(int i=0;i<N;i++) gasN+=gas[i];
   u32 want=usedSigns&~lex; int dk=0,dn[2]={0,0},rest[NOTES],nr=0,tales[NOTES],nt=0;
   for(int id=1;id<=nreg;id++) if(paper[id].kind!=K_CLUE&&pos[id]>=0) rest[nr++]=id;
