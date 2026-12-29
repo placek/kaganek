@@ -26,8 +26,8 @@ console.log('napisów',ins,'nieprawdziwych',bad,why,'| notatek',notes,'pustych',
  const POOL='Halina Irena Zofia Wanda Marta Agata Natalia Dorota Róża Lena Celina Janina Tadeusz Jakub Emil Bronisław Kazimierz Ludwik Stefan Oskar Henryk Roman Feliks Gustaw'.split(' ');
  const PLACE=['przy wypalonym ognisku','przy krysztale','nad wodą'],THINGS=[/[Rr]yl/,/[Kk]ompas/,/[Ff]lakonik|[Oo]liw/,/[Mm]łot/];
  const perms=[];for(const a of[0,1,2,3])for(const b of[0,1,2,3])for(const c of[0,1,2,3])for(const d of[0,1,2,3])if(new Set([a,b,c,d]).size==4)perms.push([a,b,c,d]);
- const names=new Set(),kinds={},gones=new Set(),fells=new Set(),sizes={};let seeds=0,bad=[],tooLong=0,leftover=0,rubble=0,onRoad=0,traced=0,needed=0;
- for(let s=0;s<240;s++){const len=[60,150,400,900][s%4];X.set_lex(s%2?ALL:0);start('f'+s,len);seeds++;
+ const names=new Set(),kinds={},gones=new Set(),fells=new Set(),sizes={};let seeds=0,bad=[],tooLong=0,leftover=0,rubble=0,onRoad=0,traced=0,needed=0,self=0,cover=0,suspects={},unsigned=0,signed=0,bondBefore=0,taught=0,outside=0;const shieldKinds={},bonds=new Set();
+ for(let s=0;s<240;s++){const len=[60,150,400,900][s%4];X.set_lex(s%2?ALL:0);start('f'+s,len);seeds++;if(!(s%2))taught+=[...Array(X.get(34)).keys()].some(i=>X.t_kind(i+1)==1);
   const T=u8(0),O=u8(1),G=u8(2),gl=new Int16Array(mem(),X.t_ptr(10),N),home=X.get(9)*W+X.get(8),role=[0,1,2,3].map(r=>str(X.t_name(r)));role.forEach(n=>names.add(n));
   const err=m=>bad.push('f'+s+' '+len+': '+m),named=t=>POOL.filter(n=>t.includes(n));
   const route=new Int32Array(mem(),X.t_ptr(5),X.t_n(0)),blocks=T.filter(t=>t==14).length;rubble+=blocks>0;onRoad+=[...route].some(i=>T[i]==14);
@@ -64,8 +64,29 @@ console.log('napisów',ins,'nieprawdziwych',bad,why,'| notatek',notes,'pustych',
   const sp=X.t_geo(4),tr=sp<0?-1:[/ostrzem/,/szkła/,/oliwę/,/młotku/].findIndex(r=>r.test(str(X.t_trace())));if(sp>=0){const k=[...route].indexOf(sp);if(O[sp]!=4||k<0||T[route[k+1]]!=14)err('stempel nie leży przed zawałem');if(tr!=X.t_tale(1))err('ślad kłamie: '+str(X.t_trace()));if(named(str(X.t_trace())).length)err('imię na stemplu')}
   {let m=0;for(const P of perms)for(let f=0;f<4;f++)m+=clues.filter(c=>!holds(c,P,f)).length==1;if(sp>=0){traced++;needed+=m>1}}
   const sol=[];for(const P of perms)for(let f=0;f<4;f++){if(tr>=0&&P[f]!=tr)continue;const no=clues.filter(c=>!holds(c,P,f));if(no.length==1)sol.push({P,f,lie:no[0].i})}
-  const x=sol[0];if(sol.length!=1)err('rozwiązań: '+sol.length);else{if(x.P.join()!='0,1,2,3'||x.f!=X.t_tale(1))err('rozwiązanie inne niż prawda '+x.P+' '+x.f);if(x.lie!=X.t_lie())err('kłamie '+x.lie+' a t_lie='+X.t_lie());fells.add(x.f)}}
- console.log('różnych treści',all.size,'| z powodem zawału',aimed,'| zawał do obejścia',around);if(all.size<200||aimed<200)bad.push('za mało treści');
+  const x=sol[0];if(sol.length!=1)err('rozwiązań: '+sol.length);else{if(x.P.join()!='0,1,2,3'||x.f!=X.t_tale(1))err('rozwiązanie inne niż prawda '+x.P+' '+x.f);if(x.lie!=X.t_lie())err('kłamie '+x.lie+' a t_lie='+X.t_lie());fells.add(x.f)}
+  // żadna prawdziwa kartka nie jest zbędna: bez niej, wiedząc tylko, że jedna kłamie, nie da się wskazać jednego rozwiązania
+  const left=cs=>{let m=0;for(const P of perms)for(let f=0;f<4;f++)if((tr<0||P[f]==tr)&&cs.filter(c=>!holds(c,P,f)).length==1)m++;return m};
+  for(const c of clues)if(c.i!=X.t_lie()&&left(clues.filter(o=>o!=c))<2)err('zbędna kartka: '+str(X.t_note(c.i)));
+  // kłamstwo osłania sprawcę, pisze je on sam albo ktoś, kto go kryje, i zawsze już za zawałem
+  const F=X.t_tale(1),Y=X.t_liar(-1),lie=clues.find(c=>c.i==X.t_lie()),paperAt=i=>{for(let j=0;j<N;j++)if(G[j]==12&&gl[j]==i)return j;return -1};Y==F?self++:cover++;
+  const good={1:lie.n!=F&&lie.a==F,2:lie.n==F&&lie.a==F,3:lie.n==F,5:lie.n==F&&F!=gone,6:lie.n==F&&F==gone,7:lie.n!=F,8:lie.n==F}[lie.q];shieldKinds[lie.q]=(shieldKinds[lie.q]||0)+1;
+  if(!good||Y!=F&&lie.n==Y)err('kłamstwo bez powodu: '+str(X.t_note(lie.i)));if(X.t_hand(lie.i)!=Y)err('na kłamliwej kartce cudzy ślad');
+  if(near[paperAt(lie.i)]&&T.reduce((n,_,j)=>n+(seen[j]&&!near[j]),0)>=30)err('kłamstwo sprzed zawału: '+str(X.t_note(lie.i)));
+  // na prawdziwych kartkach nikt nie pisze o sobie jak o obcym, sprawca milczy o zawale, a zmarły nie opisuje tego, kto umarł po nim
+  const late=[0,1,2,3].map(r=>X.t_liar(r)),gap=T.reduce((n,_,j)=>n+(seen[j]&&!near[j]),0)>=30,within=r=>r==gone||!near[X.t_crew(r)];let mine=0;
+  if(gap){if(!within(F))outside++;for(let i=1;i<=X.get(34);i++){const h=X.t_hand(i),p=paperAt(i);if(h>=0&&p>=0&&!near[p]&&!within(h))err('kartkę za zawałem napisał ktoś, kto tam nie dotarł: '+str(X.t_note(i)));
+   const c=clues.find(c=>c.i==i);if(h<0||!c||c==lie||!near[p])continue;const d=c.q==3||c.q==4?place.indexOf(c.a):-1;if(h!=gone&&(d>=0&&within(d)||c.q==6)||c.q==5)err('sprzed zawału, a wie, co było za nim: '+str(X.t_note(i)))}}
+  for(const c of clues){const h=X.t_hand(c.i);if(h==Y)mine++;if(h<0){unsigned++;continue}signed++;if(c==lie)continue;
+   const dead=c.q==3||c.q==4?place.indexOf(c.a):-1;if(c.q<9&&h==c.n||[1,2,9,10].includes(c.q)&&h==c.a||c.q>=7&&h==F||dead>=0&&late[h]<=late[dead]||c.q==5&&late[h]!=2)err(`tego nie mogła napisać osoba ${h}: `+str(X.t_note(c.i)))}
+  suspects[mine]=(suspects[mine]||0)+1;
+  // jedna kartka zdradza, kto ma powód kłamać: mówi o kłamcy, a pisze ją ktoś trzeci
+  const B=[];for(let i=1;i<=X.get(34);i++)if(X.t_kind(i)==7)B.push(i);if(B.length!=1)err('kartek o powodzie kłamstwa: '+B.length);else{const t=str(X.t_note(B[0])),h=X.t_hand(B[0]);bonds.add(t.replace(/nosi \S+,/,''));if(!THINGS[Y].test(t.match(/nosi (\S+),/)[1]))err('powód kłamstwa nie u kłamcy: '+t);if(h==Y||h==F)err('o powodzie pisze ktoś zamieszany');if(near[paperAt(B[0])])bondBefore++}
+  // po przeczytaniu dziennik mówi, jaki ślad został na papierze
+  if(s<40)for(const c of clues){const h=X.t_hand(c.i);X.t_read(c.i);const t=str(X.t_log(0)),m=[/ryl|ryje/,/kompas|różę wiatrów/,/oliw/,/młot/];if(h>=0&&!m[h].test(t.split('”').pop())||!t.includes(str(X.t_note(c.i))))err('brak śladu w dzienniku: '+t)}}
+ console.log('kłamie sprawca',self,'ktoś, kto go kryje',cover,'| sposoby',JSON.stringify(shieldKinds),'| kartek w ręku kłamcy',JSON.stringify(suspects),'| ze śladem',signed,'bez',unsigned,'| o powodzie kłamstwa różnych',bonds.size,'przed zawałem',bondBefore,'| sprawca leży przed zawałem',outside);
+ if(self<50||cover<80||Object.keys(shieldKinds).length<6||unsigned>signed*.15||(suspects[1]||0)>seeds*.12||bondBefore>seeds*.05)bad.push('kłamstwo za mało urozmaicone albo zbyt łatwe');
+ console.log('różnych treści',all.size,'| z powodem zawału',aimed,'| zawał do obejścia',around,'| ze znakami do poznania',seeds/2,'z ich objaśnieniem',taught);if(taught<seeds*.2)bad.push('za rzadko widać, co znaczą znaki');if(all.size<200||aimed<200)bad.push('za mało treści');
  console.log('zagadka: jaskiń',seeds,'| kartek na zagadkę',JSON.stringify(sizes),'| rodzaje zdań',JSON.stringify(kinds),'| imion',names.size,'| ze śladem',traced,'potrzebnym',needed,'| z zawałem',rubble,'na trasie',onRoad,'| za długich',tooLong,'znaczników',leftover,'| błędów',bad.length);
  if(bad.length){console.log(bad.slice(0,12).join('\n'));process.exit(1)}
- if(names.size<12||gones.size<2||fells.size<4||Object.keys(kinds).length<10||rubble<seeds*.95||onRoad<seeds*.8||traced<seeds*.85||needed<traced*.97){console.log('za mało zróżnicowane albo brak zawałów');process.exit(1)}}
+ if(names.size<12||gones.size<2||fells.size<4||Object.keys(kinds).length<8||rubble<seeds*.95||onRoad<seeds*.8||traced<seeds*.85||needed<traced*.97){console.log('za mało zróżnicowane albo brak zawałów');process.exit(1)}}

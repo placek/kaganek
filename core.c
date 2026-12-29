@@ -1444,6 +1444,12 @@ EXPORT(t_tale) int t_tale(int k){ return k==0?tale.gone:k==1?tale.fell:k==2?tale
 EXPORT(t_lie) int t_lie(void){ return lieId; }
 EXPORT(t_ent) int t_ent(void){ return entId; }
 EXPORT(t_kind) int t_kind(int id){ return paper[id].kind; }
+// zagadka dla dowolnego układu fabuły, bez jaskini: c = zawrócił | sprawca<<2 | kłamca<<4 | miejsca<<6 | ślad na stemplu<<12; zwraca liczbę prób
+EXPORT(t_make) int t_make(int c,int seed){ tale.gone=c&3; tale.fell=c>>2&3; tale.liar=c>>4&3; for(int r=0,k=0;r<4;r++) tale.place[r]=r==tale.gone?3:c>>(6+2*k++)&3; splintAt=c>>12&1?0:-1; rs=seed; return makePuzzle(); }
+EXPORT(t_clue) int t_clue(int k){ return k<0?nclue:clue[k].q<<16|clue[k].n<<8|clue[k].a|(k==clueLie)<<24; }
+EXPORT(t_read) void t_read(int id){ readNote(id); }
+EXPORT(t_hand) int t_hand(int id){ return paper[id].hand-1; }
+EXPORT(t_liar) int t_liar(int r){ return r<0?tale.liar:tale.late[r]; }
 EXPORT(t_geo) int t_geo(int k){ return k==0?crew[3].at:k==1?geoPick:k==2?needle:k==4?splintAt:north; }
 EXPORT(t_trace) const char*t_trace(void){ return splintDesc(); }
 EXPORT(t_ans) void t_ans(int r,int v){ ans[r]=v; }

@@ -1,6 +1,7 @@
 // KAGANEK — co nowego: lista zmian, którą otwiera numer wersji (włączane do core.c).
 // Wpis dostaje każda wersja, w której gracz zauważy różnicę: krótko, co zmieniło się w grze, bez szczegółów z kodu. Najnowsza na górze; pilnuje tego ui-test.mjs.
 static const struct {const char*v,*t[5];} NEWS[]={
+  {"1.13",{"Kłamliwa kartka ma autora i powód: ktoś osłania sprawcę zawału. Zawsze jest też kartka, która zdradza, kto ma co ukrywać.","Na kartkach o ludziach widać ślad po tym, co nosił ich autor: rylec, kompas, oliwę albo młotek. Kłamca uważa, żeby jego kartki sobie nie przeczyły.","Zagadki nie mają już zbędnych kartek. Każda jest potrzebna, żeby wskazać jedno rozwiązanie."}},
   {"1.12",{"Ściany są z różnych skał, a porosty, pnącza i korzenie mają swoje gatunki. Najedź na nie albo przytrzymaj palec, żeby poznać nazwę.","Barwy zmieniają się ze światłem: to, co widać przy lampce, przy grzybie albo krysztale wygląda inaczej.","Numer wersji otwiera tę listę."}},
   {"1.11",{"Notatki brzmią jak zapiski ludzi i w każdej jaskini składają się w jedną opowieść. Zawał ma swój powód.","Na telefonie przeczytana kartka mieści się pod plecakiem w całości."}},
   {"1.10",{"Interfejs ciemnieje, jaśnieje i zmienia barwę razem ze światłem w jaskini.","Zawał stropu trzęsie całym ekranem."}},
