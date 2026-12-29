@@ -47,6 +47,7 @@ typedef unsigned char u8; typedef unsigned short u16; typedef unsigned int u32;
 #define NIGHT_R     2.9f   // tak daleko widzą wtedy oczy, szaro i niewyraźnie
 #define BRIGHT      .25f   // blask płomienia, który oślepia przyzwyczajone oczy
 #define BLIND_T     4      // na tyle tur
+#define SHAKE_FAR   30     // z tylu pól zawał jest już ledwie wstrząsem
 #define NOTE_TURNS  8      // tyle pali się w dłoni kartka
 #define MAP_TURNS   20     // i mapa
 #define PAPER_R     6.5f
@@ -228,6 +229,7 @@ static int touchUI,arrows_,bagOpen,logOpen,BCW=4,BCH=2;   // układ dotykowy (to
 static int hideMem;                            // pamięć mapy włączona na starcie, ale schowana klawiszem M
 static int wick,wickN;                         // skręcony knot: połowa zasięgu, dwie trzecie zużycia
 static u8 seen[MARKS],hall[256];   // które napisy i komnaty gracz już zauważył
+static float shake;            // wstrząs po zawale: 1 tuż przy graczu, gaśnie w ułamku sekundy
 static float now,lampLvl,see,flash;  // see: jasność na rękach gracza, ustalana raz na turę
 static float step_;                   // czas od poprzedniej klatki: tempo ma nie zależeć od odświeżania ekranu
 static int shY;                       // od tego wiersza ekran zasłania wysunięty plecak
@@ -259,6 +261,7 @@ static int gap(int i){ int d=i-AT(px,py); return T[i]==DOOR&&doorLit[i]&&(d==1||
 static int isPaper(int k){ return k==I_NOTE||k==I_READ||k==I_MAP; }
 static int shines(void){ return lampOn&&!hood; }
 static int flame(void){ return shines()||paperT>0; }                // czy gracz niesie odsłonięty ogień
+static float sinceIn;                                                // ile trwa wyprawa na ekranie: na wejściu oczy nie są zaskoczone światłem
 static int spark;                                                    // w tej turze skrzesano iskrę: podpala gaz i to, co suche, tak samo jak lampka
 static int realLen;                                                   // gen.c: kroki od wejścia do Artefaktu
 static int burnMax(void){ return BURN_MAX+realLen/BURN_LEN; }
@@ -358,6 +361,7 @@ static void fov(void){
 // still=1: bez migotania. Tak liczy się światło dla zasad gry, żeby los nie zależał od klatki.
 static float jx(float a,u32 s){ return still?0:(vn(now*7,s)-.5f)*2*a*(calm?.15f:1); }
 static float flick(float base,float amp,u32 s){ if(still)return base; if(calm)amp*=.15f; return base+amp*((vn(now*9,s)-.5f)*1.3f+(vn(now*23,s+91)-.5f)*.7f); }
+static float fireK,fireHere;  // czy właśnie liczone światło pochodzi od ognia; ile takiego światła pada na gracza
 static float coldK;           // jaka część właśnie liczonego światła jest zimna
 static int coneOn; static float fallK=.035f;      // liczone właśnie światło jest snopem; jak szybko słabnie z odległością
 static float cone(float dx,float dy){               // ile snopu dociera w stronę (dx,dy), w proporcjach obrazu
@@ -367,14 +371,14 @@ static void light(float lx,float ly,float r,C3 c,int body){
   if(r<.5f) return; float cl_=coldK*lum(c);
   float ax=r>4?AX(1):1,ay=r>4?AY(1):1;   // małe światła liczą się w polach, duże sięgają na ekranie dalej w poziomie, żeby były okrągłe
   int x0=ci((int)fl(lx-r/ax),vx0,vx1),x1=ci((int)fl(lx+r/ax),vx0,vx1),y0=ci((int)fl(ly-r/ay),vy0,vy1),y1=ci((int)fl(ly+r/ay),vy0,vy1);
-  int cx=(int)lx,cy=(int)ly;
+  int cx=(int)lx,cy=(int)ly,me=AT(px,py);
   for(int y=y0;y<=y1;y++)for(int x=x0;x<=x1;x++){
     int i=AT(x,y); if(!vis[i]||opaque(i)) continue;        // liczymy tylko to, co gracz i tak widzi
     float dx=(x+.5f-lx)*ax,dy=(y+.5f-ly)*ay,d2=dx*dx+dy*dy; if(d2>=r*r) continue; float q=coneOn?cone(dx,dy):1; if(q<=0) continue;
     float v; if(x==cx&&y==cy) v=1; else { v=0; for(int k=0;k<5;k++) v+=ray(lx-OX[k]*.4f,ly-OY[k]*.4f,x+.5f+OX[k],y+.5f+OY[k],body); v*=.2f; }  // 5 próbek → półcień
     if(v<=0) continue;
     float w=1-d2/(r*r); w=w*w*v*q/(1+d2*fallK);
-    L[i]=add(L[i],sc(c,w)); CL[i]+=cl_*w;
+    L[i]=add(L[i],sc(c,w)); CL[i]+=cl_*w; if(i==me) fireHere+=fireK*lum(c)*w;
   }
 }
 static float lampWant(void){ if(!shines()) return 0; float k=fuel>=FUEL_LOW?1:fuel/(float)FUEL_LOW; return .12f+.88f*k; }
@@ -404,7 +408,7 @@ static void reflect(int x0,int y0,int x1,int y1){     // tafle miki: najpierw li
 static void lights(void){
   int M=22,x0=ci(vx0-M,0,W-1),x1=ci(vx1+M,0,W-1),y0=ci(vy0-M,0,H-1),y1=ci(vy1+M,0,H-1);
   for(int y=vy0;y<=vy1;y++)for(int x=vx0;x<=vx1;x++){ L[AT(x,y)]=(C3){0,0,0}; CL[AT(x,y)]=0; }
-  coldK=carriedCold=0; carried=(C3){0,0,0};
+  coldK=carriedCold=fireK=fireHere=0; carried=(C3){0,0,0};
   float X=px+.5f,Y=py+.5f,k=lampWant();
   if(!still){ if(k>0&&k<.55f&&!calm&&vn(now*5,3)>.72f) k*=.6f+.3f*vn(now*19,4); lampLvl+=(k-lampLvl)*cl(step_*7.2f,0,1); k=lampLvl; }
   float lxo=0,lyo=0; if(hasSeal()){ float gx=goalAt%W-px,gy=goalAt/W-py,g=sq(gx*gx+gy*gy); if(g>3){ lxo=gx/g*.27f; lyo=gy/g*.27f; } }
@@ -415,7 +419,8 @@ static void lights(void){
     light(X,Y,2.6f,sc(lamp,.16f*q),0); }        // szpary w osłonie: ledwie widać, co jest tuż obok
   else if(k>.02f) light(X+lxo+jx(.13f,1),Y+lyo+jx(.13f,2),(1.2f+(LAMP_R-1.2f)*k)*lw,sc(lamp,(.6f+1.9f*k)*(.45f+.55f*lw)*flick(1,.16f+.5f*blue,5)),0);
   if(!still&&flash>.01f) light(X,Y,5,sc(LT_TORCH,flash*2.2f),0);
-  if(paperT>0){ float q=.55f+.45f*cl(paperT/4.f,0,1); carried=add(carried,sc(LT_TORCH,.8f*q)); light(X+jx(.2f,21),Y+jx(.2f,22),PAPER_R*q,sc(LT_TORCH,1.9f*q*flick(1,.35f,23)),0); }
+  fireK=1; if(paperT>0){ float q=.55f+.45f*cl(paperT/4.f,0,1); carried=add(carried,sc(LT_TORCH,.8f*q)); light(X+jx(.2f,21),Y+jx(.2f,22),PAPER_R*q,sc(LT_TORCH,1.9f*q*flick(1,.35f,23)),0); }
+  fireK=0;
   coldK=1; int m=bagShroom(),dim=!flame(); if(m>=0&&dim){ carried=sc(LT_SHROOM,.35f); carriedCold=1; }
   if(dim&&hasShard()){ carried=sc(LT_CRYSTAL,.4f); carriedCold=1; }
   if(m>=0&&dim) light(X,Y,FAINT_R,sc(LT_SHROOM,(hasSeal()?.3f:.45f)*cl(bag[m].life/120.f,.25f,1)*flick(1,.08f,8)),0);
@@ -424,10 +429,10 @@ static void lights(void){
   coldK=0;
   for(int y=y0;y<=y1;y++)for(int x=x0;x<=x1;x++){
     int i=AT(x,y); u32 s=i*3+11; X=x+.5f;Y=y+.5f;
-    if(burn[i]) light(X+jx(.3f,s),Y+jx(.3f,s+1),6.5f,sc(flammable(i)?LT_FIRE:LT_WISP,(T[i]==OIL||!flammable(i)?1.2f:.85f)*flick(.75f,.5f,s+2)),1);
+    fireK=1; if(burn[i]) light(X+jx(.3f,s),Y+jx(.3f,s+1),6.5f,sc(flammable(i)?LT_FIRE:LT_WISP,(T[i]==OIL||!flammable(i)?1.2f:.85f)*flick(.75f,.5f,s+2)),1);
     if(onfire[i]){ float q=cl(*fuse(i)/70.f,.18f,1); int c=O[i]==O_PIT;
       light(X+jx(.16f,s),Y+jx(.16f,s+1),(c?11.f:9.5f)*(.35f+.65f*q),sc(LT_TORCH,(c?2.4f:2.f)*q*flick(1,.32f,s+2)),1); }
-    coldK=1; if(O[i]==O_CRYSTAL) light(X,Y,FAINT_R,sc(LT_CRYSTAL,still?.42f:.32f+.2f*vn(now*.45f,s)),1);
+    fireK=0; coldK=1; if(O[i]==O_CRYSTAL) light(X,Y,FAINT_R,sc(LT_CRYSTAL,still?.42f:.32f+.2f*vn(now*.45f,s)),1);
     if(G[i]==I_SHROOM&&!burn[i]) light(X,Y,FAINT_R,sc(LT_SHROOM,.45f*shy(x,y)*(glife[i]?cl(glife[i]/120.f,.25f,1):1)*flick(1,.08f,s)),1);
     if(G[i]==I_SHARD) light(X,Y,SHARD_R,sc(LT_CRYSTAL,.5f),1);
     if(G[i]==I_SEAL&&trait==TR_GLOW) light(X,Y,GLOW_R,sc(LT_ART,1.1f),1);
@@ -659,7 +664,7 @@ static int roofTurn(int me){         // zwraca 1, gdy zawał przysypał gracza
     z=crack[i]; if(!z||zoneT[z]||held[z]) continue; int n=0; for(int k=0;k<N;k++) n+=crack[k]==z; startZone(z,2*n+2); fresh[z]=1; say(vis[i]?"Od bijącego ciepła strop przed tobą zaczyna pękać.":"Gdzieś blisko od ciepła trzeszczy strop.",2); }
   for(z=1;z<=nzone;z++) if(zoneT[z]>0&&!fresh[z]){ zoneT[z]--;
     if(zoneT[z]<=4&&zoneT[z]&&crack[me]==z) say("Strop zaraz runie!",2);
-    if(!zoneT[z]){ zoneT[z]=-1; dirty=1; if(crack[me]==z) hit=1; say("Strop wali się z hukiem. Przejście jest zasypane, ale głazy da się odgarnąć: idź prosto na nie.",1);
+    if(!zoneT[z]){ zoneT[z]=-1; dirty=1; if(crack[me]==z) hit=1; int far=SHAKE_FAR; for(int i=0;i<N;i++) if(crack[i]==z){ int a=i%W-px,b=i/W-py,d=(a<0?-a:a)+(b<0?-b:b); if(d<far) far=d; } shake=1-.65f*far/SHAKE_FAR; say("Strop wali się z hukiem. Przejście jest zasypane, ale głazy da się odgarnąć: idź prosto na nie.",1);
       for(int i=0;i<N;i++) if(crack[i]==z){ unseen(i); crack[i]=0; T[i]=CAVE; burn[i]=onfire[i]=0; life[i]=0; if(!wasT[i]) sure[i]=0; } } }
   return hit;
 }
@@ -888,7 +893,7 @@ static u32 lex0; static int remember0; static void snapshot(void),blank(void);
 static void begin(int ph){       // najpierw fabuła, potem poprzednik: to samo ziarno daje tę samą zagadkę bez względu na wcześniejsze wyprawy
   blank(); u32 h=2166136261u; for(const char*s=seedS;*s;s++) h=(h^(u8)*s)*16777619u;
   length_=ci(length_,LEN_MIN,LEN_MAX); seedHash=h; remember=remember0=memOn; lex=lex0=lexOn?lexAll:0; for(int k=0;k<12;k++) first0[k]=grave[k]; for(int z=0;z<ZONES;z++) zoneT[z]=0; wick=wickN=artShift=hideMem=bagOpen=logOpen=spin=0; int home=generate(h,length_); px=home%W; py=home/W; nbag=0; pickTrait(); fillStory(); placeBody(); lastRead=accused=splintRead=0; guide=-1; riddle=trophOpen=0;
-  nbag=0;fuel=FUEL_MAX;turns=used=0;setLamp(1);paperT=adapt=blind=eyeTick=0;nightLvl=blindLvl=0;fuelStage=burns=air=0;felt=-1;mode=sel=help=hand=0;lampLvl=0;lgn=0;flash=0; for(int i=0;i<MARKS;i++) seen[i]=0; for(int i=0;i<256;i++) hall[i]=0;
+  nbag=0;fuel=FUEL_MAX;turns=used=0;setLamp(1);paperT=adapt=blind=eyeTick=0;nightLvl=blindLvl=0;fuelStage=burns=air=0;felt=-1;mode=sel=help=hand=0;lampLvl=0;lgn=0;flash=shake=sinceIn=0; for(int i=0;i<MARKS;i++) seen[i]=0; for(int i=0;i<256;i++) hall[i]=0;
   now=0; tipAt=-99; walkTo=-1; gapSeen=guideMet=guideGo=0; for(int i=0;i<N;i++) doorLit[i]=0;   // zegar od zera: po wielu godzinach float gubiłby klatki
   logUp=0;center();phase=ph;
   snapshot(); observe();
@@ -1291,6 +1296,34 @@ static void ui(void){ nfrm=0; ui_(); frames(0,0,0,0); }
 // ───────── siatka → piksele ─────────
 static C3 tone(C3 c){ float m=mx3(c),k=(1+m*.12f)/(1+m*.62f); return sc(c,k); }
 static u32 pack(C3 c){ c=tone(c); return (u32)(cl(sq(c.b),0,1)*255.f+.5f)<<16|(u32)(cl(sq(c.g),0,1)*255.f+.5f)<<8|(u32)(cl(sq(c.r),0,1)*255.f+.5f); }
+
+// ───────── interfejs w świetle jaskini ─────────
+// Panele i napisy są oświetlone tym, co pada na gracza: w lampce ciepłe, przy grzybie, krysztale i ogniku w ich barwie, po ciemku przygaszone i szarawe.
+// Nagły blask (mood_.g) zalewa wszystko razem z mapą i mija sam, gdy oko przywyknie. Przy ogniu napisy i ramki żarzą się jak węgle.
+// Cały ekran ma w danej chwili jedno światło, bez gradientów. Wartości skaczą po małych stopniach, żeby nie malować wszystkiego przy każdym drgnieniu płomienia.
+static struct {C3 f,b,w; float gray,g,e,t;} mood_={{1,1,1},{1,1,1},{1,1,1},0,0,0,0};   // mnożnik znaków i tła, barwa blasku, odbarwienie, blask, żar i jego zegar
+static float step48(float x){ return fl(x*48+.5f)/48; }
+static void mood(float dt){
+  static C3 hue={1,1,1}; static float lv=1,eye=1,g=0,e=0; C3 c=L[AT(px,py)],white={1,1,1},h=white; float l=lum(c),want=1,glare=0,fire=0; sinceIn+=dt;
+  if(phase==1){ want=cl(sq(l/1.6f),0,1); h=mix(white,norm(c),.8f*cl(l*5,0,1)); fire=cl(fireHere*2,0,1);
+    float a=sq(ambient); if(sinceIn<.8f) eye=a; else if(blind==BLIND_T&&eye>.2f&&blindLvl<.5f) eye=.2f;      // oko: blask liczy się od tego, do czego przywykło
+    float s=cl((a-eye-.45f)/.75f,0,1),f=flash*flash*flash,p=(flash-.42f)/.09f; p=cl(1-p*p,0,1)*(flash>.01f); if(.45f*p>f) f=.45f*p;     // iskra błyska dwa razy: raz mocno, raz słabiej
+    glare=s*s*.9f; if(.85f*f>glare) glare=.85f*f; { float d=(flash-.62f)/.14f; if(!calm) glare*=1-.75f*cl(1-d*d,0,1); } if(.12f*blindLvl>glare) glare=.12f*blindLvl;
+    eye+=(a-eye)*cl(dt*(a>eye?1.1f:.5f),0,1); if(calm&&glare>.15f) glare=.15f; }
+  else eye=1;
+  hue=mix(hue,h,cl(dt*9,0,1)); lv+=(want-lv)*cl(dt*(want>lv?12:5),0,1); g+=(glare-g)*cl(dt*(glare>g?30:flash>.1f?24:9),0,1); e+=(fire-e)*cl(dt*4,0,1);
+  C3 q={step48(hue.r),step48(hue.g),step48(hue.b)}; float v=step48(lv); mood_.f=sc(q,(.47f+.53f*v)/sq(lum(q))); mood_.b=sc(q,.14f+.86f*v); mood_.gray=.5f*(1-v);
+  mood_.g=step48(g); mood_.w=sc(mix(white,q,.4f),1.7f); mood_.e=step48(e); mood_.t=calm?0:fl(now*12)/12; }
+static C3 glared(C3 c){ return mood_.g>0?mix(c,mood_.w,mood_.g):c; }
+static C3 inked(C3 c,C3 bg,int hard,int x,int y){              // znak albo ramka w polu (x,y); hard: pełny kształt, który się nie żarzy
+  float y_=lum(c),up=hard?0:cl((y_-lum(bg))*8,0,1); c=mul(mix(c,(C3){y_,y_,y_},mood_.gray),mood_.f);
+  if(mood_.e*up>0){ float n=calm?.4f:vn2(x*.16f,y*.33f+mood_.t*.9f,77); n=n*n*(3-2*n); c=mix(c,sc(LT_FIRE,.45f+.65f*n),mood_.e*up*(.12f+.5f*n)); }
+  return glared(c); }
+static C3 backed(C3 c){ c=mul(c,mood_.b); if(mood_.e>0) c=add(c,sc(LT_FIRE,mood_.e*(calm?.012f:.004f+.016f*step48(vn(mood_.t*.8f,78))))); return glared(c); }
+static C3 edge(void){ return glared(mul(VOID,mood_.b)); }
+static u32 rim;                                 // barwa marginesów, na których nie ma żadnego pola
+static void wipe(void){ rim=pack(edge()); u32 v=0xff000000u|rim; for(int i=0;i<fw*fh&&i<FBMAX;i++) fb[i]=v; for(int i=0;i<MAXC*MAXR;i++) prev[i].g=254; for(int i=0;i<MMC*MMR;i++) mprev[i].g=254; }
+
 static void paint(int X,int Y,int w,int h,int cx0,int cy0,int cx1,int cy1,Out o,const u8*m){   // jedno pole, przycięte do prostokąta
   int x0=X<cx0?cx0-X:0,x1=X+w>cx1?cx1-X:w,y0=Y<cy0?cy0-Y:0,y1=Y+h>cy1?cy1-Y:h; u32 B=o.bg,F=o.fg,b0=B&255,b1=B>>8&255,b2=B>>16,f0=F&255,f1=F>>8&255,f2=F>>16; m+=o.g*w*h;
   for(int y=y0;y<y1;y++){ u32*p=fb+(Y+y)*fw+X; const u8*q=m+y*w; if(!o.g){ for(int x=x0;x<x1;x++) p[x]=0xff000000u|B; continue; }
@@ -1307,12 +1340,13 @@ static void edges(int X,int Y,Out o){ int l=(ch+9)/18; if(l<1) l=1; int x=X+cw,y
   if(o.q&E_T) bar(X,Y,x,Y+l,o.ink); if(o.q&E_L) bar(X,Y,X+l,y,o.ink); if(o.q&E_R) bar(x-l,Y,x,y,o.ink); if(o.q&E_DOT) bar(X,Y,X+l,Y+l,o.ink); }
 static int blit(void){
   // Mapa jest pod interfejsem. Gdy okno odsłania jej kawałek, malujemy ją całą; pola okna leżące na mapie malujemy znowu, gdy mapa pod nimi się zmieniła.
+  if(pack(edge())!=rim) wipe();
   int n=0,md=help||riddle,all=0; for(int i=0;i<rows*cols&&!all;i++) all=scr[i].g==HOLE&&prev[i].g!=HOLE;
   int X1=mx0+mpw>fw?fw:mx0+mpw,Y1=my0+mph>fh?fh:my0+mph;
-  if(phase) for(int r=0;r<mh;r++)for(int c=0;c<mw;c++){ int i=r*mw+c; Cell*k=&mscr[i]; Out o={pack(md?sc(k->bg,.45f):k->bg),k->g?pack(md?sc(k->fg,.35f):k->fg):0,k->q?pack(md?sc(k->ink,.35f):k->ink):0,k->g,k->q};
+  if(phase) for(int r=0;r<mh;r++)for(int c=0;c<mw;c++){ int i=r*mw+c; Cell*k=&mscr[i]; Out o={pack(glared(md?sc(k->bg,.45f):k->bg)),k->g?pack(glared(md?sc(k->fg,.35f):k->fg)):0,k->q?pack(glared(md?sc(k->ink,.35f):k->ink)):0,k->g,k->q};
     if(!all&&o.bg==mprev[i].bg&&o.fg==mprev[i].fg&&o.g==mprev[i].g&&o.ink==mprev[i].ink&&o.q==mprev[i].q) continue; mprev[i]=o; n++; paint(mx0+mox+c*mcw,my0+moy+r*mch,mcw,mch,mx0,my0,X1,Y1,o,matlas); if(o.q) draw(mx0+mox+c*mcw,my0+moy+r*mch,mx0,my0,X1,Y1,o); }
   int under=n>0,c0=(mx0-ox)/cw,r0=(my0-oy)/ch,c1=c0+mpw/cw,r1=r0+mph/ch;      // prostokąt mapy w polach interfejsu
-  for(int r=0;r<rows;r++)for(int c=0;c<cols;c++){ int i=r*cols+c; if(scr[i].g==HOLE){ prev[i].g=HOLE; continue; } Out o={pack(scr[i].bg),scr[i].g?pack(scr[i].fg):0,scr[i].q?pack(scr[i].ink):0,scr[i].g,scr[i].q};
+  for(int r=0;r<rows;r++)for(int c=0;c<cols;c++){ int i=r*cols+c; if(scr[i].g==HOLE){ prev[i].g=HOLE; continue; } Out o={pack(backed(scr[i].bg)),scr[i].g?pack(inked(scr[i].fg,scr[i].bg,cps[scr[i].g]>=0x2580&&cps[scr[i].g]<=0x258F,c,r)):0,scr[i].q?pack(inked(scr[i].ink,scr[i].bg,0,c,r)):0,scr[i].g,scr[i].q};
     if(!(under&&c>=c0&&c<c1&&r>=r0&&r<r1)&&o.bg==prev[i].bg&&o.fg==prev[i].fg&&o.g==prev[i].g&&o.ink==prev[i].ink&&o.q==prev[i].q) continue; prev[i]=o; n++; paint(ox+c*cw,oy+r*ch,cw,ch,0,0,fw,fh,o,atlas); if(o.q) edges(ox+c*cw,oy+r*ch,o); }
   return n;
 }
@@ -1323,7 +1357,6 @@ EXPORT(atlas_ptr) u8*atlas_ptr(int map){return map?matlas:atlas;}
 EXPORT(sketch_ptr) u8*sketch_ptr(void){return satlas;}
 EXPORT(fb_max) int fb_max(void){return FBMAX;}
 EXPORT(charset) const char*charset(void){ if(!ncp){ const char*s=CHARSET; while(*s&&ncp<GLYPHS) cps[ncp++]=utf(&s); } return CHARSET; }
-static void wipe(void){ u32 v=0xff000000u|pack(VOID); for(int i=0;i<fw*fh&&i<FBMAX;i++) fb[i]=v; for(int i=0;i<MAXC*MAXR;i++) prev[i].g=254; for(int i=0;i<MMC*MMR;i++) mprev[i].g=254; }
 EXPORT(resize) void resize(int w,int h,int c,int r){ if(w<1||h<1||w>FBMAX/h) return; fw=w;fh=h;cw=ci(c,4,GW);ch=ci(r,8,GH);cols=ci(w/cw,MINC,MAXC);rows=ci(h/ch,MINR,MAXR);ox=ci((w-cols*cw)/2,0,w);oy=ci((h-rows*ch)/2,0,h); }
 // Rozmiar pola mapy; interfejs zostaje bez zmian. Wołać po resize i po każdej zmianie powiększenia.
 EXPORT(zoom) void zoom(int c,int r){
@@ -1351,10 +1384,11 @@ EXPORT(frame) int frame(float dt){
   for(int k=0;k<wisps;k++){ float q=cl(dt*9,0,1); wisp[k].x+=(wisp[k].cx+.5f-wisp[k].x)*q; wisp[k].y+=(wisp[k].cy+.5f-wisp[k].y)*q; wisp[k].eye+=(wisp[k].lv-wisp[k].eye)*q*.6f; }  // tylko płynne dojście do pola z ostatniej tury
   nightLvl+=(cl((adapt-5)/(ADAPT_T-5.f),0,1)*!blind-nightLvl)*cl(dt*4,0,1); blindLvl+=((blind?.4f+.6f*blind/BLIND_T:0)-blindLvl)*cl(dt*(blind?9:3),0,1);
   if(phase){ lights(); smooth(cl(dt*16,0,1),cl(dt*11,0,1)); drawMap(); }      // na ekranie początkowym jaskini nie widać
-  ui(); return blit();
+  shake=shake>0&&!calm?shake-dt/.9f:0; if(shake<0) shake=0;
+  mood(dt); ui(); return blit();
 }
 // 0 oliwa 1 sztuk w plecaku 2 pieczęć 3 tury 4 spalone 5 faza (0 wstęp,1 gra,2 wygrana,3 porażka) 6 lampka 7 widoczność w rękach×1000 8 x 9 y 10 tryb wyboru 11 kolumny 12 wiersze
-EXPORT(get) int get(int k){ switch(k){case 0:return fuel;case 1:return nbag;case 2:return hasSeal();case 3:return turns;case 4:return used;case 5:return phase;case 6:return lampOn;case 7:return(int)(see*1000);case 8:return px;case 9:return py;case 10:return mode;case 11:return cols;case 12:return rows;case 13:return help;case 14:return length_;case 15:return realLen;case 16:return crossing;case 17:return camx;case 18:return camy;case 19:return mw;case 20:return mh;case 21:return focus;case 22:return memOn;case 23:return burns;case 24:return air;case 25:return logUp;case 26:return lgn;case 27:{int g=graveNew;graveNew=0;return g;}case 28:return alarm_;case 29:return bodyAt;case 30:return nzone;case 31:return wick;case 32:{int g=lexNew;lexNew=0;return g;}case 33:return (int)lexAll;case 34:return nnote;case 35:return nchart;case 36:return arrows_;case 37:return bagOpen;case 38:return logOpen;case 42:return adapt;case 43:return blind;case 44:return hood;case 45:return paperT;case 46:return hand; case 39:{int g=trophNew; trophNew=0; return g;} case 40:return riddle; case 41:{int g=slotReq; slotReq=0; return g;} case 47:return (int)lex; case 48:return lexOn; case 49:return trophOpen; case 50:return beam; case 51:return face;case 52:return burnMax();} return 0; }
+EXPORT(get) int get(int k){ switch(k){case 0:return fuel;case 1:return nbag;case 2:return hasSeal();case 3:return turns;case 4:return used;case 5:return phase;case 6:return lampOn;case 7:return(int)(see*1000);case 8:return px;case 9:return py;case 10:return mode;case 11:return cols;case 12:return rows;case 13:return help;case 14:return length_;case 15:return realLen;case 16:return crossing;case 17:return camx;case 18:return camy;case 19:return mw;case 20:return mh;case 21:return focus;case 22:return memOn;case 23:return burns;case 24:return air;case 25:return logUp;case 26:return lgn;case 27:{int g=graveNew;graveNew=0;return g;}case 28:return alarm_;case 29:return bodyAt;case 30:return nzone;case 31:return wick;case 32:{int g=lexNew;lexNew=0;return g;}case 33:return (int)lexAll;case 34:return nnote;case 35:return nchart;case 36:return arrows_;case 37:return bagOpen;case 38:return logOpen;case 42:return adapt;case 43:return blind;case 44:return hood;case 45:return paperT;case 46:return hand; case 39:{int g=trophNew; trophNew=0; return g;} case 40:return riddle; case 41:{int g=slotReq; slotReq=0; return g;} case 47:return (int)lex; case 48:return lexOn; case 49:return trophOpen; case 50:return beam; case 51:return face;case 52:return burnMax();case 53:return (int)(shake*1000);} return 0; }
 EXPORT(tile) int tile(int x,int y){ if(!IN(x,y)) return 0; int i=AT(x,y); return T[i]|O[i]<<4|G[i]<<8|(burn[i]?1<<16:0)|vis[i]<<17|onfire[i]<<18; }
 EXPORT(light_at) float light_at(int x,int y){ return IN(x,y)?lum(L[AT(x,y)]):0; }
 EXPORT(wisp_lv) float wisp_lv(int k){return wisp[k].lv;}
@@ -1364,6 +1398,9 @@ static u32 fbSum(void){ u32 h=2166136261u; for(int i=0;i<fw*fh;i++) h=(h^fb[i])*
 EXPORT(t_clean) int t_clean(void){ u32 a=fbSum(); wipe(); blit(); return a==fbSum(); }      // czy oszczędne malowanie dało to samo, co malowanie od zera
 EXPORT(t_set) void t_set(int k,int v){ if(k==0)fuel=v; if(k==10) wick=v; if(k==11){ trait=v; observe(); } if(k==12){ spin=v&3; center(); observe(); } if(k==1){px=v%W;py=v/W;dirty=1;observe();} if(k==2) stow(v,v==I_SHROOM?SHROOM_TURNS:v==I_TORCH?TORCH_TURNS:0); if(k==3){setLamp(v);observe();} if(k==8) adapt=v; if(k==9) paperT=v; if(k==4) nbag=hand=mode=0; if(k==6) burns=v; if(k==7) O[AT(px,py)]=v; if(k==5) G[AT(px,py)]=v; }
 EXPORT(t_scr) int t_scr(int k){ return k==0?fw:k==1?fh:k==2?cols:rows; }
+EXPORT(t_zone) int*t_zone(void){ return zoneT; }
+EXPORT(t_mood) int t_mood(int k){ float v=k==0?lum(mood_.f):k==1?mood_.g:k==2?mood_.e:k==3?mood_.f.r:k==4?mood_.f.g:k==5?mood_.f.b:lum(mood_.b); return (int)(v*1000); }    // światło na interfejsie
+EXPORT(t_px) int t_px(int x,int y){ return (int)(fb[y*fw+x]&0xffffff); }
 EXPORT(t_edge) int t_edge(int x,int y){ return scr[y*cols+x].q; }      // brzegi przycisków w kratce ekranu
 EXPORT(t_ch) int t_ch(int x,int y){ int g=scr[y*cols+x].g; return g<ncp?cps[g]:0; }   // co stoi w kratce ekranu
 EXPORT(t_hit) int t_hit(int x,int y){ int c=(x-ox)/cw,r=(y-oy)/ch; for(int i=nbtn-1;i>=0;i--) if(c>=btn[i].x&&c<btn[i].x+btn[i].w&&r>=btn[i].y&&r<btn[i].y+btn[i].h) return btn[i].a; return -1; }
