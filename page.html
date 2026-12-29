@@ -210,7 +210,12 @@ function loop(t){
   requestAnimationFrame(loop);               // najpierw: pojedynczy wyjątek nie zatrzyma gry
   const h=[...held].at(-1);if(h&&t>=h[1].t){h[1].t=t+110;if(h[1].a<4&&X.get(5)===1){if(!step(h[1].a,0))held.delete(h[0])}else act(h[1].a)}   // przytrzymany klawisz sam staje przed czymś groźnym
   tick(t);
-  if(X.frame((t-last)/1000))ctx.putImageData(img,0,0);last=t}
+  if(X.frame((t-last)/1000))ctx.putImageData(img,0,0);last=t;quake(t)}
+let shaken=false;
+function quake(t){                             // zawał trzęsie całym obrazem; przy ograniczonym ruchu w systemie X.get(53) zostaje zerem
+  const s=X.get(53)/1000;if(!s){if(shaken){cv.style.transform='';shaken=false}return}
+  const a=s*s*Math.min(14,innerHeight/45),r=v=>Math.round(v*scale)/scale;shaken=true;
+  cv.style.transform=`translate(${r(a*(Math.sin(t*.071)*.7+Math.sin(t*.113+1)*.5))}px,${r(a*(Math.sin(t*.089+2)*.7+Math.sin(t*.131)*.5))}px)`}
 await document.fonts.load('20px Iosevka','aż⊙').catch(()=>{});
 const own=store('kaganek.wlasny');if(/^#?[0-9a-f]{6}( #?[0-9a-f]{6}){15}$/i.test(own||''))SCHEMES['własny']=own;const z=parseInt(store('kaganek.zoom'));if(z>=0&&z<ZOOM.length)zi=z;
 const from=location.hash.match(/^#([a-z0-9]{1,12})-(\d{2,4})$/);putSeed(from?from[1]:'');if(from)X.set_len(+from[2]);   // #ziarno-długość w adresie odtwarza jaskinię
