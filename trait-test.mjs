@@ -12,8 +12,8 @@ const room=(s,trait)=>{start(s);const m=100*W+140;u8(8).fill(0);for(let i=0;i<N;
 const lift=()=>{G()[me()]=SEAL;X.act(5);X.act(12)},go=d=>X.act(X.t_dir(d)),put=(k,x,rot)=>{G()[me()]=k;X.act(5);for(let n=0;n<4&&(X.bag_at(X.get(1)-1)>>13&3)!=rot;n++)X.act(15);for(let n=0;n<4;n++)X.act(1);for(let n=0;n<x;n++)X.act(3);X.act(12)};
 const n={},hit=(k,v)=>{n[k]??=[0,0];n[k][1]++;if(v)n[k][0]++;else if(!bad.includes(k))bad.push(k)};
 
-{const HINT=['omijali wodę','północ gdzie indziej','śnieg','bez lampy','Skrzynię'],c=[0,0,0,0,0];for(let s=0;s<120;s++){const l=[60,200,300,600][s%4];start('ce'+s,l);const t=X.t_trait(0);c[t]++;const e=str(X.t_note(X.t_ent()));
-  hit('zapowiedź mówi o właściwej cesze',HINT.every((h,i)=>e.includes(h)==(i==t))&&e.endsWith('po co tu byliśmy.'));hit('ciężki tylko tam, gdzie da się z nim wrócić',t!=HEAVY||X.t_trait(2));hit('wejściowa notatka nie kłamie',X.t_lie()!=X.t_ent());
+{const HINT=['omijali wodę','północ gdzie indziej','Śnieg','bez lampy','Skrzynię'],c=[0,0,0,0,0];for(let s=0;s<120;s++){const l=[60,200,300,600][s%4];start('ce'+s,l);const t=X.t_trait(0);c[t]++;const e=str(X.t_note(X.t_ent()));
+  hit('zapowiedź mówi o właściwej cesze',HINT.every((h,i)=>e.includes(h)==(i==t))&&/chodzimy (dzisiaj|sprawdzić)/.test(e)&&/[.]$/.test(e));hit('ciężki tylko tam, gdzie da się z nim wrócić',t!=HEAVY||X.t_trait(2));hit('wejściowa notatka nie kłamie',X.t_lie()!=X.t_ent());
   if(s<20){start('inna',100);start('ce'+s,l);hit('ta sama jaskinia ma ten sam Artefakt',X.t_trait(0)==t)}}
  console.log('cechy w 120 jaskiniach:',c.join(' '));hit('każda cecha się trafia',c.every(v=>v>=8))}
 

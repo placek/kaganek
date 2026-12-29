@@ -1422,7 +1422,7 @@ EXPORT(t_cold) int t_cold(int id){ return ins[id].cold; }
 EXPORT(t_insat) int t_insat(int id){ return ins[id].at; }
 EXPORT(t_claim) int t_claim(int id){ return paper[id].ck<<16|paper[id].cn<<8|paper[id].ca; }
 EXPORT(t_crew) int t_crew(int r){ return crew[r].at; }
-EXPORT(t_tale) int t_tale(int k){ return k==0?tale.gone:k==1?tale.fell:k==2?tale.why:tale.place[k-3]; }
+EXPORT(t_tale) int t_tale(int k){ return k==0?tale.gone:k==1?tale.fell:k==2?tale.why:k==9?tale.aim:tale.place[k-3]; }
 EXPORT(t_lie) int t_lie(void){ return lieId; }
 EXPORT(t_ent) int t_ent(void){ return entId; }
 EXPORT(t_kind) int t_kind(int id){ return paper[id].kind; }

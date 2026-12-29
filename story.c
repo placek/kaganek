@@ -9,24 +9,24 @@
 // Północ każdej jaskini wypada gdzie indziej na ekranie (north). Napisy i kartki mówią o prawdziwych stronach świata, znaki tylko je nazywają,
 // a w którą stronę to jest, pokazuje dopiero kompas.
 enum {Z_MAN,Z_FIRE,Z_FLINT,Z_OIL,Z_SHROOM,Z_ART,Z_WATER,Z_GRASS,Z_ROOTS,Z_HALL,Z_CRYSTAL,Z_ROOF,Z_DOOR,Z_N,Z_S,Z_E,Z_W,ZN_};
-// Notatki o znakach nie wymieniają imion ani nie są podpisane, żeby nie zdradzać zagadki. [m|f]: końcówka wg płci piszącego.
+// Notatki o znakach nie wymieniają imion. Pisze je zawsze ten, kto nosi rylec: [m|f] to końcówka wg jego płci.
 static const struct {const char*g,*nom,*at,*note,*alt;} SG[ZN_]={
-  {"Ψ","człowiek","","Ψ to człowiek. Najpierw myśla[łem|łam], że świecznik.","Ψ to człowiek, nie drzewo. Drzewa tu nie rosną."},
-  {"△","ogień","","△ znaczy ogień. Przy każdym leżała pochodnia albo popiół.","△ to ogień. Szukaj go tam, gdzie ktoś już raz rozpalił."},
-  {"ϟ","krzemień","","Krzemienie idą do zapasu, a ja rysuję ϟ. Umowa jest prosta.","ϟ to krzemień. Wciąż mamy ich za mało."},
-  {"▽","oliwa","","▽ to oliwa. Znak wygląda jak przechylony dzbanek, jeśli się uprzeć.","▽ to oliwa. Liczona co wieczór, za każdym razem wychodzi inaczej."},
-  {"∩","grzyb","","∩ to grzyb, nie brama. Straci[łem|łam] na to pół dnia.","∩ to grzyb. Podobno jadalny. Nikt nie sprawdza."},
-  {"◉","Artefakt","","◉ jest wszędzie i nikt go nie objaśnia. Zaczęliśmy mówić na to Artefakt.","◉ to Artefakt. Nie ma na to dowodu, ale tak mówimy."},
-  {"∿","woda","przy wodzie","∿ to woda. Trzy razy sprawdzi[łem|łam], trzy razy zmoczy[łem|łam] buty.","∿ to woda. Widać ją na mapie, a buty i tak mokre."},
-  {"⋮","porosty","przy porostach","⋮ rysowano tam, gdzie skałę obsiadły porosty. Także tam, gdzie już się spaliły.","⋮ to porosty. Suche jak papier, rosną chyba z samej ciemności."},
-  {"⋔","korzenie","za korzeniami","⋔ to korzenie. Widzę ten znak tam, gdzie dalej trzeba było coś spalić.","⋔ to korzenie. Gdzie one, tam trzeba ognia albo cierpliwości."},
-  {"⊙","komnata","w komnacie","⊙ to komnata. Prawdziwa, z równą podłogą.","⊙ to komnata. Poziomica na podłodze pokazuje zero. Nie wierzę."},
-  {"◇","kryształ","przy krysztale","◇ to kryształ. Nie odłupuj. Próbowano.","◇ to kryształ. Nie dał się wynieść, nawet nie drgnął."},
-  {"∴","kruchy strop","za kruchym stropem","Pod ∴ się nie stoi. Strop nad nim sypie się przy każdym kroku.","∴ to kruchy strop. Na mapie zaznaczony dwa razy, żeby nikt nie zapomniał."},
-  {"⋈","tajne przejście","za tajnym przejściem","⋈ nie znaczy ściana. Znaczy: to nie jest ściana.","⋈ to tajne przejście. Pchnij skałę, której nie chcesz pchać."},
-  {"☆","północ","na północ","☆ to północ, ☼ południe. Znak nazywa stronę, ale jej nie pokazuje. Pokazuje ją igła.","☆ to północ, ☼ południe. Gwiazda i słońce, jak na niebie. Tutaj bez igły na nic się nie zdadzą."},
+  {"Ψ","człowiek","","Ψ to nie świecznik ani drzewo. To człowiek, który podnosi ręce. Nie wiadomo, czy wita, czy ostrzega.","Pokaza[łem|łam] Ψ reszcie, bez słowa wyjaśnienia. Człowiek, powiedzieli wszyscy naraz."},
+  {"△","ogień","","Pod każdym △ jest sadza. Ktoś znaczył ogień, żeby następni nie marzli.","△ to ogień. Szukaj go tam, gdzie ktoś już raz rozpalił."},
+  {"ϟ","krzemień","","Krzemienie idą do zapasu, a ja rysuję ϟ. Umowa jest prosta.","ϟ znaczy krzemień. Rysuję go staranniej, odkąd raz siedzieliśmy bez światła."},
+  {"▽","oliwa","","▽ to oliwa. Wygląda jak przechylony dzbanek, jeśli ktoś bardzo chce.","Gdzie zostaje zapas oliwy, maluję ▽. Na wypadek, gdybyśmy wracali osobno."},
+  {"∩","grzyb","","∩ to grzyb, nie brama. Szuka[łem|łam] tej bramy pół dnia.","∩ to grzyb. Podobno jadalny. Nikt się nie zgłosił, żeby to sprawdzić."},
+  {"◉","Artefakt","","◉ ryto głębiej niż inne znaki i chyba częściej. To Artefakt. Nikomu nie musia[łem|łam] tłumaczyć.","Wszystkie drogi na tych ścianach prowadzą do ◉, czyli do Artefaktu. Nasza też."},
+  {"∿","woda","przy wodzie","∿ to woda. Trzy razy sprawdzi[łem|łam] i trzy razy suszy[łem|łam] buty.","Przy ∿ zwalniamy. To woda, a po ciemku poznaje się ją dopiero nogą."},
+  {"⋮","porosty","przy porostach","Długo myśla[łem|łam], że ⋮ to deszcz. To porosty. Skąd tu deszcz.","⋮ rysowano przy porostach. Czasem zostały po nich tylko czarne plamy."},
+  {"⋔","korzenie","za korzeniami","⋔ to korzenie. Kto rysował ten znak, też musiał je najpierw przepalić.","Znak ⋔ stoi tam, gdzie drogę zamykają korzenie. Las nad nami jest głębszy, niż wygląda."},
+  {"⊙","komnata","w komnacie","⊙ to komnata: równa podłoga i proste kąty. W środku wszyscy zaczynają szeptać.","⊙ oznacza komnatę. Położy[łem|łam] na podłodze kamyk, okrągły jak groch. Ani drgnął."},
+  {"◇","kryształ","przy krysztale","◇ to kryształ. Próbowaliśmy go odłupać gołymi rękami. Wygrał.","Gdzie ◇, tam kryształ i trochę zimnego światła. Lepiej nie patrzeć wtedy na twarze."},
+  {"∴","kruchy strop","za kruchym stropem","Pod ∴ się nie staje. To kruchy strop, sypie się przy każdym kroku.","∴ to kruchy strop. Od dzisiaj rysuję ten znak większy niż pozostałe."},
+  {"⋈","tajne przejście","za tajnym przejściem","⋈ nie znaczy ściana. Znaczy: to nie jest ściana.","Długo mijaliśmy ⋈ bez namysłu. To tajne przejście. Pchnij skałę, której nie chcesz pchać."},
+  {"☆","północ","na północ","☆ to północ, ☼ południe. Znak nazywa stronę świata, ale jej nie pokazuje. Od tego jest igła.","Gwiazda ☆ to północ, słońce ☼ południe. Kto tu rysował niebo, dawno go nie widział. Którędy to jest, powie igła."},
   {"☼","południe","na południe",0,0},
-  {"◓","wschód","na wschód","◓ to wschód, ◒ zachód. Słońce wstaje, słońce siada. Którędy, powie tylko igła.","◓ to wschód, ◒ zachód. Powtarzam, bo ktoś znów poszedł za znakiem zamiast za igłą."},
+  {"◓","wschód","na wschód","◓ to wschód, ◒ zachód: słońce wstaje i siada. Kierunku szukaj na igle, nie na ścianie.","Ktoś znów poszedł za znakiem zamiast za igłą. Przypominam: ◓ to wschód, ◒ zachód. Którędy, wie tylko igła."},
   {"◒","zachód","na zachód",0,0}};
 static u32 lex,lexAll; static int lexNew;       // znaki poznane w tej wyprawie; wszystkie poznane kiedykolwiek na tym urządzeniu (JS przechowuje, nic ich nie usuwa)
 EXPORT(set_lex) void set_lex(u32 v){ lexAll=v&((1u<<ZN_)-1); }
@@ -77,16 +77,19 @@ static const struct {const char*n; u8 f;} NAMES[]={
   {"Halina",1},{"Irena",1},{"Zofia",1},{"Wanda",1},{"Marta",1},{"Agata",1},{"Natalia",1},{"Dorota",1},{"Róża",1},{"Lena",1},{"Celina",1},{"Janina",1},
   {"Tadeusz",0},{"Jakub",0},{"Emil",0},{"Bronisław",0},{"Kazimierz",0},{"Ludwik",0},{"Stefan",0},{"Oskar",0},{"Henryk",0},{"Roman",0},{"Feliks",0},{"Gustaw",0}};
 #define NNAME ((int)(sizeof NAMES/sizeof*NAMES))
-static const char*const WHY[4]={"zlecenie towarzystwa naukowego","dług, który trzeba spłacić","rodzinna legenda o skarbie","zakład, że ta jaskinia istnieje"};
+// Dwa powody wiążą kartki jednej jaskini: po co tu zeszli (why) i dlaczego ktoś zawalił przejście (aim).
+enum {WHY_SOCIETY,WHY_DEBT,WHY_LEGEND,WHY_BET};
+enum {AIM_KEEP,AIM_ALONE,AIM_FEAR,AIM_NOBACK};     // Artefakt ma zostać na dole; nikt nie ma przyjść za nimi; coś szło z tyłu; nikt nie ma zawrócić
 // Prawda jaskini. Osoba numer r nosi przedmiot numer r (0 rylec, 1 kompas, 2 flakoniki, 3 młotek).
 // gone: kto zawrócił (nigdy geolog ani ten z kompasem), fell: kto zawalił przejście, place[r]: przy czym leży r (0 ognisko, 1 kryształ, 2 woda).
-static struct {u8 nm[4],why,gone,fell,place[4]; u32 var;} tale;
+static struct {u8 nm[4],why,aim,gone,fell,place[4]; u32 var;} tale;
 static int fem(int n){ return NAMES[tale.nm[n&3]].f; }
 static const char*nameOf(int n){ return NAMES[tale.nm[n&3]].n; }
-static int fmt(char*b,int k,const char*t,int who,int place){   // {X} imię, {p} miejsce, [m|f] i <m|f> końcówka wg płci `who`
-  static const char*const P[3]={"przy wypalonym ognisku","przy krysztale","nad wodą"};
+static const char*fSide,*fRoom[2];               // dla kartek o przejściach: {s} strona świata, {m} komnata, {M} komnata na początku zdania
+static int fmt(char*b,int k,const char*t,int who,int place){   // {X} imię, {p} miejsce, {t} przedmiot (biernik), [m|f] i <m|f> końcówka wg płci `who`
+  static const char*const P[3]={"przy wypalonym ognisku","przy krysztale","nad wodą"},*const T_[4]={"rylec","kompas","flakoniki","młotek"};
   while(*t&&k<290){
-    if(*t=='{'){ k=cat(b,k,t[1]=='X'?nameOf(who):P[place%3]); t+=3; }
+    if(*t=='{'){ char q=t[1]; k=cat(b,k,q=='X'?nameOf(who):q=='t'?T_[place&3]:q=='s'?fSide:q=='m'?fRoom[0]:q=='M'?fRoom[1]:P[place%3]); t+=3; }
     else if(*t=='['||*t=='<'){ char cl=*t=='['?']':'>'; const char*m=t+1,*p=m; while(*p!='|') p++; const char*f=p+1,*e=f; while(*e!=cl) e++;
       const char*a=fem(who)?f:m,*z=fem(who)?e:p; while(a<z) b[k++]=*a++; t=e+1; }
     else b[k++]=*t++; }
@@ -94,7 +97,7 @@ static int fmt(char*b,int k,const char*t,int who,int place){   // {X} imię, {p}
 static void makeTale(void){
   int p[4],n=0; while(n<4){ int c=rnd()%NNAME,ok=1; for(int k=0;k<n;k++) ok&=NAMES[p[k]].n[0]!=NAMES[c].n[0]; if(ok) p[n++]=c; }
   for(int k=0;k<4;k++) tale.nm[k]=p[k];
-  tale.why=rnd()%4; tale.gone=rnd()%2*2; tale.fell=rnd()%4; tale.var=rnd(); north=rnd()%4;
+  tale.why=rnd()%4; tale.gone=rnd()%2*2; tale.fell=rnd()%4; tale.var=rnd(); tale.aim=tale.var>>20&3; north=rnd()%4;
   int q[3]={0,1,2}; for(int k=2;k>0;k--){ int j=rnd()%(k+1),t=q[k]; q[k]=q[j]; q[j]=t; }
   for(int r=0,k=0;r<4;r++) tale.place[r]=r==tale.gone?3:q[k++]; }
 static const char*bodyDesc(int r){               // co widać przy ciele: przedmiot i miejsce, żadnego imienia
@@ -164,54 +167,108 @@ static void makePuzzle(void){
     nclue=n; clueLie=0; for(int i=0;i<n;i++) clue[i]=s[i]; return; }
   nclue=0; clueLie=-1;
 }
-static const char*const SAY[QN][4][2]={
-  [Q_IS]={{"{X} nie rozstaje się z rylcem.","Rylec nosi {X}. Nikomu go nie pożycza."},{"Kompas nosi {X}.","{X} nie wypuszcza z ręki kompasu."},
-    {"Flakoniki z oliwą liczy {X}.","Oliwę niesie {X}, wszystkie flakoniki w jednej torbie."},{"Młotek nosi {X}.","{X} opukuje młotkiem każdą ścianę."}},
-  [Q_NOT]={{"Rylca {X} nie nosi.","{X} nigdy nie trzyma<ł|ła> rylca."},{"Kompasu {X} nie nosi.","{X} nie zna się na igle i kompasu nie dosta<ł|ła>."},
-    {"Flakoników {X} nie nosi.","{X} nie pilnuje oliwy, to nie jej<go|> rzecz."},{"Młotka {X} nie nosi.","{X} nie mia<ł|ła> młotka w ręku."}},
-  [Q_AT]={{"{X} zosta<ł|ła> {p} i dalej nie pójdzie.","{X} leży {p}. Nie by<ł|ła> w stanie wstać."}},
-  [Q_NOTAT]={{"To nie {X} leży {p}.","{X} nie zosta<ł|ła> {p}."}},
-  [Q_GONE]={{"{X} zawróci<ł|ła> ku wyjściu.","{X} posz<edł|ła> na powierzchnię po pomoc."}},
-  [Q_STAYED]={{"{X} nie zawróci<ł|ła>.","{X} nie wysz<edł|ła> na powierzchnię."}},
-  [Q_FELL]={{"Strop w przejściu nie runął sam. {X} podważy<ł|ła> stemple.","{X} zawali<ł|ła> za nami przejście. Umyślnie."}},
-  [Q_NOTFELL]={{"{X} nie rusza<ł|ła> stempli.","Zawału nie zrobi<ł|ła> {X}."}},
-  [Q_FELLR]={{"Przejście zawaliła osoba z rylcem."},{"Przejście zawaliła osoba z kompasem."},{"Przejście zawaliła osoba od flakoników."},{"Przejście zawaliła osoba z młotkiem."}},
-  [Q_NOTFELLR]={{"Osoba z rylcem niczego nie zawaliła."},{"Osoba z kompasem niczego nie zawaliła."},{"Osoba od flakoników niczego nie zawaliła."},{"Osoba z młotkiem niczego nie zawaliła."}}};
-static void clueText(char*b,Clue c,u32 var){
-  int by=c.q==Q_IS||c.q==Q_NOT||c.q==Q_FELLR||c.q==Q_NOTFELLR?c.a:0; const char*t=SAY[c.q][by][var&1]; if(!t) t=SAY[c.q][by][0];
+// Każda kartka o ludziach niesie jedno zdanie zagadki, wplecione w coś, co ktoś naprawdę mógł zanotować. Reszta kartki nie mówi o przedmiotach,
+// miejscach ani zawale niczego ponad to zdanie. Imię stoi zawsze w mianowniku, pierwsza osoba tylko bez końcówki rodzaju.
+#define SAYN 5
+static const char*const SAY[QN][4][SAYN]={
+  [Q_IS]={
+    {"{X} nie odłoży rylca, dopóki nie przerysuje wszystkiego. Czekamy, a oliwa się pali.","Rylec nosi {X} i nikomu go nie pożycza, nawet na chwilę.","Do późna słychać skrobanie. To {X} i rylec, bez którego nigdzie się nie rusza."},
+    {"{X} co chwila wyjmuje z kieszeni kompas, patrzy i nic nie mówi. Wolelibyśmy, żeby mówi<ł|ła>.","Kompas mamy jeden i nosi go {X}. Na rozstajach robi się wtedy bardzo cicho.","{X} śpi z kompasem w zaciśniętej dłoni. Rano szkiełko jest zaparowane."},
+    {"{X} niesie flakoniki i idzie na końcu, powoli. Słychać, jak dzwonią.","Oliwę wydziela {X}, po trochu, jak lekarstwo. Wszystkie flakoniki nosi w swojej torbie.","{X} owija flakoniki w koszule, a potem marznie. Nikomu innemu ich nie powierzy."},
+    {"{X} stuka młotkiem w każdą ścianę i nasłuchuje. Prosiliśmy, żeby chociaż nie w nocy.","Młotek nosi {X}. Kiedy stukanie cichnie, wszyscy się odwracają.","{X} zabiera młotek nawet po wodę. Mówi, że skała lubi, jak się ją o coś pyta."}},
+  [Q_NOT]={
+    {"{X} prosi<ł|ła> o rylec i usłysza<ł|ła>, że to nie zabawka. Kto go nosi, ten nie pożycza.","{X} wydrapa<ł|ła> na skale swoje imię. Paznokciem, bo rylec nosi ktoś inny.","{X} nie nosi rylca i nie chce go nosić. Ktoś musi przecież patrzeć pod nogi.","{X} pyta, po co nam w ogóle rylec. Łatwo tak mówić, kiedy nosi go ktoś inny."},
+    {"{X} pyta o północ częściej niż o kolację. Własnego kompasu nie ma.","Kompasu {X} nie nosi. Raz potrzyma<ł|ła> go przez godzinę i zrobiliśmy piękne koło.","Gdyby kompas nosi<ł|ła> {X}, szlibyśmy szybciej i nie tam. Dobrze, że nosi go ktoś inny.","{X} chcia<ł|ła> dostać kompas do ręki. Nie dosta<ł|ła> i do wieczora nie odezwa<ł|ła> się słowem."},
+    {"{X} idzie lekko i nic przy tym nie dzwoni. Flakoniki niesie kto inny.","Flakoników {X} nie nosi. Po tym, co się stało z kubkami, nikt nie nalegał.","Lampka zgasła i {X} nie mia<ł|ła> czego dolać. Flakoniki były w cudzej torbie.","{X} dostaje oliwę tak jak wszyscy, po trochu i z przymówką. Flakoniki nosi ktoś inny."},
+    {"Młotka {X} nie nosi. Stuka w skałę palcem i udaje, że to to samo.","{X} rozłupa<ł|ła> kamień kamieniem, bo młotek nosi ktoś inny. Długo to trwało.","To nie {X} stuka po nocach. Młotek nosi kto inny.","{X} siada najdalej od stukania. Mówi, że osoba z młotkiem działa <mu|jej> na nerwy."}},
+  [Q_AT]={{"{X} usiad<ł|ła> {p}, tylko na chwilę. Tam już zosta<ł|ła>.","Postój {p}. Rano wstali wszyscy, a {X} już nie.","Kto pójdzie tędy po nas: {p} leży {X}. Prosimy mówić ciszej.","{X} zosta<ł|ła> {p} i dalej nie pójdzie. Idziemy wolniej, jakby to coś zmieniało.","{X} leży {p}. Nikt nie umiał powiedzieć nic mądrego, więc posiedzieliśmy w ciszy."}},
+  [Q_NOTAT]={{"Ktoś leży {p}, ale to nie {X}. Podeszliśmy z lampką, żeby mieć pewność.","Z daleka wyglądało, że {p} leży {X}. Z bliska już nie. Ulga trwała krótko.","{X} nie zosta<ł|ła> {p}. Płaszcz był podobny, nic więcej.","Szukaliśmy {p}. Leżał tam kto inny, nie {X}.","To nie {X} leży {p}. Piszę to, bo już zaczęło się opowiadać inaczej."}},
+  [Q_GONE]={{"{X} zawróci<ł|ła> ku wyjściu. Długo było widać światło, potem już tylko miejsce, w którym było.","{X} posz<edł|ła> na powierzchnię po pomoc. Swoją porcję zostawi<ł|ła> nam, jak ktoś, kto nie zamierza wracać.","Rano brakowało jednej osoby i jednej lampki. To {X} ruszy<ł|ła> z powrotem na powierzchnię.","{X} ma dość i wraca na powierzchnię. Zazdrościmy po kolei, każdy trochę inaczej."}},
+  [Q_STAYED]={{"{X} nie zawróci<ł|ła>. Nawet nie spojrza<ł|ła> w stronę wyjścia.","Na powierzchni niech nie czekają. {X} stąd nie wysz<edł|ła>.","{X} m<ógł|ogła> zawrócić i tego nie zrobi<ł|ła>. Nie rozmawiamy o tym.","Ktoś zawrócił, ale nie {X}. Tego jednego jesteśmy pewni.","Było jeszcze którędy wracać, a {X} i tak zosta<ł|ła> na dole."}},
+  // zawał: pierwsze cztery zdania podają powód, każde swój (aim), ostatnie dwa pasują zawsze
+  [Q_FELL]={{"{X} zawali<ł|ła> przejście. Powiedzia<ł|ła> tylko, że Artefakt ma zostać na dole."},{"{X} zawali<ł|ła> za nami przejście, żeby nikt tu po nas nie przyszedł. Pytania zadaliśmy dopiero potem."},
+    {"{X} zawali<ł|ła> przejście, bo coś za nami szło. Nikt poza tym niczego nie słyszał."},{"Była mowa o powrocie. {X} wsta<ł|ła>, wysz<edł|ła> i zawali<ł|ła> przejście. Więcej o powrocie nie mówimy."}},
+  [Q_NOTFELL]={{"To nie {X} zwali<ł|ła> strop. Staliśmy obok siebie, kiedy huknęło.","{X} nie ruszy<ł|ła> stempli. Siedzia<ł|ła> z nami i liczy<ł|ła> suchary.","Gdy runęło przejście, {X} spa<ł|ła>. Trzeba było budzić.","O zawał pytaliśmy po kolei. {X} nie ma z nim nic wspólnego.","Pył na rękach mieli wszyscy, ale przejścia {X} nie zawali<ł|ła>."}},
+  [Q_FELLR]={{"Imienia nie napiszę. Przejście zawalił ktoś, kto nosi {t}.","Kto nosi {t}, ten zawalił przejście. Teraz każdy patrzy sąsiadowi na ręce.","Strop nie runął sam. Pomogła mu osoba, która nosi {t}."}},
+  [Q_NOTFELLR]={{"Kto nosi {t}, ten przejścia nie zawalił. Prosimy przestać szeptać.","Podejrzenie padło na osobę, która nosi {t}. Niesłusznie. Zawał zrobił kto inny.","Osoba, która nosi {t}, siedziała z nami, gdy runęło przejście."}}};
+static const char*const FELL_ANY[2]={"Strop w przejściu nie runął sam. Stemple puściły, bo pomóg<ł|ła> im {X}.","Huk, pył, a potem spokój. {X} zwali<ł|ła> strop i otrzepa<ł|ła> ręce, jak po zwykłej robocie."};
+static u8 told_[QN][4];                          // ile zdań danego rodzaju już padło: w jednej jaskini żadne sformułowanie się nie powtarza
+static void clueText(char*b,Clue c){
+  int by=c.q==Q_IS||c.q==Q_NOT?c.a:0,k=told_[c.q][by]++; const char*t;
+  if(c.q==Q_FELL) t=k?FELL_ANY[(tale.var+k)&1]:SAY[Q_FELL][tale.aim][0];
+  else { int n=0; while(n<SAYN&&SAY[c.q][by][n]) n++; t=SAY[c.q][by][(hash(tale.var,c.q,by)+k)%n]; }
   fmt(b,0,t,c.n,c.a); }
 
 // ── notatki ──
-enum {K_NONE,K_SIGN,K_DOOR,K_CLUE,K_DOUBT,K_ENT,K_GAS};
+enum {K_NONE,K_SIGN,K_DOOR,K_CLUE,K_TALE,K_ENT,K_GAS};
 static struct {char s[304]; u32 learn; int read; u8 kind,ck,cn,ca;} paper[NOTES];      // glife leżącej notatki lub mapy = numer (od 1)
 static int entId,lieId;                           // entId: notatka przy wejściu; lieId: kartka, która kłamie
 static u8 sketch[N],anySketch,chartOn[8];         // chartOn: mapy obejrzane i niespalone
-static const char*const DOUBT[]={
-  "Płomień się chyli. Przeciąg, oczywiście. Szkoda, że nie ma skąd wiać.",
-  "Ogniki idą za ruchem powietrza, a powietrze za nami. To proste.",
-  "Znaki czytam dziś inaczej niż wczoraj. Kąt światła albo zmęczenie.",
-  "Zapyta[łem|łam] wszystkich, jaki ma kształt. Więcej nie pytam.",
-  "Ktoś liczy przez sen krople. Ja nie słyszę żadnych kropli.",
-  "Ten sam korytarz narysowany cztery razy. Każdy rysunek staranny i inny.",
-  "Grzyby gasną, gdy przechodzimy. Światło lampek je onieśmiela, rzecz jasna.",
-  "Policzy[łem|łam] flakoniki. Wyszło o jeden więcej, niż wnios[łem|łam]. Policzę jutro.",
-  "Igła wskazuje północ także wtedy, gdy nikt na nią nie patrzy. Sprawdzi[łem|łam].",
-  "Słyszę, jak ktoś czyta na głos do ściany.",
-  "Jeśli ktoś to znajdzie: wejście jest wyjściem. Pilnuj, którędy szedłeś.",
-  "Komnaty wykuto od środka. Nie rozumiem, dlaczego nikt inny się tym nie martwi."};
-#define ND ((int)(sizeof DOUBT/sizeof*DOUBT))
-static const char ENTRY[]="Powód wyprawy: ";
+// Zapiski: pisze je jedna osoba, ta, która zawróciła, więc końcówki zawsze zgadzają się z jej płcią. Nie wymieniają imion i nie kłamią.
+// Układają się od wejścia w głąb w trzy części: zejście i spór przed zawałem, koniec za nim. Wracają w nich powód wyprawy i powód zawału.
+static const char*const BY_WHY[4][3][2]={
+  [WHY_SOCIETY]={{"W zleceniu Towarzystwa stoi: teren łatwy, trzy dni. Podpisał to ktoś w suchych butach.","Towarzystwo prosiło, żeby rysować wszystko. Rysujemy. Papieru ubywa szybciej niż drogi."},
+    {"Piszę raport dla Towarzystwa już trzeci raz. Za każdym razem wychodzi krótszy.","Rysunki dla Towarzystwa będą bez podpisów. Nikt nie chce, żeby go potem pytano, co widział."},
+    {"Raport dla Towarzystwa: jaskinia jest, Artefakt jest, nas nie ma.","Towarzystwo wyśle następnych. Zostawiam te kartki dla nich, nie dla Towarzystwa."}},
+  [WHY_DEBT]={{"Dług został na górze. Pierwszy raz od roku nikt z nas nie nasłuchuje pukania do drzwi.","Przy ognisku dzieliliśmy pieniądze, których jeszcze nie ma. Starczyło na dług i na dom z ogrodem."},
+    {"Nikt już nie wspomina o długu. Rozmawiamy o oliwie, a to jest ta sama rozmowa.","Wierzyciel przynajmniej mówił, ile jesteśmy winni. Tutaj nikt nie podaje sumy."},
+    {"Policzy[łem|łam] jeszcze raz. Za ten dług nie warto było tu schodzić. Za żaden nie warto.","Dług przejdzie na rodziny. Niech im ktoś powie, że próbowaliśmy."}},
+  [WHY_LEGEND]={{"Babka mówiła: idź, aż przestaniesz słyszeć ptaki. Przestaliśmy je słyszeć dawno temu.","W opowieści za progiem miały być schody i studnia. Jest błoto. Opowieści też się starzeją."},
+    {"W legendzie skarbu pilnuje ktoś z rodziny. Zawsze myśla[łem|łam], że to miało nas zachęcić.","Przypomnia[łem|łam] sobie, jak babka kończyła tę historię. Mówiła: i dlatego tam nie chodzimy."},
+    {"Teraz wiem, skąd się biorą takie legendy. Ktoś wraca, a ludzie pytają o resztę.","Nie opowiem tego dzieciom. Dzieci zawsze pytają, gdzie to jest."}},
+  [WHY_BET]={{"Zakład był głupi, to wiemy wszyscy. Wrócić z niczym byłoby jeszcze głupiej.","Na górze pewnie już liczą, ile stracą. My liczymy krople, bo jest co liczyć."},
+    {"Można było po prostu zapłacić. Powiedzia[łem|łam] to na głos i nikt się nie zaśmiał.","Ci, którzy założyli się z nami, siedzą teraz w cieple. Zaczynam rozumieć, kto wygrał."},
+    {"Zakład wygrany. Nie ma z kim podzielić się wygraną.","Nikt mi nie uwierzy. O to właśnie był ten zakład."}}};
+static const char*const BY_AIM[4][2]={             // przed zawałem i po nim
+  [AIM_KEEP]={"Przy ognisku padło pytanie, czy Artefakt w ogóle wolno stąd wynosić. Do rana nikt nie odpowiedział.","Przejście zasypano po to, żeby Artefakt został na dole. Rozumiem powód. Nie rozumiem, dlaczego razem z nami."},
+  [AIM_ALONE]={"Ktoś pyta co wieczór, ile osób wie o tej jaskini. To już nie brzmi jak ciekawość.","Przejście zasypano, żeby nikt tu po nas nie przyszedł. Nikt nie przyszedł."},
+  [AIM_FEAR]={"Idziemy szybciej, niż trzeba. Echo kroków milknie chwilę po nas zamiast razem z nami.","Przejście zasypano, żeby zatrzymać to, co szło z tyłu. Obejrza[łem|łam] ślady. Były tylko nasze."},
+  [AIM_NOBACK]={"Połowa chce wracać, połowa iść dalej. Nikt nie powiedział głośno, kto o tym decyduje.","Przejście zasypano, żeby nikt nie zawrócił. Głazy da się odgarnąć, jeśli komuś bardzo zależy."}};
+static const char*const BY_TRAIT[TRAITS]={         // przy Artefakcie: ta sama cecha, o której kartka przy wejściu wie tylko ze słyszenia
+  "Artefakt podnieśliśmy we dwójkę i odłożyliśmy bez słowa. Ręce bolą do dziś.","Przy Artefakcie igła zapomina, czego szuka. Kręci się jak pies, zanim się położy.","Skała wokół Artefaktu jest sucha i ciepła. Ognia nikt tam nie palił.",
+  "Zgasiliśmy lampki, a cienie zostały na ścianie. Nikt się nie odwrócił, żeby sprawdzić, skąd pada światło.","Owijaliśmy Artefakt w koc na trzy sposoby. Za każdym razem coś wystawało."};
+#define ANYN 7
+static const char*const ANY[3][ANYN]={
+  {"Wejście wygląda stąd jak moneta na dnie studni. Za następnym zakrętem zniknie.","Ktoś zagwizdał. Jaskinia oddała melodię o ton niżej i nikt już nie gwiżdże.","Zapamiętaj, którędy idziesz. Wejście i wyjście to tutaj te same drzwi.",
+   "Śniadanie po ciemku, dla oszczędności. Smakowało lepiej, niż wyglądało.","Rzucamy kamyki w ciemność i słuchamy. Ostatniego nie było słychać wcale.","Grzyby przygasają, gdy przechodzimy. Światło lampek je onieśmiela, rzecz jasna.","Kłócimy się o to, kto idzie pierwszy. Każdy chce być drugi."},
+  {"Ten sam korytarz narysowany cztery razy. Każdy rysunek staranny i każdy inny.","Płomień się chyli. Przeciąg, oczywiście. Szkoda, że nie ma skąd wiać.","Ogniki idą za ruchem powietrza, a powietrze za nami. To proste. Proszę już o to nie pytać.",
+   "Zapyta[łem|łam] wszystkich, jaki kształt ma Artefakt. Każdy odpowiedział od razu i każdy inaczej.","Flakoników wychodzi o jeden więcej, niż wnieśliśmy. Nikt się nie przyznaje.","Komnaty wykuto od środka. Nie rozumiem, dlaczego nikt inny się tym nie martwi.","Ktoś liczy przez sen krople. Ja nie słyszę żadnych kropli."},
+  {"Kartki leżą po całej jaskini i jedna z nich kłamie. Kto ją pisał, ten wie po co.","Mówię do nich jak zwykle i jak zwykle nikt nie odpowiada. Dawniej to był nasz żart.","Powietrze pachnie deszczem. Nie wiem, czy to pamięć, czy wyjście.","Jeśli wyjdę, powiem, że zabłądziliśmy. To brzmi lepiej niż prawda i mieści się w jednym zdaniu.",
+   "Słyszę, jak ktoś czyta na głos do ściany. Potem poznaję, że to ja.","Znam już tę ciemność na pamięć. Obawiam się, że ona mnie też.","Zostawiam tę kartkę, żeby lżej się szło. Nie pomogło."}};
+static const char*const GAS_[4]={"Płomień zsiniał i zadrżał, choć nic nie wiało. Zasłoniliśmy lampki, zanim ktokolwiek zapytał dlaczego.","Gdzie płomień robi się siny, tam idziemy z osłoniętą lampką. Kto nie osłania, wraca bez rękawów.",
+  "W bocznej odnodze powietrze było ciężkie i mdłe, a płomień siny. Zawróciliśmy. Nie wszystko trzeba wiedzieć.","Brwi odrosną. Od dzisiaj, gdy płomień sinieje, najpierw zasłaniamy lampkę, a dopiero potem rozmawiamy."};
+#define DOORN 4
+static const char*const DOOR_[2][DOORN]={         // tajne przejście: gdy nie ma się czego uchwycić i gdy w pobliżu jest coś, po czym poznać miejsce
+  {"Nie wszystkie ściany tu są ścianami. Skała od {s} oddaje chłód. Pchnęliśmy ją razem i ustąpiła.","Oparliśmy się o skałę od {s}, żeby odpocząć. Ustąpiła. Tyle było odpoczynku.","Kurz pod skałą od {s} leży łukiem, jak pod drzwiami. Drzwi nie widać.","Korytarz kończy się za wcześnie. Skała od {s} jest zimniejsza niż reszta. Takie trzeba pchać."},
+  {"{M} skała od {s} oddaje chłód. Pchnęliśmy ją razem i ustąpiła.","{M} opukaliśmy wszystkie ściany po kolei. Ta od {s} odpowiedziała pusto.","Ciągnie po kostkach, choć {m} nie widać żadnego otworu. Wieje spod skały od {s}.","{M} skała od {s} jest wytarta na wysokości dłoni. Tyle rąk się nie myli."}};
+static const char*const ENTRY[4][2]={              // notatka przy wejściu: tylko powód wyprawy, a {h} to jedno zdanie o cesze Artefaktu
+  [WHY_SOCIETY]={"Towarzystwo naukowe zapłaciło z góry i czeka na Artefakt, nie na wymówki. {h} Schodzimy dzisiaj. Gdybyśmy nie wrócili, proszę odesłać im tę kartkę.","Zlecenie Towarzystwa mieści się w jednym zdaniu: przynieść Artefakt. {h} O tym w zleceniu nie ma ani słowa. Schodzimy dzisiaj."},
+  [WHY_DEBT]={"Artefakt z dna tej jaskini jest wart tyle co nasz dług. Innego sposobu nie ma, szukaliśmy. {h} Schodzimy dzisiaj. Kto to znajdzie, niech nie mówi wierzycielom.","Kto wróci stąd z Artefaktem, spłaci każdy dług. Tak to sobie policzyliśmy. {h} Tego policzyć nie umiemy. Schodzimy dzisiaj."},
+  [WHY_LEGEND]={"W naszej rodzinie opowiada się o Artefakcie, którego nikt nie wyniósł na światło. {h} Schodzimy sprawdzić, czy to tylko legenda. Jeśli nie wrócimy, to nie była.","Dziadek powtarzał legendę o Artefakcie jak pacierz, a rodzina kiwała głowami. {h} To też kazał zapamiętać. Schodzimy dzisiaj."},
+  [WHY_BET]={"Poszło o zakład, że ta jaskinia istnieje i że leży w niej Artefakt. Połowa zakładu już wygrana. {h} Po drugą połowę schodzimy dzisiaj.","Zakład stanął przy świadkach: wracamy z Artefaktem albo stawiamy kolacje do końca życia. {h} O tym przy stole nikt nie wspomniał. Schodzimy dzisiaj."}};
 static const char*const HINT[TRAITS]={               // cecha Artefaktu, między wierszami; wejściowa notatka nigdy nie kłamie
-  "Ci, którzy go nieśli, szli brzegiem i omijali wodę.","Było tu już kilka wypraw i każda miała północ gdzie indziej.","Podobno śnieg nad tą jaskinią nigdy nie leży.",
-  "Stary przewodnik mówił, że wracał bez lampy, i nie chciał powiedzieć dlaczego.","Skrzynię na niego robiono dwa razy i dwa razy na nic."};
+  "Ci, którzy nieśli Artefakt, szli podobno brzegiem i omijali wodę.","Było tu już kilka wypraw i każda zapisała północ gdzie indziej.","Śnieg podobno nigdy nie leży nad tą jaskinią.",
+  "Stary przewodnik mówił, że wracał stąd bez lampy, i nie chciał powiedzieć jak.","Skrzynię na Artefakt stolarz robił dwa razy i dwa razy na nic."};
+static u16 deep_[N]; static u8 past_[N];             // jak daleko od wejścia, licząc krokami (za tajnym przejściem najdalej); czy droga wiedzie przez zawał
+static int spread(int*id,int n,const int*pos){       // porządkuje kartki od wejścia w głąb, z odrobiną przypadku
+  float d[NOTES]; for(int k=0;k<n;k++) d[k]=deep_[pos[id[k]]]*(.85f+.3f*hf(id[k],tale.var,63));
+  for(int a=1;a<n;a++) for(int b=a;b>0&&d[b]<d[b-1];b--){ float t=d[b]; d[b]=d[b-1]; d[b-1]=t; int u=id[b]; id[b]=id[b-1]; id[b-1]=u; } return n; }
+static const char*taleText(int part,int k){          // k-ty zapisek danej części; pierwsze dwa niosą wątki, dalsze to drobiazgi
+  u32 v=tale.var>>(part*3); const char*why=BY_WHY[tale.why][part][v&1],*why2=BY_WHY[tale.why][part][~v&1]; int any=hash(tale.var,part,64)%ANYN;
+  if(!part) return k==0?why:k==2?why2:ANY[0][(any+k)%ANYN];
+  int first=v>>1&1; if(k<2) return k==first?BY_AIM[tale.aim][part-1]:why;
+  if(part==2){ if(k==2) return BY_TRAIT[trait]; k--; } return ANY[part][(any+k)%ANYN]; }
 static void pickTrait(void){                         // ze skrótu ziarna, poza strumieniem losowym generatora: cecha nie zmienia jaskini
   trait=hash(seedHash,length_,61)%TRAITS; if(trait==TR_HEAVY&&!heavyOk) trait=1+hash(seedHash,length_,62)%(TRAITS-1); }
 static void fillStory(void){                       // po wygenerowaniu jaskini: treść napisów, ciała i notatek
   static u8 keep[N]; int home=AT(px,py); anySketch=0; for(int i=0;i<N;i++) sketch[i]=veil[i]=0;
   makeTale();
+  for(int i=0;i<N;i++){ deep_[i]=T[i]; if(T[i]==THICKET) T[i]=CAVE+50; else if(T[i]==CAVE) T[i]=WALL; } bfs(home,0,0); for(int i=0;i<N;i++){ T[i]=deep_[i]; past_[i]=dist[i]<0; }
   bfs(home,0,0); for(int i=0;i<N;i++) keep[i]=dist[i]>=0;
   for(int i=0;i<N;i++) if(T[i]==THICKET) T[i]=CAVE+50; bfs(home,0,0);     // korzenie przepuszczają, tajne przejścia nie
-  for(int i=0;i<N;i++){ if(T[i]==CAVE+50) T[i]=THICKET; veil[i]=keep[i]?0:dist[i]>=0?1:2; }
+  for(int i=0;i<N;i++){ if(T[i]==CAVE+50) T[i]=THICKET; veil[i]=keep[i]?0:dist[i]>=0?1:2; deep_[i]=dist[i]>=0?dist[i]:65535; past_[i]&=veil[i]<2; }
+  { int n=0,d=-1; for(int i=0;i<N;i++){ n+=past_[i]; if(T[i]==CAVE&&veil[i]<2&&(d<0||deep_[i]<d)) d=deep_[i]; }          // zawał, który da się obejść, niczego nie zamyka: liczy się wtedy odległość
+    if(n<30&&d>=0) for(int i=0;i<N;i++) past_[i]=veil[i]<2&&deep_[i]>d; }
   for(int k=0;k<nroute;k++) if(T[route[k]]==THICKET) veil[route[k]]=3;
   placeCrew();
   usedSigns=0; for(int id=1;id<nins;id++){ if(!ins[id].n) continue; int k=0; for(int f=0;f<ins[id].n;f+=2){ int a,c; if(!ins[id].cold||!coldDoor(ins[id].at,f,&a,&c)) fact(ins[id].at+f,ins[id].col!=B6,&a,&c); if(f&&a==ins[id].sg[0]){ a=Z_ART; c=dirOf(ins[id].at,goalAt); usedSigns|=1u<<c; } ins[id].sg[f]=a; ins[id].sg[f+1]=c; }
@@ -222,28 +279,45 @@ static void fillStory(void){                       // po wygenerowaniu jaskini: 
   // kartki z ludźmi leżą tam, dokąd da się dojść bez tajemnych przejść; w razie potrzeby dokładamy kartek
   makePuzzle();
   int nreg=nnote-(entId?1:0),pos[NOTES]; for(int i=0;i<NOTES;i++) pos[i]=-1; for(int i=0;i<N;i++) if(G[i]==I_NOTE) pos[glife[i]]=i;
-  int el[NOTES],ne=0; for(int id=1;id<=nreg;id++) if(pos[id]>=0&&veil[pos[id]]<2) el[ne++]=id;
+  int extra=3+ci(realLen/150,0,5),nf=0,np=0,el[NOTES],ne=0;       // extra: tyle kartek zostaje na zapiski, znaki, przejścia i gaz; nf: zdania o zawale; np: kartki za zawałem
+  for(int k=0;k<nclue;k++) nf+=clue[k].q>=Q_FELL;
+ 
+  for(int id=1;id<=nreg;id++) if(pos[id]>=0&&veil[pos[id]]<2){ el[ne++]=id; np+=past_[pos[id]]; }
   if(entId&&nnote>nreg){ for(int i=0;i<N;i++) if(G[i]==I_NOTE&&glife[i]==entId) glife[i]=NOTES-1; }                 // wejściowa na koniec numeracji, po dołożeniu
-  for(int t=0;t<400&&(ne<nclue||nreg<nclue+2)&&nreg<NOTES-2;t++){ int i=spot(rf()<.5f?1:2,(int)(rf()*realLen*.85f)); if(i<0) i=spot(0,-1); if(i<0||veil[i]>1||!bare(i)) continue; item(i,I_NOTE); glife[i]=++nreg; pos[nreg]=i; el[ne++]=nreg; }
+  for(int t=0;t<600&&(ne<nclue+2||nreg<nclue+extra||(np<nf+2&&t<300))&&nreg<NOTES-2;t++){ int over=np<nf+2&&t<300; int i=spot(rf()<.5f?1:2,(int)(rf()*realLen*.85f)); if(i<0) i=spot(0,-1);
+    if(over&&t>=200){ int a=rnd()%N; for(int k=0;k<N;k++){ i=(a+k)%N; if(past_[i]&&bare(i)&&!crack[i]) break; } }      // za zawałem bywa ciasno
+    if(i<0||veil[i]>1||!bare(i)||(over&&!past_[i])) continue; np+=past_[i]; item(i,I_NOTE); glife[i]=++nreg; pos[nreg]=i; el[ne++]=nreg; }
   if(entId){ for(int i=0;i<N;i++) if(G[i]==I_NOTE&&glife[i]==NOTES-1) glife[i]=nreg+1; entId=nreg+1; }
   nnote=nreg+(entId?1:0);
   for(int id=1;id<=nnote;id++){ paper[id].learn=0; paper[id].read=0; paper[id].kind=K_NONE; paper[id].ck=paper[id].cn=paper[id].ca=0; }
-  if(entId){ paper[entId].kind=K_ENT; int k=cat(paper[entId].s,0,ENTRY); k=cat(paper[entId].s,k,WHY[tale.why]); k=cat(paper[entId].s,k,". "); k=cat(paper[entId].s,k,HINT[trait]); cat(paper[entId].s,k," Schodzimy dzisiaj. Jeśli nie wrócimy, niech ktoś wie, po co tu byliśmy."); }
+  if(entId){ paper[entId].kind=K_ENT; const char*t=ENTRY[tale.why][tale.var>>9&1],*h=t; while(h[0]!='{') h++; char*b=paper[entId].s; int k=0; for(;t<h;t++) b[k++]=*t; k=cat(b,k,HINT[trait]); cat(b,k,h+3); }
   for(int k=ne-1;k>0;k--){ int j=rnd()%(k+1),t=el[k]; el[k]=el[j]; el[j]=t; }
-  lieId=0; for(int k=0;k<nclue&&k<ne;k++){ int id=el[k]; paper[id].kind=K_CLUE; paper[id].ck=clue[k].q; paper[id].cn=clue[k].n; paper[id].ca=clue[k].a; clueText(paper[id].s,clue[k],tale.var>>k); if(k==clueLie) lieId=id; }
+  // o zawale pisano już za nim; resztę po kolei: kto co nosi, dalej kto został, a kto zawrócił
+  for(int q=0;q<QN;q++) for(int k=0;k<4;k++) told_[q][k]=0;
+  int ord[CLUE_MAX],m_=nclue<ne?nclue:ne,o_=0; if(nf>m_) nf=m_;
+  for(int q=0;q<3;q++) for(int k=0;k<nclue;k++) if((clue[k].q>=Q_FELL?0:clue[k].q<=Q_NOT?1:2)==q) ord[o_++]=k;
+  for(int k=0;k<nf;k++) for(int j=k;j<ne;j++) if(past_[pos[el[j]]]){ int t=el[k]; el[k]=el[j]; el[j]=t; break; }
+  { int left=0,j=nf; for(int k=m_;k<ne;k++) left+=past_[pos[el[k]]]; while(j<m_&&!past_[pos[el[j]]]) j++; if(!left&&j<m_&&m_<ne){ int t=el[j]; el[j]=el[m_]; el[m_]=t; } }     // choć jedna kartka za zawałem zostaje na zapiski
+  spread(el+nf,m_-nf,pos);
+  lieId=0; for(int k=0;k<m_;k++){ int id=el[k]; Clue c=clue[ord[k]]; paper[id].kind=K_CLUE; paper[id].ck=c.q; paper[id].cn=c.n; paper[id].ca=c.a; clueText(paper[id].s,c); if(ord[k]==clueLie) lieId=id; }
   int gasN=0; for(int i=0;i<N;i++) gasN+=gas[i];
-  u32 want=usedSigns&~lex; int doubt=rnd()%ND,dk=0;
-  for(int id=1;id<=nreg;id++){ float q=rf(); if(paper[id].kind==K_CLUE) continue;
-    if(gasN){ gasN=0; paper[id].kind=K_GAS;           // gdzie zalega gaz, tam ktoś zdążył o nim napisać
-      cat(paper[id].s,0,tale.var>>13&1?"Płomień zsiniał i zadrżał, choć nic nie wiało. Zasłoniliśmy lampki, zanim ktokolwiek zapytał dlaczego.":"Gdzie płomień robi się siny, tam idziemy z osłoniętą lampką. Kto nie osłania, wraca bez rękawów."); continue; }
+  u32 want=usedSigns&~lex; int dk=0,dn[2]={0,0},rest[NOTES],nr=0,tales[NOTES],nt=0;
+  for(int id=1;id<=nreg;id++) if(paper[id].kind!=K_CLUE&&pos[id]>=0) rest[nr++]=id;
+  spread(rest,nr,pos); int keepT=nr>5?3:nr>2?2:nr>1; for(int k=0;k<keepT;k++){ int j=keepT>1?k*(nr-1)/(keepT-1):nr/2; paper[rest[j]].kind=K_TALE; }     // pierwsza, ostatnia i środkowa kartka to zawsze zapiski
+  for(int side=0;side<2;side++){ int have=0,c=-1; for(int k=0;k<nr;k++) if(past_[pos[rest[k]]]==side){ c=rest[k]; have|=paper[c].kind==K_TALE; } if(!have&&c>=0) paper[c].kind=K_TALE; }     // i po obu stronach zawału
+  for(int k=nr-1;k>0;k--){ int j=rnd()%(k+1),t=rest[k]; rest[k]=rest[j]; rest[j]=t; }
+  for(int q=0;q<nr;q++){ int id=rest[q]; float luck=rf(); if(paper[id].kind==K_TALE){ tales[nt++]=id; continue; }
+    if(gasN){ gasN=0; paper[id].kind=K_GAS; cat(paper[id].s,0,GAS_[tale.var>>13&3]); continue; }          // gdzie zalega gaz, tam ktoś zdążył o nim napisać
     if(want){ int z; do z=rnd()%ZN_; while(!(want>>z&1)); if(!SG[z].note) z--; paper[id].learn=pairOf(z); want&=~pairOf(z); paper[id].kind=K_SIGN;
-      fmt(paper[id].s,0,SG[z].alt&&(tale.var>>z&1)?SG[z].alt:SG[z].note,rnd()%4,0); continue; }
-    if(dk<nd_&&q<.80f){ int d=door[dk++],in=-1; for(int k=0;k<4;k++){ int j=d+N4[k]; if(T[j]!=WALL&&veil[j]<2) in=j; } if(in>=0){
+      fmt(paper[id].s,0,SG[z].alt&&(tale.var>>z&1)?SG[z].alt:SG[z].note,0,0); continue; }
+    if(dk<nd_&&luck<.80f){ int d=door[dk++],in=-1; for(int k=0;k<4;k++){ int j=d+N4[k]; if(T[j]!=WALL&&veil[j]<2) in=j; } if(in>=0){
       int w=0; for(int b=-5;b<=5;b++)for(int a=-8;a<=8;a++){ int j=in+b*W+a; if(j<0||j>=N||own[j]!=own[in]) continue; if(O[j]==O_PIT) w=w>4?w:4; else if(O[j]==O_CRYSTAL) w=w>3?w:3; else if(depth(j)) w=w>2?w:2; else if(T[j]==PAVE) w=w>1?w:1; }
-      static const char*const R[]={"Nie wszystkie ściany tu są ścianami. ","W komnacie z równą podłogą szukaj uważniej. ","W komnacie z wodą szukaj uważniej. ","W komnacie z kryształem szukaj uważniej. ","Tam, gdzie jest palenisko, szukaj uważniej. "};
-      static const char*const S[]={"Skała od północy","Skała od południa","Skała od wschodu","Skała od zachodu"}; int s=worldDir(d-in==-W?0:d-in==W?2:d-in==1?1:3)-Z_N;
-      int k=cat(paper[id].s,0,R[w]); k=cat(paper[id].s,k,S[s]); cat(paper[id].s,k," oddaje chłód. Pchnęliśmy ją razem."); paper[id].kind=K_DOOR; continue; } }
-    paper[id].kind=K_DOUBT; fmt(paper[id].s,0,DOUBT[doubt++%ND],rnd()%4,0); }
+      static const char*const R[5][2]={{"",""},{"w komnacie z równą podłogą","W komnacie z równą podłogą"},{"w komnacie z wodą","W komnacie z wodą"},{"w komnacie z kryształem","W komnacie z kryształem"},{"tam, gdzie jest palenisko,","Tam, gdzie jest palenisko,"}};
+      static const char*const S[]={"północy","południa","wschodu","zachodu"}; fSide=S[worldDir(d-in==-W?0:d-in==W?2:d-in==1?1:3)-Z_N]; fRoom[0]=R[w][0]; fRoom[1]=R[w][1];
+      fmt(paper[id].s,0,DOOR_[w>0][(hash(tale.var,w>0,65)+dn[w>0]++)%DOORN],0,0); paper[id].kind=K_DOOR; continue; } }
+    paper[id].kind=K_TALE; tales[nt++]=id; }
+  spread(tales,nt,pos); int num[3]={0,0,0},nb=0,b_=0; for(int k=0;k<nt;k++) nb+=!past_[pos[tales[k]]];
+  for(int k=0;k<nt;k++){ int part=past_[pos[tales[k]]]?2:b_++*2>=nb-1&&nb>1?1:0; fmt(paper[tales[k]].s,0,taleText(part,num[part]++),tale.gone,0); }     // zejście, spór, a za zawałem koniec
   heard=0; for(int r=0;r<5;r++) ans[r]=-1; for(int k=0;k<8;k++) chartOn[k]=0;
 }
 static void readNote(int id){
