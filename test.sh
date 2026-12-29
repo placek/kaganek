@@ -9,7 +9,7 @@ for p in 0 1; do run walk-$p env PART=$p/2 node walk-test.mjs; run walk-touch-$p
 for p in 0 1 2 3; do run return-$p env PART=$p/4 node return-test.mjs; done
 for p in 0 1; do run save-$p env PART=$p/2 node save-test.mjs; done
 for p in 7 23; do run touch-$p env SEED=$p node touch-test.mjs; done
-for t in font manual gen bag risk edge trait light mood sketch extras story ui robust; do run $t node $t-test.mjs; done
+for t in font manual gen bag risk edge trait light mood sketch extras story ui robust teren; do run $t node $t-test.mjs; done
 wait
 bad=0
 for r in "$log"/*.res; do n=$(basename "$r" .res); echo "── $n: $(cat "$r")"; cat "$log/$n.out"; [ "$(cat "$r")" = ok ] || bad=1; done
