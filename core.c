@@ -1444,6 +1444,9 @@ EXPORT(t_tale) int t_tale(int k){ return k==0?tale.gone:k==1?tale.fell:k==2?tale
 EXPORT(t_lie) int t_lie(void){ return lieId; }
 EXPORT(t_ent) int t_ent(void){ return entId; }
 EXPORT(t_kind) int t_kind(int id){ return paper[id].kind; }
+EXPORT(t_read) void t_read(int id){ readNote(id); }
+EXPORT(t_hand) int t_hand(int id){ return paper[id].hand-1; }
+EXPORT(t_liar) int t_liar(int r){ return r<0?tale.liar:tale.late[r]; }
 EXPORT(t_geo) int t_geo(int k){ return k==0?crew[3].at:k==1?geoPick:k==2?needle:k==4?splintAt:north; }
 EXPORT(t_trace) const char*t_trace(void){ return splintDesc(); }
 EXPORT(t_ans) void t_ans(int r,int v){ ans[r]=v; }

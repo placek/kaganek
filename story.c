@@ -82,7 +82,8 @@ enum {WHY_SOCIETY,WHY_DEBT,WHY_LEGEND,WHY_BET};
 enum {AIM_KEEP,AIM_ALONE,AIM_FEAR,AIM_NOBACK};     // Artefakt ma zostać na dole; nikt nie ma przyjść za nimi; coś szło z tyłu; nikt nie ma zawrócić
 // Prawda jaskini. Osoba numer r nosi przedmiot numer r (0 rylec, 1 kompas, 2 flakoniki, 3 młotek).
 // gone: kto zawrócił (nigdy geolog ani ten z kompasem), fell: kto zawalił przejście, place[r]: przy czym leży r (0 ognisko, 1 kryształ, 2 woda).
-static struct {u8 nm[4],why,aim,gone,fell,place[4]; u32 var;} tale;
+// liar: kto napisał kłamliwą kartkę, sam sprawca zawału albo ktoś, kto go kryje; late[r]: jak długo pisał r (kto zawrócił, pisał najdłużej).
+static struct {u8 nm[4],why,aim,gone,fell,liar,late[4],place[4]; u32 var;} tale;
 static int fem(int n){ return NAMES[tale.nm[n&3]].f; }
 static const char*nameOf(int n){ return NAMES[tale.nm[n&3]].n; }
 static const char*fSide,*fRoom[2];               // dla kartek o przejściach: {s} strona świata, {m} komnata, {M} komnata na początku zdania
@@ -99,7 +100,9 @@ static void makeTale(void){
   for(int k=0;k<4;k++) tale.nm[k]=p[k];
   tale.why=rnd()%4; tale.gone=rnd()%2*2; tale.fell=rnd()%4; tale.var=rnd(); tale.aim=tale.var>>20&3; north=rnd()%4;
   int q[3]={0,1,2}; for(int k=2;k>0;k--){ int j=rnd()%(k+1),t=q[k]; q[k]=q[j]; q[j]=t; }
-  for(int r=0,k=0;r<4;r++) tale.place[r]=r==tale.gone?3:q[k++]; }
+  for(int r=0,k=0;r<4;r++) tale.place[r]=r==tale.gone?3:q[k++];
+  tale.liar=hash(tale.var,1,66)%5<2?tale.fell:(tale.fell+1+hash(tale.var,2,66)%3)&3;
+  for(int r=0;r<4;r++){ int k=0; for(int o=0;o<4;o++) k+=o!=tale.gone&&o!=r&&hf(o,tale.var,67)<hf(r,tale.var,67); tale.late[r]=r==tale.gone?3:k; } }
 static const char*bodyDesc(int r){               // co widać przy ciele: przedmiot i miejsce, żadnego imienia
   static char b[200]; static const char*const AT[4]={"z rylcem w dłoni","z kompasem w dłoni","przy pustych flakonikach","z młotkiem w dłoni"},
     *const BY[3]={", obok wypalonego ogniska",", tuż przy krysztale",", nad samą wodą"};
@@ -153,17 +156,24 @@ static int fits(const Clue*s,int n,Clue c){      // bez powtórek i bez zbyt wie
     is+=s[i].q==Q_IS; at+=s[i].q==Q_AT; gone+=s[i].q==Q_GONE; fell+=s[i].q==Q_FELL||s[i].q==Q_FELLR; same+=s[i].q==c.q; }
   return !(c.q==Q_IS&&is>=1)&&!(c.q==Q_AT&&at>=2)&&!(c.q==Q_GONE&&gone>=1)&&!((c.q==Q_FELL||c.q==Q_FELLR)&&fell>=2)&&same<3; }
 static int covers(const Clue*s,int n){ int m=0; for(int i=0;i<n;i++) if(s[i].q<Q_FELLR) m|=1<<s[i].n; return m==15; }
+// Kłamstwo ma powód: zawsze osłania sprawcę. Mówi, że to nie jego robota albo że cudza, przypisuje komu innemu jego przedmiot (ten, którego ślad został
+// na stemplu) albo daje mu alibi: że zawrócił wcześniej, a jeśli naprawdę uciekł, że został na dole.
+static int shields(Clue c){
+  int f=tale.fell,own_=tale.liar!=f&&c.n==tale.liar;                              // kto kryje sprawcę, nie bierze winy na siebie
+  switch(c.q){ case Q_NOTFELL: case Q_STAYED: case Q_GONE: case Q_AT: return c.n==f; case Q_NOT: return c.n==f&&c.a==f; case Q_FELL: return c.n!=f&&!own_; case Q_IS: return c.n!=f&&c.a==f&&!own_; } return 0; }
+static int spare(const Clue*s,int n,int ev){     // prawdziwe zdanie, bez którego rozwiązanie i tak jest jedno; 0: każde jest potrzebne (kłamliwe stoi pierwsze)
+  int from=rnd()%n; for(int k=0;k<n;k++){ int i=(from+k)%n,m=0,o; if(!i) continue; Clue r[CLUE_MAX]; for(int j=0;j<n;j++) if(j!=i) r[m++]=s[j]; count(r,m,&o,ev); if(o==1) return i; } return 0; }
 static void makePuzzle(void){
   static Clue yes_[128],no_[128]; int ny=0,nn_=0,ev=splintAt<0?-1:tale.fell; static const u8 SELF[4]={0,1,2,3};
   for(int q=Q_IS;q<QN;q++){ int na=q==Q_IS||q==Q_NOT||q>=Q_FELLR?4:q==Q_AT||q==Q_NOTAT?3:1;
-    for(int n=0;n<(q>=Q_FELLR?1:4);n++)for(int a=0;a<na;a++){ Clue c={q,n,a}; if(holds(c,SELF,tale.fell)){ if(ev<0||q<Q_FELLR) yes_[ny++]=c; } else no_[nn_++]=c; } }
-  for(int t=0;t<400;t++){
-    Clue s[CLUE_MAX]; int n=1,one=0; s[0]=no_[rnd()%nn_];
+    for(int n=0;n<(q>=Q_FELLR?1:4);n++)for(int a=0;a<na;a++){ Clue c={q,n,a}; if(holds(c,SELF,tale.fell)){ if(ev<0||q<Q_FELLR) yes_[ny++]=c; } else if(shields(c)) no_[nn_++]=c; } }
+  for(int t=0;t<2000;t++){
+    Clue s[CLUE_MAX]; int n=1,one=0; { int q,j,has=0; do{ q=1+rnd()%(QN-1); for(j=0;j<nn_;j++) has|=no_[j].q==q; }while(!has); do j=rnd()%nn_; while(no_[j].q!=q); s[0]=no_[j]; }      // każdy sposób osłaniania równie częsty
     while(n<CLUE_MAX){ int best=-1,bs=1<<30; for(int k=0,seen_=0;k<60&&seen_<5;k++){ int j=rnd()%ny; if(!fits(s,n,yes_[j])) continue; seen_++; s[n]=yes_[j]; int o,m=count(s,n+1,&o,ev); if(m<bs){ bs=m; best=j; } }
       if(best<0) break; s[n++]=yes_[best]; count(s,n,&one,ev); if(one==1&&n>=CLUE_MIN&&covers(s,n)) break; }
     count(s,n,&one,ev); if(one!=1||n<CLUE_MIN||!covers(s,n)) continue;
-    for(int i=n-1;i>0&&n>CLUE_MIN;i--){ Clue r[CLUE_MAX]; int m=0,o; for(int j=0;j<n;j++) if(j!=i) r[m++]=s[j]; count(r,m,&o,ev); if(o==1&&covers(r,m)){ for(int j=0;j<m;j++) s[j]=r[j]; n=m; } }
-    if(ev>=0&&t<360){ count(s,n,&one,-1); if(one<2) continue; }                    // ślad ma być potrzebny
+    if(t<1900){ for(int i;(i=spare(s,n,ev));n--) for(int j=i;j<n-1;j++) s[j]=s[j+1]; if(n<CLUE_MIN||!covers(s,n)) continue; }     // żadnej zbędnej kartki
+    if(ev>=0&&t<1500){ count(s,n,&one,-1); if(one<2) continue; }                    // ślad ma być potrzebny
     nclue=n; clueLie=0; for(int i=0;i<n;i++) clue[i]=s[i]; return; }
   nclue=0; clueLie=-1;
 }
@@ -199,9 +209,35 @@ static void clueText(char*b,Clue c){
   else { int n=0; while(n<SAYN&&SAY[c.q][by][n]) n++; t=SAY[c.q][by][(hash(tale.var,c.q,by)+k)%n]; }
   fmt(b,0,t,c.n,c.a); }
 
+// Na papierze zostaje ślad po tym, co autor nosił. Ślady są zawsze prawdziwe, także na kłamliwej kartce.
+static const char*const HAND[4][2]={
+  {"Litery są wydrapane rylcem i natarte sadzą.","Litery wciśnięto w papier rylcem, czuć je pod palcem."},
+  {"W rogu odcisnęła się okrągła koperta kompasu.","Na odwrocie jest odrysowany kompas i drobna róża wiatrów."},
+  {"Papier jest tłusty i pachnie oliwą.","Tłusta plama oliwy przeszła na drugą stronę kartki."},
+  {"W zgięciach siedzi skalny pył, a brzeg zgniótł obuch młotka.","Na odwrocie widać okrągły ślad po młotku."}};
+static int mayWrite(Clue c,int r,int goneToo){   // czy osoba r mogła uczciwie napisać takie zdanie
+  if(c.q<Q_FELLR&&r==c.n) return 0;              // o sobie nikt nie pisze jak o kimś obcym
+  if((c.q==Q_IS||c.q==Q_NOT||c.q>=Q_FELLR)&&r==c.a) return 0;
+  if(c.q>=Q_FELL&&r==tale.fell) return 0;        // sprawca o zawale milczy albo kłamie
+  if(c.q==Q_GONE) return tale.late[r]==2;        // zawrócenie widział ten, kto pisał najdłużej z pozostałych
+  if(c.q==Q_AT||c.q==Q_NOTAT){ int d=0; while(d<4&&(d==tale.gone||tale.place[d]!=c.a)) d++; return tale.late[r]>tale.late[d&3]&&!(goneToo&&tale.late[d&3]==2); }      // kto leży, już nie pisze
+  return 1; }
+// Kartka, która zdradza, kto ma powód kłamać. Pisze ją ktoś trzeci, zawsze prawdę, bez imion.
+static const char*const BOND[6]={
+  "Osoba, która nosi {t}, wie, kto zasypał przejście, i nie powie. Mówi tylko, że ten ktoś wyciągnął ją kiedyś z wody i że teraz są kwita.",
+  "Pytaliśmy osobę, która nosi {t}, kogo widziała przy stemplach. Odpowiedziała, że rodziny się nie wydaje. Więcej nie pytaliśmy.",
+  "Osoba, która nosi {t}, czyta nasze kartki pod światło. Boi się, że ktoś napisał prawdę o zawale. Nie o siebie się boi.",
+  "Po zawale osoba, która nosi {t}, długo z kimś szeptała. Potem poprosiła o papier. Nikt nie zapytał, co chce napisać.",
+  "Osoba, która nosi {t}, dała komuś słowo jeszcze na górze: cokolwiek się stanie, jedno drugiego nie wyda. No i się stało.",
+  "Osoba, która nosi {t}, wie o zawale więcej, niż mówi. Zapytana wprost, zaczyna wypytywać o zdrowie."},
+*const GUILT[2]={"Osoba, która nosi {t}, najgłośniej szuka winnego zawału. Szuka wszędzie, tylko nie u siebie.","Osoba, która nosi {t}, myje ręce trzeci raz. Pył z zawału dawno zszedł, a wody mamy tyle, co w kałużach."},
+*const GUILT_AIM[4]={"Osoba, która nosi {t}, powtarza, że Artefakt musi zostać na dole. O zawał nikt jej nie pyta, a ona i tak odpowiada.","Osoba, która nosi {t}, prosi, żeby nie pisać o zawale. Mówi, że przejrzy kartki i sama wszystko przepisze na czysto.",
+  "Osoba, która nosi {t}, odkąd runął strop, przeprasza kogoś przez sen. Rano mówi, że nic jej się nie śniło.","Osoba, która nosi {t}, pisze drugą noc z rzędu. Gdy ktoś podejdzie, zasłania kartkę ręką i mówi o pogodzie."};
+static const char*bondText(void){ int h=hash(tale.var,3,66); return tale.liar!=tale.fell?BOND[(h&0xffff)%6]:(h&0xffff)%3?GUILT[h&1]:GUILT_AIM[tale.aim]; }
+
 // ── notatki ──
-enum {K_NONE,K_SIGN,K_DOOR,K_CLUE,K_TALE,K_ENT,K_GAS};
-static struct {char s[304]; u32 learn; int read; u8 kind,ck,cn,ca;} paper[NOTES];      // glife leżącej notatki lub mapy = numer (od 1)
+enum {K_NONE,K_SIGN,K_DOOR,K_CLUE,K_TALE,K_ENT,K_GAS,K_BOND};
+static struct {char s[304]; u32 learn; int read; u8 kind,ck,cn,ca,hand;} paper[NOTES];      // glife leżącej notatki lub mapy = numer (od 1); hand: czyj ślad jest na papierze (przedmiot + 1, 0: nie widać)
 static int entId,lieId;                           // entId: notatka przy wejściu; lieId: kartka, która kłamie
 static u8 sketch[N],anySketch,chartOn[8];         // chartOn: mapy obejrzane i niespalone
 // Zapiski: pisze je jedna osoba, ta, która zawróciła, więc końcówki zawsze zgadzają się z jej płcią. Nie wymieniają imion i nie kłamią.
@@ -279,34 +315,41 @@ static void fillStory(void){                       // po wygenerowaniu jaskini: 
   // kartki z ludźmi leżą tam, dokąd da się dojść bez tajemnych przejść; w razie potrzeby dokładamy kartek
   makePuzzle();
   int nreg=nnote-(entId?1:0),pos[NOTES]; for(int i=0;i<NOTES;i++) pos[i]=-1; for(int i=0;i<N;i++) if(G[i]==I_NOTE) pos[glife[i]]=i;
-  int extra=3+ci(realLen/150,0,5),nf=0,np=0,el[NOTES],ne=0;       // extra: tyle kartek zostaje na zapiski, znaki, przejścia i gaz; nf: zdania o zawale; np: kartki za zawałem
+  int extra=4+ci(realLen/150,0,5),nf=0,np=0,el[NOTES],ne=0,late=clueLie>=0&&clue[clueLie].q<Q_FELL;       // late: kłamstwo o czymś innym niż zawał, ale napisane po nim; extra: tyle kartek zostaje na powód kłamstwa, zapiski, znaki, przejścia i gaz; nf: zdania o zawale; np: kartki za zawałem
   for(int k=0;k<nclue;k++) nf+=clue[k].q>=Q_FELL;
- 
+  nf+=late;
   for(int id=1;id<=nreg;id++) if(pos[id]>=0&&veil[pos[id]]<2){ el[ne++]=id; np+=past_[pos[id]]; }
   if(entId&&nnote>nreg){ for(int i=0;i<N;i++) if(G[i]==I_NOTE&&glife[i]==entId) glife[i]=NOTES-1; }                 // wejściowa na koniec numeracji, po dołożeniu
-  for(int t=0;t<600&&(ne<nclue+2||nreg<nclue+extra||(np<nf+2&&t<300))&&nreg<NOTES-2;t++){ int over=np<nf+2&&t<300; int i=spot(rf()<.5f?1:2,(int)(rf()*realLen*.85f)); if(i<0) i=spot(0,-1);
+  for(int t=0;t<600&&(ne<nclue+2||nreg<nclue+extra||(np<nf+3&&t<300))&&nreg<NOTES-2;t++){ int over=np<nf+3&&t<300; int i=spot(rf()<.5f?1:2,(int)(rf()*realLen*.85f)); if(i<0) i=spot(0,-1);
     if(over&&t>=200){ int a=rnd()%N; for(int k=0;k<N;k++){ i=(a+k)%N; if(past_[i]&&bare(i)&&!crack[i]) break; } }      // za zawałem bywa ciasno
     if(i<0||veil[i]>1||!bare(i)||(over&&!past_[i])) continue; np+=past_[i]; item(i,I_NOTE); glife[i]=++nreg; pos[nreg]=i; el[ne++]=nreg; }
   if(entId){ for(int i=0;i<N;i++) if(G[i]==I_NOTE&&glife[i]==NOTES-1) glife[i]=nreg+1; entId=nreg+1; }
   nnote=nreg+(entId?1:0);
-  for(int id=1;id<=nnote;id++){ paper[id].learn=0; paper[id].read=0; paper[id].kind=K_NONE; paper[id].ck=paper[id].cn=paper[id].ca=0; }
+  for(int id=1;id<=nnote;id++){ paper[id].learn=0; paper[id].read=0; paper[id].kind=K_NONE; paper[id].ck=paper[id].cn=paper[id].ca=paper[id].hand=0; }
   if(entId){ paper[entId].kind=K_ENT; const char*t=ENTRY[tale.why][tale.var>>9&1],*h=t; while(h[0]!='{') h++; char*b=paper[entId].s; int k=0; for(;t<h;t++) b[k++]=*t; k=cat(b,k,HINT[trait]); cat(b,k,h+3); }
   for(int k=ne-1;k>0;k--){ int j=rnd()%(k+1),t=el[k]; el[k]=el[j]; el[j]=t; }
-  // o zawale pisano już za nim; resztę po kolei: kto co nosi, dalej kto został, a kto zawrócił
+  // o zawale pisano już za nim, a kłamać też nie było przedtem po co; resztę po kolei: kto co nosi, dalej kto został, a kto zawrócił
   for(int q=0;q<QN;q++) for(int k=0;k<4;k++) told_[q][k]=0;
   int ord[CLUE_MAX],m_=nclue<ne?nclue:ne,o_=0; if(nf>m_) nf=m_;
-  for(int q=0;q<3;q++) for(int k=0;k<nclue;k++) if((clue[k].q>=Q_FELL?0:clue[k].q<=Q_NOT?1:2)==q) ord[o_++]=k;
+  for(int q=0;q<3;q++) for(int k=0;k<nclue;k++) if((clue[k].q>=Q_FELL||(late&&k==clueLie)?0:clue[k].q<=Q_NOT?1:2)==q) ord[o_++]=k;
   for(int k=0;k<nf;k++) for(int j=k;j<ne;j++) if(past_[pos[el[j]]]){ int t=el[k]; el[k]=el[j]; el[j]=t; break; }
-  { int left=0,j=nf; for(int k=m_;k<ne;k++) left+=past_[pos[el[k]]]; while(j<m_&&!past_[pos[el[j]]]) j++; if(!left&&j<m_&&m_<ne){ int t=el[j]; el[j]=el[m_]; el[m_]=t; } }     // choć jedna kartka za zawałem zostaje na zapiski
+  for(int a=0;a<2;a++){ int left=0,j=nf,z=m_; for(int k=m_;k<ne;k++) left+=past_[pos[el[k]]]; while(j<m_&&!past_[pos[el[j]]]) j++; while(z<ne&&past_[pos[el[z]]]) z++; if(left<2&&j<m_&&z<ne){ int t=el[j]; el[j]=el[z]; el[z]=t; } }     // za zawałem zostają dwie kartki: na zapisek i na tę o powodzie kłamstwa
   spread(el+nf,m_-nf,pos);
   lieId=0; for(int k=0;k<m_;k++){ int id=el[k]; Clue c=clue[ord[k]]; paper[id].kind=K_CLUE; paper[id].ck=c.q; paper[id].cn=c.n; paper[id].ca=c.a; clueText(paper[id].s,c); if(ord[k]==clueLie) lieId=id; }
+  { int goneToo=0,twin=0; for(int k=0;k<nclue;k++) goneToo|=clue[k].q==Q_GONE&&k!=clueLie;                       // ślady autorów; kto skłamał, ten napisał też choć jedną prawdziwą kartkę, jeśli się da
+    if(lieId) paper[lieId].hand=tale.liar+1;
+    for(int a=0;a<2;a++) for(int k=0;k<m_;k++){ int id=el[k],c_=0,w[4]; if(id==lieId||paper[id].hand) continue; Clue c=clue[ord[k]];
+      if(!a){ if(!twin&&mayWrite(c,tale.liar,goneToo)){ twin=1; paper[id].hand=tale.liar+1; } continue; }
+      for(int r=0;r<4;r++) if(mayWrite(c,r,goneToo)) w[c_++]=r; if(c_) paper[id].hand=w[hash(tale.var,id,68)%c_]+1; } }
   int gasN=0; for(int i=0;i<N;i++) gasN+=gas[i];
   u32 want=usedSigns&~lex; int dk=0,dn[2]={0,0},rest[NOTES],nr=0,tales[NOTES],nt=0;
   for(int id=1;id<=nreg;id++) if(paper[id].kind!=K_CLUE&&pos[id]>=0) rest[nr++]=id;
   spread(rest,nr,pos); int keepT=nr>5?3:nr>2?2:nr>1; for(int k=0;k<keepT;k++){ int j=keepT>1?k*(nr-1)/(keepT-1):nr/2; paper[rest[j]].kind=K_TALE; }     // pierwsza, ostatnia i środkowa kartka to zawsze zapiski
-  for(int side=0;side<2;side++){ int have=0,c=-1; for(int k=0;k<nr;k++) if(past_[pos[rest[k]]]==side){ c=rest[k]; have|=paper[c].kind==K_TALE; } if(!have&&c>=0) paper[c].kind=K_TALE; }     // i po obu stronach zawału
+  { int b=-1; for(int k=0;k<nr;k++) if(past_[pos[rest[k]]]&&(b<0||paper[rest[k]].kind!=K_TALE||paper[b].kind==K_TALE)) b=rest[k]; if(b<0&&nr) b=rest[nr-1];
+    if(b>=0&&lieId){ int w[4],n=0; for(int r=0;r<4;r++) if(r!=tale.liar&&r!=tale.fell) w[n++]=r; paper[b].kind=K_BOND; paper[b].hand=w[hash(tale.var,4,66)%n]+1; fmt(paper[b].s,0,bondText(),0,tale.liar); } }
+  for(int side=0;side<2;side++){ int have=0,c=-1; for(int k=0;k<nr;k++) if(past_[pos[rest[k]]]==side&&paper[rest[k]].kind!=K_BOND){ c=rest[k]; have|=paper[c].kind==K_TALE; } if(!have&&c>=0) paper[c].kind=K_TALE; }     // i po obu stronach zawału
   for(int k=nr-1;k>0;k--){ int j=rnd()%(k+1),t=rest[k]; rest[k]=rest[j]; rest[j]=t; }
-  for(int q=0;q<nr;q++){ int id=rest[q]; float luck=rf(); if(paper[id].kind==K_TALE){ tales[nt++]=id; continue; }
+  for(int q=0;q<nr;q++){ int id=rest[q]; float luck=rf(); if(paper[id].kind==K_BOND) continue; if(paper[id].kind==K_TALE){ tales[nt++]=id; continue; }
     if(gasN){ gasN=0; paper[id].kind=K_GAS; cat(paper[id].s,0,GAS_[tale.var>>13&3]); continue; }          // gdzie zalega gaz, tam ktoś zdążył o nim napisać
     if(want){ int z; do z=rnd()%ZN_; while(!(want>>z&1)); if(!SG[z].note) z--; paper[id].learn=pairOf(z); want&=~pairOf(z); paper[id].kind=K_SIGN;
       fmt(paper[id].s,0,SG[z].alt&&(tale.var>>z&1)?SG[z].alt:SG[z].note,0,0); continue; }
@@ -321,7 +364,7 @@ static void fillStory(void){                       // po wygenerowaniu jaskini: 
   heard=0; for(int r=0;r<5;r++) ans[r]=-1; for(int k=0;k<8;k++) chartOn[k]=0;
 }
 static void readNote(int id){
-  if(id<1||id>nnote) return; char b[320]; int k=cat(b,0,"„"); k=cat(b,k,paper[id].s); cat(b,k,"”"); say(b,3);
+  if(id<1||id>nnote) return; char b[320]; int k=cat(b,0,"„"); k=cat(b,k,paper[id].s); k=cat(b,k,"”"); if(paper[id].hand){ k=cat(b,k," "); cat(b,k,HAND[paper[id].hand-1][hash(tale.var,id,69)&1]); } say(b,3);
   if(paper[id].kind==K_CLUE&&paper[id].ck<Q_FELLR) heard|=1<<paper[id].cn;
   lastRead=id; learn(paper[id].learn); paper[id].read=1; }
 static int suspect(void){ return nbag&&sel<nbag&&bag[sel].k==I_READ&&reach(sel)?bag[sel].life:lastRead; }   // wybrana w plecaku, a gdy to nie kartka, ostatnio przeczytana
