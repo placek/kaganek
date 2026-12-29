@@ -15,6 +15,8 @@ const START=([s,c,len=200])=>{const X=kaganek;if(X.get(5)==1){X.act(16);X.act(20
  await run(()=>kaganek.act(10));await shot('krotki',560,15,11);
  await run(()=>{const X=kaganek;X.act(10);X.t_set(3,0);X.t_set(2,2);X.t_set(1,56393)});await shot('grzyb',560,15,11);
  await run(()=>{const X=kaganek;X.t_set(4,0);X.t_set(3,0);X.t_set(8,15);X.t_set(1,56393)});await shot('oczy',560,15,11);
+ for(const[n,o,g]of[['lampka',0,0],['grzyb',0,2],['krysztal',2,0]]){await go('zebro',30640,500);      // te same skały w trzech światłach
+  if(o||g)await run(([o,g])=>{const X=kaganek,N=288*220,u=k=>new Uint8Array(X.memory.buffer,X.t_ptr(k),N),T=u(0);X.t_set(4,0);X.t_set(3,0);for(const d of[1,-1,288,-288,290,-290,3,-3])if([1,2,3,5].includes(T[30640+d])){if(o)u(1)[30640+d]=o;else u(2)[30640+d]=g}X.t_set(1,30640)},[o,g]);await shot('barwa_'+n,560,15,11,-1,1)}
  await go('m23',20099);await run(()=>{const X=kaganek;X.act(55);X.act(3)});await shot('snop',900,27,11,6,0);
  await q.keyboard.press('Minus');await run(()=>kaganek.set_mem(1));await go('m23',20099,300);await run(()=>{const X=kaganek;const r=new Int32Array(X.memory.buffer,X.t_ptr(5),X.t_n(0)).slice(),n=r.length;X.act(12);X.act(16);X.act(20);X.act(74);X.t_set(4,0);X.t_set(3,1);for(let k=n*.2|0;k<(n*.5|0);k++){X.t_set(0,300);X.t_set(1,r[k])}});await shot('szkic',1400,43,13,-9,4);await run(()=>kaganek.set_mem(0));await q.keyboard.press('Equal');
  await go('m57',36340);await run(()=>{for(const a of[8,4,4,4])kaganek.act(a)});await shot('ogien',900,21,13);

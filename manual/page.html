@@ -174,6 +174,9 @@ footer{color:var(--cichy);font-size:15px}
 <p>Jaskinię widzisz z góry. To, co dalekie albo słabo oświetlone, pokazuje się jako <em>?</em> i bywa mylone z czymś podobnym. Podejdź z lampką, żeby mieć pewność.</p>
 <dl class="legend" id="legend"></dl>
 <p style="margin-top:1.4em">Znaki rzeczy, które można podnieść, są w rozdziale <a href="#plecak">Plecak</a>.</p>
+<h3>Skały i rośliny</h3>
+<p>Skały leżą warstwami, a każda jaskinia ma ich kilka. Porosty są wybredne: jedne rosną tylko na wapieniu, gipsie i marmurze, inne tylko na skałach, w których wapnia brak. Pnącza i korzenie też mają swoje gatunki. Nazwę poznasz, gdy wskażesz pole w dobrym świetle. Każdy gatunek jest tak samo suchy i pali się tak samo.</p>
+<dl class="legend" id="rocks"></dl>
 <h3>Szkic z pamięci</h3>
 <p>Barwy ma tylko to, na co pada światło. Odwiedzone miejsca zostają w ciemności jako rysunek kredą: obrys, kreskowana skała i znaki rzeczy, które udało ci się rozpoznać. Gdzie linia się urywa, tam jeszcze nie było widać, co jest dalej. Pamięć mapy włącza się na ekranie początkowym, a <kbd>M</kbd> chowa szkic w czasie wyprawy.</p>
 <p>Szkic pamięta to, co widziałeś ostatnio. Jeśli coś spłonie albo zawali się za twoimi plecami, dowiesz się o tym dopiero, gdy tam wrócisz ze światłem.</p>
@@ -191,6 +194,13 @@ footer{color:var(--cichy);font-size:15px}
 <figure><img src="@@IMG:krotki@@" width="560" height="760" loading="lazy" alt="Ta sama sala, oświetlona o połowę bliżej."><figcaption>Skręcony knot. Widać o wiele bliżej, ale oliwy ubywa wolniej, a iskry są rzadsze.</figcaption></figure>
 <figure><img src="@@IMG:grzyb@@" width="560" height="760" loading="lazy" alt="Ta sama sala bez lampki, słaby zielony blask wokół gracza."><figcaption>Świecący grzyb w plecaku. Sięga tylko najbliższych pól, za to nie kosztuje oliwy.</figcaption></figure>
 <figure><img src="@@IMG:oczy@@" width="560" height="760" loading="lazy" alt="Ta sama sala po ciemku, najbliższe pola widać szaro."><figcaption>Oczy przywykłe do ciemności. Najbliższe pola, szaro.</figcaption></figure>
+</div>
+<h3>Barwa zależy od światła</h3>
+<p>Skała i roślina oddają tylko te barwy, które do nich docierają. W płomieniu jest dużo czerwieni i mało błękitu, więc piaskowiec aż świeci, a łupek robi się bury. Przy grzybie jest odwrotnie: czerwone rzeczy niemal gasną. Dwie skały, których nie odróżnisz w jednym świetle, w innym mogą nie mieć ze sobą nic wspólnego.</p>
+<div class="four" style="grid-template-columns:repeat(3,minmax(0,1fr));margin:1.6em 0 2.6em">
+<figure><img src="@@IMG:barwa_lampka@@" width="560" height="760" loading="lazy" alt="Komora z kilku skał w ciepłym świetle lampki."><figcaption>Lampka</figcaption></figure>
+<figure><img src="@@IMG:barwa_grzyb@@" width="560" height="760" loading="lazy" alt="Ta sama komora w zielonym świetle grzybów, czerwone rzeczy są prawie czarne."><figcaption>Świecące grzyby</figcaption></figure>
+<figure><img src="@@IMG:barwa_krysztal@@" width="560" height="760" loading="lazy" alt="Ta sama komora w różowym świetle kryształów, zielone rzeczy są ciemne."><figcaption>Kryształy</figcaption></figure>
 </div>
 <h3>Na ile starcza</h3>
 <div id="bars"></div>
@@ -281,6 +291,7 @@ footer{color:var(--cichy);font-size:15px}
 <p>Wyprawa zapisuje się sama. Możesz zamknąć kartę, a na ekranie początkowym wrócisz do miejsca, w którym stoisz. Zapis znika, gdy wyprawa się kończy albo gdy zaczniesz nową.</p>
 <p>Trwającą wyprawę możesz też przekazać: <kbd>L</kbd> albo <em>Przekaż</em> w pomocy tworzy link. Kto go otworzy, na innym urządzeniu lub u siebie, stanie dokładnie tam, gdzie ty, z tym samym plecakiem i dziennikiem. Od tej chwili obie wyprawy toczą się osobno. Twoja przerwana wyprawa nie przepadnie, gdy otworzysz cudzy link: na ekranie początkowym wybierzesz jedną albo drugą.</p>
 <p>Czasem nowa wersja gry zmienia jaskinie. Wyprawa i link z poprzedniej już się wtedy nie otworzą, a gra o tym powie. Trofea i poznane znaki zostają.</p>
+<p>Co się zmieniło w kolejnych wersjach, pokaże numer wersji: naciśnij go na ekranie początkowym albo w pomocy.</p>
 </div><div>
 <h3 style="margin-top:.6em">Ekran początkowy</h3>
 <table class="keys"><tbody>
@@ -300,12 +311,15 @@ footer{color:var(--cichy);font-size:15px}
 {const $=i=>document.getElementById(i),BR='#54452f',FL='#3a3022';
 // znak, tło, barwa, opis; dwa znaki to dwa sąsiednie pola
 $('legend').innerHTML=[
-['@','#17130f','#fbf1c7','ty; szare <em>@</em> to ktoś, kto tu został'],['##','#5a4a33','#a08a63','skała'],['.`',FL,'#bdae93','dno i drobny rumosz, chodzi się po nich tak samo'],['&&','#5e4e39','#d5c4a1','zawał, do odgarnięcia'],
-['":','#33372b','#b3c1a0','suche porosty'],['§§','#36402b','#a9bf5c','pnącza, zasłaniają widok'],['╥╥','#4b3826','#e3a06a','stemple, trzymają strop'],['╨',FL,'#e3a06a','złamany stempel, warto obejrzeć'],['%%','#53331a','#e08a22','suche korzenie, zamykają przejście, dopóki ich nie spalisz'],['~~','#16120f','#c4621b','rozlany olej'],
+['@','#17130f','#fbf1c7','ty; szare <em>@</em> to ktoś, kto tu został'],['#═','#5a4a33','#a08a63','skała; każdy rodzaj ma własny rysunek i barwę'],['.`',FL,'#bdae93','dno i drobny rumosz, chodzi się po nich tak samo'],['&&','#5e4e39','#d5c4a1','zawał, do odgarnięcia'],
+['":','#33372b','#b3c1a0','suche porosty, kilka gatunków'],['§ʃ','#36402b','#a9bf5c','pnącza różnych gatunków, zasłaniają widok'],['╥╥','#4b3826','#e3a06a','stemple, trzymają strop'],['╨',FL,'#e3a06a','złamany stempel, warto obejrzeć'],['%ξ','#53331a','#e08a22','suche korzenie różnych drzew, zamykają przejście, dopóki ich nie spalisz'],['~~','#16120f','#c4621b','rozlany olej'],
 ['~≈','#3f7f6a','#a8d8b8','woda do kostek; podwójna fala to woda po pas albo głębia'],['^‼','#5a1f10','#fabd2f','ogień'],[":'",'#443728','#ebdbb2','pył z kruchego stropu'],['┼',FL,'#fabd2f','szczelina, luźny kamień'],
 ['<','#ebdbb2','#1d2021','wyjście, wpada przez nie dzień'],['x*',FL,'#fe8019','ognisko zgaszone i płonące'],['♦','#40303a','#d3869b','kryształ wrośnięty w skałę'],['▌','#5a4a33','#fbf1c7','tafla miki'],
 ['Ψ△','#2b231a','#fe8019','znaki na skale'],['+*','#141f26','#a9c4c0','błędny ognik, unosi się nad dnem'],["''",FL,'#7c6f64','popiół, już się nie zapali'],['?',FL,'#a89984','coś tam jest, ale nie widać co']
 ].map(([g,b,f,t])=>`<div><dt aria-hidden="true">${[...(g.length<2?g+' ':g)].map(c=>`<i style="${c==' '?'':`background:${b};color:${f}`}">${c=='▌'?'<span style="width:55%;height:100%;justify-self:start;background:#fbf1c7"></span>':c.replace('<','&lt;').replace('&&','&amp;')}</i>`).join('')}</dt><dd>${t}</dd></div>`).join('');
+
+$('rocks').innerHTML=[['##','#5f5440','#c9b48a','wapień'],['▒░','#7a4526','#c8713a','piaskowiec'],['══','#4c5340','#b3b07a','łupek'],['║┃','#4a3a26','#b98d4d','bazalt'],['⁙∷','#5e4930','#c09a63','zlepieniec, pełen otoczaków'],['╲╳','#77643f','#dcbd7c','gips'],['≀∫','#67503a','#d0a274','żyłkowany marmur'],['▚▞','#515130','#8f8f48','łuskowaty serpentynit']
+].map(([g,b,f,t])=>`<div><dt aria-hidden="true">${[...g].map(c=>`<i style="background:${b};color:${f}">${c}</i>`).join('')}</dt><dd>${t}</dd></div>`).join('');
 
 const top_=@@SHROOM_TURNS@@;
 $('bars').innerHTML=[['Świecący grzyb',@@SHROOM_TURNS@@,'#8ec07c','gaśnie powoli od zerwania; świeci, gdy nie masz ognia'],['Ognisko',@@PIT_TURNS@@,'#fe8019','stoi w miejscu, trzeba je podpalić'],['Pełna lampka',@@FUEL_MAX@@,'#fabd2f','przy zwykłym knocie'],['Pochodnia',@@TORCH_TURNS@@,'#fe8019','od podpalenia; płonącej nie zabierzesz'],['Flakonik oliwy',@@FUEL_FLASK@@,'#fabd2f','tyle dolewa do lampki'],['Płonąca mapa',@@MAP_TURNS@@,'#d65d0e',''],['Płonąca kartka',@@NOTE_TURNS@@,'#d65d0e','']]

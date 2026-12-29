@@ -3,12 +3,14 @@
 - `core.c` – rdzeń (C → wasm32, bez libc): tury, ogień, plecak, pole widzenia, światło, interfejs, malowanie pikseli
 - `gen.c` – generator jaskiń, włączany do `core.c`; na górze pliku opis kolejnych kroków
 - `story.c` – słownik znaków (`SG`), zagadka o czwórce (`makeTale()`, `placeCrew()`, `makePuzzle()`), notatki (`fillStory()`), mapy (`readMap()`), włączany do `core.c`
+- `teren.c` – rodzaje skał i gatunki roślin: barwa, znaki i nazwy, włączany do `core.c`
+- `news.c` – lista zmian, którą otwiera numer wersji, włączany do `core.c`
 - `trophy.c` – arkusz zagadki, rozstrzygnięcie po wyjściu i Trofea, włączany do `core.c`
 - `save.c` – zapis wyprawy: różnice wobec stanu z wejścia, ściśnięte do kilkuset–paru tysięcy znaków, włączany do `core.c`
-- `VERSION` – numer wersji, który pokazują gra i instrukcja; podnosi się go przy każdej zmianie, która idzie na stronę
+- `VERSION` – numer wersji, który pokazują gra i instrukcja; podnosi się go przy każdej zmianie, która idzie na stronę, i dopisuje na górze `NEWS` w `news.c`, co zauważy gracz (pilnuje tego `ui-test.mjs`)
 - `page.html` – powłoka: klawisze, atlasy znaków i kresek szkicu, powiększenie mapy, schematy barw; `build.sh` wkleja do niej wasm i czcionkę i tworzy `index.html`
 - `manual/page.html` – instrukcja dla gracza; `build.sh` robi z niej `instrukcja.html` obok gry. Liczby w `@@NAZWA@@` pochodzą z `#define` w `core.c`, więc zmiana stałej zmienia też instrukcję. Obrazy (`manual/*.webp`) robi z silnika `manual/shots.cjs`
-- `iosevka.woff2` – podzbiór Iosevki Medium 34.9.2 (SIL OFL 1.1, zob. `iosevka-LICENSE.txt`). Każdy znak na mapie pochodzi z niej; atlas kreśli sam tylko ramki i poziom oliwy. Dobór znaków idzie za Dwarf Fortress (♠ grzyb, • kamień, ♦ kryształ, ≈ głęboka woda, Ω Artefakt, ┼ przejście, ‼ ogień). Nowy znak trzeba dopisać do `CHARSET` w `core.c` i dołożyć do podzbioru: `pyftsubset Iosevka-Medium.ttf --text-file=… --flavor=woff2 --layout-features=`; `font-test.mjs` wykryje brakujący
+- `iosevka.woff2` – podzbiór Iosevki Medium 34.9.2 (SIL OFL 1.1, zob. `iosevka-LICENSE.txt`). Każdy znak na mapie pochodzi z niej; atlas kreśli sam tylko ramki i poziom oliwy. Dobór znaków idzie za Dwarf Fortress (♠ grzyb, • kamień, ♦ kryształ, ≈ głęboka woda, Ω Artefakt, ┼ przejście, ‼ ogień). Nowy znak musi mieć w Iosevce szerokość jednego pola (inaczej atlas go utnie); trzeba go dopisać do `CHARSET` w `core.c` i dołożyć do podzbioru: `pyftsubset Iosevka-Medium.ttf --text-file=… --flavor=woff2 --layout-features=`; `font-test.mjs` wykryje brakujący
 - `*-test.mjs` – testy w Node, `./test.sh` uruchamia je wszystkie naraz; każdy opisuje w pierwszej linii, czego pilnuje. `robust-test.mjs` gra losowo w oknach każdej wielkości i sprawdza, czy oszczędne malowanie daje to samo, co malowanie od zera
 
 Budowanie: `./build.sh` (clang, wasm-ld, python3 — wszystkie z `shell.nix`, raz `direnv allow`).
@@ -46,6 +48,12 @@ Zawały (`&`) leżą też od początku: przewężenie na trasie głównej i kilk
 Trofea: każdy wyniesiony Artefakt dostaje wygląd wyliczony z ziarna i długości (`artName()`) i trafia na listę razem z tym, które odpowiedzi w zagadce były trafne (`kaganek.trofea`; układ bitów wyniku opisuje początek `trophy.c`). `marks()` pokazuje to pytanie po pytaniu, ale nie zdradza samych odpowiedzi. Trofea sprzed wersji 1.9 znają tylko ogólny wynik i taki opis zostaje przy nich. Lista tylko rośnie: przed zapisem `trophies()` w `page.html` łączy ją z tym, co już leży w przeglądarce, a powtórzona wyprawa zostawia lepszy wynik. Druga karta tego ekranu pokazuje poznane znaki.
 Strony świata: `north` mówi, gdzie na ekranie jest północ; losuje ją ziarno, osobno dla każdej jaskini. Napisy i kartki podają prawdziwe strony świata (`worldDir()`), a znaki ☆ ☼ ◓ ◒ tylko je nazywają. Kompas (`needle`) leży zawsze przy jednym z ciał, nigdy przy najgłębszym. Niesiony, w świetle i nie głębiej niż pod dwiema warstwami, pokazuje strzałkę w rogu mapy (`northMark()`).
 Mapy z pierwszej połowy drogi są wierne, z drugiej odbite lub obrócone. Poznane znaki trzyma przeglądarka (`kaganek.slownik`, w C `lexAll`) i też ich nie usuwa. „Pamięć znaków” na ekranie startowym decyduje, czy wyprawa zaczyna się z nimi (`lex`), czy od zera.
+
+### Skały i rośliny
+
+Rodzaj skały (`lith`) i gatunek rośliny (`plant`) wylicza `layTerrain()` ze skrótu ziarna i położenia, już po generatorze i poza jego losowaniem. Dlatego nowy gatunek albo barwa nie zmienia jaskiń ani zapisów, a w regułach gry nie znaczy nic. Skały leżą skośnymi, pofalowanymi warstwami, cztery rodzaje na jaskinię. Jedna kępa to jeden gatunek, a porosty wapieniolubne nie rosną na skałach kwaśnych i odwrotnie. Tajne przejście ma skałę swojej warstwy, więc z daleka nie różni się od ściany.
+
+Barwa na ekranie to barwa rzeczy razy barwa światła, kanał po kanale (`lit_()`), z wykładnikiem 1,5 na świetle: w prawdziwym widmie płomienia czy grzyba braki są głębsze, niż pokazują trzy kanały. Tam, gdzie słabo widać, skały i gatunki zlewają się w jedno i tracą nazwy. `teren-test.mjs` sprawdza to wszystko, a także to, że żaden znak skały ani rośliny nie jest zarazem znakiem rzeczy lub napisu.
 
 ### Mapa jako szkic
 
