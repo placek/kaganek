@@ -1,4 +1,4 @@
-import fs from 'fs';
+import fs from 'fs';import{gunzipSync}from'zlib';
 // Instrukcja: zbudowana w całości, bez pustych miejsc, a każdy odnośnik ma dokąd prowadzić; wymienione klawisze działają w grze.
 const h=fs.readFileSync(process.env.MANUAL||'instrukcja.html','utf8'),page=fs.readFileSync('page.html','utf8'),core=fs.readFileSync('core.c','utf8'),bad=[];
 if(/@@/.test(h))bad.push('niewypełnione: '+h.match(/@@.{0,20}/)[0]);
@@ -10,4 +10,17 @@ for(const[,k]of page.matchAll(/Key([A-Z]):/g))if(!keys.includes(k))bad.push('ins
 const own=[...core.slice(core.indexOf('K[IN_]=')).split('}};')[0].matchAll(/\{"([^"]+)","[^"]*",(?:'(.)'|0x([0-9A-F]+))/g)].map(m=>[m[1],m[2]||String.fromCodePoint(parseInt(m[3],16))]).filter(m=>m[0]!=='stara kartka');if(own.length!==15)bad.push('nie umiem odczytać listy rzeczy z core.c');
 const row=h.split('\n').find(l=>l.startsWith("$('items')"));for(const[name,g]of own)if(!row.split('], [').some(r=>r.includes(`"${g}", "`)&&r.includes(`"${name}"`)))bad.push(`instrukcja nie zna rzeczy: ${name} (${g})`);
 const leg=h.slice(h.indexOf("$('legend')"),h.indexOf("$('bars')"));for(const w of['skała','dno','porosty','pnącza','stemple','korzenie','olej','woda','ogień','zawał','popiół','wyjście','szczelina','kryształ','ognisko','mik','znaki','ognik','strop'])if(!leg.includes(w))bad.push('legenda nie zna: '+w);
-console.log('instrukcja:',Math.round(h.length/1024),'KB, klawisze',keys.join(''));if(bad.length){console.log(bad.join('\n'));process.exit(1)}
+// Barwy: tylko z palety, więc poza schematami i wydrukiem nie ma w źródle żadnego koloru na sztywno.
+const src=fs.readFileSync('manual/page.html','utf8'),fixed=src.replace(/@media print\{[\s\S]*?\n\}/,'').match(/#[0-9a-f]{6}\b|#(?!000)[0-9a-f]{3}\b(?=[;,)}'"])/gi);if(fixed)bad.push('barwa na sztywno: '+fixed.slice(0,5));
+for(const n of['gruvbox','nord','solarized'])if(!h.includes(`'${n}':`))bad.push('instrukcja nie zna schematu '+n);
+// Obrazy: każda scena daje się ustawić i pokazuje to, co obiecuje podpis.
+const X=(await WebAssembly.instantiate(gunzipSync(Buffer.from(h.match(/Uint8Array\.from\(atob\("([^"]+)"\),c=>c\.charCodeAt\(0\)\)\]\)\.stream/)[1],'base64')))).instance.exports;
+const{SCENES,stage}=new Function(h.match(/\/\/ <<sceny[^\n]*\n([\s\S]*?)\/\/ >>/)[1]+';return{SCENES,stage}')(),used=[...h.matchAll(/data-scene="(\w+)"/g)].map(m=>m[1]),N=288*220,u8=k=>new Uint8Array(X.memory.buffer,X.t_ptr(k),N);
+if([...used].sort().join()!==Object.keys(SCENES).sort().join())bad.push('sceny i obrazy się nie zgadzają: '+used);
+X.charset();X.recolor();X.init(1,1);X.resize(1280,800,11,20);X.zoom(11,20);
+const glow={};
+for(const n of used){const s=SCENES[n];stage(X,s);for(let k=0;k<8;k++)X.frame(.1);const me=X.get(9)*288+X.get(8),T=u8(0),sum=(a,f)=>a.reduce((q,v,i)=>q+(f(v,i)?1:0),0),near=i=>Math.abs(i%288-me%288)<8&&Math.abs((i/288|0)-(me/288|0))<6,L=new Float32Array(X.memory.buffer,X.t_ptr(7),N*3);
+ glow[n]=sum(T,(_,i)=>u8(20)[i]&&L[i*3]+L[i*3+1]+L[i*3+2]>.15);const ok={woda:sum(T,(t,i)=>near(i)&&[3,4,10].includes(t))>12,ogien:sum(u8(22),v=>v>0)>2,szkic:sum(u8(16),v=>v>0)>150}[n]??true;
+ if(X.get(5)!==1||[0,13].includes(T[me])||!ok)bad.push(`obraz ${n} nie pokazuje tego, co powinien (pole ${T[me]})`)}
+if(!(glow.knot>glow.krotki&&glow.krotki>glow.grzyb&&glow.grzyb>=glow.oczy&&glow.barwa_lampka>20&&glow.barwa_grzyb>5&&glow.barwa_krysztal>5&&glow.snop>15))bad.push('światło na obrazach nie zgadza się z podpisami: '+JSON.stringify(glow));
+console.log('instrukcja: obrazów',used.length,Math.round(h.length/1024),'KB, klawisze',keys.join(''));if(bad.length){console.log(bad.join('\n'));process.exit(1)}

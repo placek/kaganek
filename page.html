@@ -15,11 +15,13 @@ canvas{display:block;width:100vw;height:100dvh;outline:none}
 <script type="module">
 // ── Schematy barw: base16, po 16 kolorów od base00 do base0F. ──
 // Własny: wklej na ekranie początkowym (Ctrl+V) dowolny plik base16 (YAML, JSON, Nix), albo w konsoli kaganek.scheme('…').
+// <<schematy: build.sh wkleja ten kawałek także do instrukcji
 const SCHEMES={
   'gruvbox':   '1d2021 3c3836 504945 665c54 bdae93 d5c4a1 ebdbb2 fbf1c7 fb4934 fe8019 fabd2f b8bb26 8ec07c 83a598 d3869b d65d0e',
   'nord':      '2e3440 3b4252 434c5e 4c566a d8dee9 e5e9f0 eceff4 8fbcbb bf616a d08770 ebcb8b a3be8c 88c0d0 81a1c1 b48ead 5e81ac',
   'solarized': '002b36 073642 586e75 657b83 839496 93a1a1 eee8d5 fdf6e3 dc322f cb4b16 b58900 859900 2aa198 268bd2 6c71c4 d33682',
 };
+// >>
 const $=i=>document.getElementById(i),cv=$('cv'),ctx=cv.getContext('2d',{alpha:false}),dec=new TextDecoder();
 const calm=+matchMedia('(prefers-reduced-motion:reduce)').matches;
 const {instance}=await WebAssembly.instantiate(Uint8Array.from(atob("@@WASM@@"),c=>c.charCodeAt(0)));
@@ -68,6 +70,7 @@ function scheme(text){                       // rozpoznaje base00…base0F w dow
 const cycle=d=>{const k=Object.keys(SCHEMES);paint(k[(k.indexOf(cur)+d+k.length)%k.length]);note('Własny schemat base16 wkleisz tu przez Ctrl+V.')};
 
 // Atlas: przeglądarka raz rysuje maski znaków. Na mapie każdy znak pochodzi z Iosevki (map=1); tylko ramki i paski interfejsu kreślimy sami, żeby stykały się bez szczelin.
+// <<znaki: jw.
 const ARMS={'─':10,'│':5,'┌':6,'┐':12,'└':3,'┘':9,'├':7,'┤':13,'┬':14,'┴':11};   // bity: góra1 prawo2 dół4 lewo8
 function atlas(map,cw,ch){
   const chars=[...str(X.charset())],a=document.createElement('canvas');a.width=cw;a.height=ch;
@@ -97,6 +100,7 @@ function strokes(cw,ch){
     c.lineWidth=lw;if(s<2){arcs();c.stroke()}
     if(s>2)for(const far of[0,1]){const w=(rnd()*.8+.3)*ch/20,f=1+(rnd()*2|0),L=s==3?ch:cw,E=(s==3?cw:ch);c.beginPath();for(let k=0;k<=12;k++){const t=k/12,o=e+w*Math.sin(Math.PI*t*f)**2,p=far?E-o:o;s==3?c.lineTo(p,t*L):c.lineTo(t*L,p)}c.stroke()}
     const d=c.getImageData(0,0,cw,ch).data;for(let i=0;i<cw*ch;i++)out[n*cw*ch+i]=d[i*4+3]*(.72+.28*rnd());n++}}   // kreda sypie się nierówno
+// >>
 
 const ZOOM=[.4,.5,.62,.75,.87,1,1.2,1.45,1.75,2.1,2.5];let zi=5,uiH=20;   // powiększenie dotyczy tylko mapy
 function zoom(d){zi=Math.max(0,Math.min(ZOOM.length-1,zi+d));const ch=Math.max(6,Math.min(128,Math.round(uiH*ZOOM[zi]))),cw=Math.max(4,Math.min(72,Math.round(ch*.55)));atlas(1,cw,ch);strokes(cw,ch);X.zoom(cw,ch);store('kaganek.zoom',zi)}
@@ -117,7 +121,7 @@ for(let i=1;i<10;i++)KEY['Digit'+i]=KEY['Numpad'+i]=20+i;
 const held=new Map(),inp=$('inp');            // przytrzymany kierunek lub czekanie powtarza się w stałym tempie
 const putSeed=s=>{const b=new Uint8Array(mem.buffer,X.seed_ptr(),16);b.fill(0);[...s.toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,12)].forEach((c,i)=>b[i]=c.charCodeAt(0))};
 let heard=['',''],hurt=0,alarm=0,dazed=0,walking=false,nextWalk=0;
-const guide=()=>open('instrukcja.html','_blank');   // obok gry; osobna karta, żeby nie przerwać wyprawy
+const guide=()=>open('instrukcja.html'+(ram['kaganek.barwy']||location.protocol==='file:'?'?barwy='+SCHEMES[cur].replace(/#/g,'').replace(/ /g,'-'):''),'_blank');   // obok gry; osobna karta, żeby nie przerwać wyprawy. Barwy bierze z pamięci przeglądarki, a gdy ta ich nie przekaże, z adresu
 function act(a){
   if(a===92)return guide();if(a===95)return share();if(a===99)return open('https://github.com/placek/kaganek','_blank','noopener');
   if(a===17||a===18)return zoom(a===17?1:-1);

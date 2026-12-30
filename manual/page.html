@@ -1,12 +1,24 @@
 <!DOCTYPE html>
 <html lang="pl"><head><meta charset="utf-8">
 <title>Kaganek: instrukcja</title>
-<meta name="claude:search" content="Instrukcja do gry Kaganek (po polsku): cel wyprawy, sterowanie klawiaturą i dotykiem, legenda znaków na mapie, światło i ciemność, plecak, zagrożenia, notatki, znaki i zagadka. Ciemna strona w kroju Iosevka z obrazami z gry.">
+<meta name="claude:search" content="Instrukcja do gry Kaganek (po polsku): cel wyprawy, sterowanie klawiaturą i dotykiem, legenda znaków na mapie, światło i ciemność, plecak, zagrożenia, notatki, znaki i zagadka. Strona w kroju Iosevka, w schemacie barw wybranym w grze, z obrazami rysowanymi przez silnik gry.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<script>
+// Barwy te same, co w grze: schemat wybrany na ekranie początkowym leży w pamięci przeglądarki. Zmiana w drugiej karcie widać tu od razu.
+@@SCHEMATY@@
+let PAL,fromUrl=(new URLSearchParams(location.search).get('barwy')||'').split('-');
+function dress(){
+  const get=k=>{try{return localStorage.getItem(k)}catch{return null}},ok=p=>p.length===16&&p.every(h=>/^[0-9a-f]{6}$/i.test(h)),list=s=>(s||'').replace(/#/g,'').split(' '),name=get('kaganek.barwy');
+  PAL=[fromUrl,name==='własny'?list(get('kaganek.wlasny')):list(SCHEMES[name]),list(SCHEMES.gruvbox)].find(ok);
+  const st=document.documentElement.style,rgb=h=>[0,2,4].map(i=>parseInt(h.slice(i,i+2),16)),lum=h=>rgb(h).reduce((a,c,i)=>a+c*[.3,.55,.15][i],0),day=lum(PAL[0])>lum(PAL[7]);
+  PAL.forEach((h,i)=>st.setProperty('--c'+i.toString(16),'#'+h));st.setProperty('--mrok',day?'100%':'47%');st.colorScheme=day?'light':'dark';
+  const b=rgb(PAL[13]),m=lum(PAL[13]);st.setProperty('--sea',`rgb(${b.map(c=>Math.max(0,Math.min(255,m+(c-m)*2.6|0)))})`)}      // morze ma odcień błękitu z palety, tylko mocniejszy, tak jak w grze
+dress();
+</script>
 <style>
-/* Źródło instrukcji. build.sh wkleja czcionkę i obrazy, a liczby w podwójnych małpach bierze z #define w core.c. */
+/* Źródło instrukcji. build.sh wkleja czcionkę, silnik i kod wspólny z page.html, a liczby w podwójnych małpach bierze z #define w core.c. Barwy: tylko --c0…--cf, czyli base00…base0F. */
 @font-face{font-family:Iosevka;src:url(data:font/woff2;base64,@@FONT@@) format("woff2")}
-:root{color-scheme:dark;--noc:#0b0d0d;--skala:#2b231a;--skala2:#3d3224;--tekst:#d5c4a1;--jasny:#fbf1c7;--cichy:#a89984;--linia:#4a3f30;--plomien:#fabd2f;--zar:#fe8019;--woda:#12302b;--woda2:#8ec07c;--fiolet:#d3869b}
+:root{--noc:color-mix(in srgb,var(--c0) var(--mrok),#000);--skala:color-mix(in srgb,var(--c0) 90%,var(--cf));--skala2:color-mix(in srgb,var(--c1) 80%,var(--skala));--tekst:var(--c5);--jasny:var(--c7);--cichy:var(--c4);--linia:var(--c2);--plomien:var(--ca);--woda:color-mix(in srgb,var(--noc) 80%,var(--sea));--pustka:color-mix(in srgb,var(--c0) 47%,#000);--pole:var(--c1)}
 *{box-sizing:border-box;min-width:0}
 html{scroll-padding-top:64px;scroll-behavior:smooth;-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--noc);color:var(--tekst);font:17px/1.65 Iosevka,ui-monospace,Menlo,Consolas,monospace;font-synthesis:none;overflow-x:clip}
@@ -18,7 +30,7 @@ h2{font-size:clamp(32px,4.4vw,50px);line-height:1.08;margin-bottom:.55em}
 h3{font-size:21px;line-height:1.3;margin:2em 0 .35em}
 p{margin:0 0 1em;max-width:66ch;text-wrap:pretty}
 em{font-style:normal;color:var(--jasny)}
-img{display:block;max-width:100%;height:auto}
+canvas{display:block;max-width:100%;height:auto;background:var(--pustka)}
 figure{margin:0}
 figcaption{color:var(--cichy);font-size:15px;line-height:1.5;margin-top:.7em;max-width:56ch}
 kbd{font:inherit;color:var(--noc);background:var(--plomien);padding:.02em .45em;white-space:nowrap}
@@ -27,8 +39,8 @@ kbd{font:inherit;color:var(--noc);background:var(--plomien);padding:.02em .45em;
 .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(28px,5vw,72px);align-items:start}
 
 /* okładka */
-.cover{position:relative;min-height:min(92vh,860px);display:grid;align-items:end;overflow:clip;background:#0d0f0f}
-.cover img{position:absolute;right:0;top:0;height:100%;width:56%;object-fit:cover;object-position:50% 45%;max-width:none}
+.cover{position:relative;min-height:min(92vh,860px);display:grid;align-items:end;overflow:clip}
+.cover canvas{position:absolute;right:0;top:0;height:100%;width:56%;object-fit:cover;object-position:50% 45%;max-width:none}
 .cover .in{position:relative;z-index:1;width:100%}
 .cover p{font-size:clamp(18px,2vw,22px);line-height:1.55;max-width:min(38ch,40vw);margin:1.2em 0 0}
 .cover .go{margin-top:1.6em}
@@ -36,7 +48,7 @@ kbd{font:inherit;color:var(--noc);background:var(--plomien);padding:.02em .45em;
 .go a:hover{background:var(--jasny)}
 
 /* oliwa: pasek spala się w miarę czytania */
-nav{position:sticky;top:0;z-index:5;background:#171411;border-bottom:1px solid var(--linia)}
+nav{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--noc) 60%,var(--skala));border-bottom:1px solid var(--linia)}
 nav .row{display:flex;gap:1.6em;overflow-x:auto;padding:12px max(5vw,20px,(100vw - 1120px)/2);font-size:15px;scrollbar-width:none}
 nav .row::-webkit-scrollbar{display:none}
 nav a{flex:none;color:var(--cichy);text-decoration:none}
@@ -52,20 +64,20 @@ ol.steps li::before{content:counter(s);color:var(--plomien)}
 
 table{border-collapse:collapse;width:100%;font-size:16px;line-height:1.5}
 th{font-weight:400;text-align:left;color:var(--cichy);padding:.5em 1.2em .5em 0;border-bottom:1px solid var(--linia)}
-td{padding:.55em 1.2em .55em 0;border-bottom:1px solid #4a3f3088;vertical-align:top}
+td{padding:.55em 1.2em .55em 0;border-bottom:1px solid color-mix(in srgb,var(--linia) 55%,transparent);vertical-align:top}
 td:last-child,th:last-child{padding-right:0}
 .keys td:first-child{white-space:nowrap;width:1%}
-.phone{width:min(320px,100%);margin-inline:auto;border:10px solid #1d1a17;border-radius:34px;overflow:clip}
+.phone{width:min(320px,100%);margin-inline:auto;border:10px solid var(--c1);border-radius:34px;overflow:clip}
 
 /* legenda: pola wyglądają jak w grze */
 .legend{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,310px),1fr));gap:0 3.2em;margin:0}
-.legend div{display:grid;grid-template-columns:54px minmax(0,1fr);gap:16px;align-items:center;padding:.6em 0;border-bottom:1px solid #4a3f3066}
+.legend div{display:grid;grid-template-columns:54px minmax(0,1fr);gap:16px;align-items:center;padding:.6em 0;border-bottom:1px solid color-mix(in srgb,var(--linia) 40%,transparent)}
 .legend dt{height:44px;display:grid;grid-template-columns:1fr 1fr;font-size:24px;line-height:1;text-align:center;align-items:center}
 .legend dt i{font-style:normal;height:100%;display:grid;place-items:center}
 .legend dd{margin:0;line-height:1.4;font-size:16px}
 
 .four{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px}
-.four img{width:100%}
+.four canvas{width:100%}
 .bar{display:grid;grid-template-columns:minmax(0,15ch) minmax(0,1fr);gap:.2em 1.4em;align-items:center;padding:.5em 0;border-bottom:1px solid var(--linia)}
 .bar b{font-weight:400;color:var(--jasny)}
 .bar span{display:flex;align-items:center;gap:.8em;white-space:nowrap}
@@ -74,17 +86,17 @@ td:last-child,th:last-child{padding-right:0}
 
 .danger{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(28px,4vw,56px) clamp(28px,5vw,72px)}
 .danger h3{margin-top:0}
-.danger img{width:100%;aspect-ratio:9/8;object-fit:cover}
+.danger canvas{width:100%;aspect-ratio:9/8;object-fit:cover}
 
 .bags{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(20px,4vw,56px);margin:2.4em 0 1em}
 .bag{display:grid;grid-template-columns:repeat(4,1fr);max-width:232px;grid-template-rows:repeat(5,minmax(0,1fr));aspect-ratio:4/5;font-size:22px;line-height:1}
 .bag i{font-style:normal;display:grid;place-items:center}
 .items{margin-top:1.2em}
 .items td:first-child{width:1%}.items td:nth-child(2){width:92px}
-.gl{font-style:normal;display:inline-grid;place-items:center;width:27px;height:44px;font-size:24px;line-height:1;background:#3a3022}
+.gl{font-style:normal;display:inline-grid;place-items:center;width:27px;height:44px;font-size:24px;line-height:1;background:var(--pole)}
 .sh{display:inline-grid;gap:0}
 .sh i{width:15px;height:15px}
-.sheet{background:var(--skala2);padding:1.5em 1.7em;border:1px solid #6b5a42}
+.sheet{background:var(--skala2);padding:1.5em 1.7em;border:1px solid var(--c3)}
 .sheet dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:.35em 1.6em;margin:.9em 0 0}
 .sheet dt{color:var(--cichy)}.sheet dd{margin:0;color:var(--plomien)}
 footer{color:var(--cichy);font-size:15px}
@@ -92,7 +104,7 @@ footer{color:var(--cichy);font-size:15px}
  .two,.danger{grid-template-columns:minmax(0,1fr)}
  .four{grid-template-columns:repeat(2,minmax(0,1fr))}
  .cover{min-height:0;display:block;padding-top:0}
- .cover img{position:static;width:100%;height:62vw;max-height:440px;object-position:50% 50%}
+ .cover canvas{position:static;width:100%;height:62vw;max-height:440px;object-position:50% 50%}
  .cover .in{margin-top:28px}.cover p{max-width:38ch}
 }
 @media(max-width:560px){
@@ -105,13 +117,13 @@ footer{color:var(--cichy);font-size:15px}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 @media print{
  :root{--noc:#fff;--skala:#fff;--skala2:#fff;--woda:#fff;--tekst:#222;--jasny:#000;--cichy:#555;--linia:#bbb;--plomien:#7a4a00}
- nav,.go{display:none}.cover{min-height:0;display:block;background:#fff}.cover img{position:static;width:100%;height:auto}
+ nav,.go{display:none}.cover{min-height:0;display:block;background:#fff}.cover canvas{position:static;width:100%;height:auto}
  .band{padding-block:20px}figure,tr,li{break-inside:avoid}body{font-size:11pt}kbd{background:none;color:#000;border:1px solid #555}
  *{print-color-adjust:exact;-webkit-print-color-adjust:exact}
 }
 </style></head><body>
 
-<header class="cover band"><img src="@@IMG:sala@@" width="1400" height="1168" alt="Sala jaskini w świetle lampki: skały, kości, kryształy, grzyb, pochodnie i znaki na ścianie, a wokół ciemność.">
+<header class="cover band"><canvas data-scene="sala" width="1400" height="1168" role="img" aria-label="Sala jaskini w świetle lampki: skały, kości, kryształy, grzyb, pochodnie i znaki na ścianie, a wokół ciemność."></canvas>
 <div class="in"><h1>Kaganek</h1><p>Schodzisz do jaskini z lampką, która zgaśnie. W głębi leży Artefakt. Trzeba go znaleźć i wynieść na światło dzienne.</p><p class="go"><a href="index.html">Wejdź do jaskini</a></p></div></header>
 
 <nav aria-label="Rozdziały"><div class="row"><a href="#start">Pierwsza wyprawa</a><a href="#ster">Sterowanie</a><a href="#mapa">Mapa</a><a href="#swiatlo">Światło</a><a href="#groza">Zagrożenia</a><a href="#plecak">Plecak</a><a href="#slady">Znaki i kartki</a><a href="#zagadka">Zagadka</a><a href="#odkrycia">Odkrycia</a><a href="#artefakt">Artefakt</a><a href="#koniec">Po wyprawie</a></div><div id="oil"></div></nav>
@@ -167,7 +179,7 @@ footer{color:var(--cichy);font-size:15px}
 <tr><td>dolny rząd</td><td>knot, snop światła, zasłona lampki, czekanie i plecak</td></tr>
 <tr><td>stuknij dziennik</td><td>rozwiń go; pod nim jest arkusz zagadki</td></tr>
 </tbody></table>
-<figure style="margin-top:2em"><img class="phone" src="@@IMG:telefon@@" width="640" height="1247" loading="lazy" alt="Gra na telefonie: mapa u góry, pod nią dziennik, naczynie z oliwą i przyciski."><figcaption style="margin-inline:auto;text-align:center">Świeży ruch zawsze się wykona, nawet w ogień. Marsz i przytrzymany palec same zatrzymają się przed groźnym polem.</figcaption></figure>
+<figure style="margin-top:2em"><canvas class="phone" data-scene="telefon" width="640" height="1247" role="img" aria-label="Gra na telefonie: mapa u góry, pod nią dziennik, naczynie z oliwą i przyciski."></canvas><figcaption style="margin-inline:auto;text-align:center">Świeży ruch zawsze się wykona, nawet w ogień. Marsz i przytrzymany palec same zatrzymają się przed groźnym polem.</figcaption></figure>
 </div></div></div></section>
 
 <section class="band" id="mapa"><div class="in"><h2>Co widać na mapie</h2>
@@ -180,7 +192,7 @@ footer{color:var(--cichy);font-size:15px}
 <h3>Szkic z pamięci</h3>
 <p>Barwy ma tylko to, na co pada światło. Odwiedzone miejsca zostają w ciemności jako rysunek kredą: obrys, kreskowana skała i znaki rzeczy, które udało ci się rozpoznać. Gdzie linia się urywa, tam jeszcze nie było widać, co jest dalej. Pamięć mapy włącza się na ekranie początkowym, a <kbd>M</kbd> chowa szkic w czasie wyprawy.</p>
 <p>Szkic pamięta to, co widziałeś ostatnio. Jeśli coś spłonie albo zawali się za twoimi plecami, dowiesz się o tym dopiero, gdy tam wrócisz ze światłem.</p>
-<figure style="margin-top:2em"><img src="@@IMG:szkic@@" width="1400" height="740" loading="lazy" alt="Po prawej oświetlona sala w barwach, po lewej przebyta droga narysowana kredą: obrys ścian, kreskowana skała, kilka znaków."><figcaption>Po prawej to, co widać teraz. Po lewej to, co zostało w pamięci.</figcaption></figure>
+<figure style="margin-top:2em"><canvas data-scene="szkic" width="1400" height="740" role="img" aria-label="Po prawej oświetlona sala w barwach, po lewej przebyta droga narysowana kredą: obrys ścian, kreskowana skała, kilka znaków."></canvas><figcaption>Po prawej to, co widać teraz. Po lewej to, co zostało w pamięci.</figcaption></figure>
 </div></section>
 
 <section class="band rock" id="swiatlo"><div class="in"><h2>Światło</h2>
@@ -190,24 +202,24 @@ footer{color:var(--cichy);font-size:15px}
 <p>Pochodnia nie pali się w plecaku. Użyta, ląduje na ziemi już zapalona i tam zostaje: oświetli jedno miejsce, a przy niej odpalisz lampkę, gdy wrócisz. Podpalanie zabiera trochę oliwy.</p>
 </div></div>
 <div class="four" style="margin:2.2em 0 3.4em">
-<figure><img src="@@IMG:knot@@" width="560" height="760" loading="lazy" alt="Sala jasno oświetlona pełnym płomieniem."><figcaption>Pełny płomień. Widać całą salę.</figcaption></figure>
-<figure><img src="@@IMG:krotki@@" width="560" height="760" loading="lazy" alt="Ta sama sala, oświetlona o połowę bliżej."><figcaption>Skręcony knot. Widać o wiele bliżej, ale oliwy ubywa wolniej, a iskry są rzadsze.</figcaption></figure>
-<figure><img src="@@IMG:grzyb@@" width="560" height="760" loading="lazy" alt="Ta sama sala bez lampki, słaby zielony blask wokół gracza."><figcaption>Świecący grzyb w plecaku. Sięga tylko najbliższych pól, za to nie kosztuje oliwy.</figcaption></figure>
-<figure><img src="@@IMG:oczy@@" width="560" height="760" loading="lazy" alt="Ta sama sala po ciemku, najbliższe pola widać szaro."><figcaption>Oczy przywykłe do ciemności. Najbliższe pola, szaro.</figcaption></figure>
+<figure><canvas data-scene="knot" width="560" height="760" role="img" aria-label="Sala jasno oświetlona pełnym płomieniem."></canvas><figcaption>Pełny płomień. Widać całą salę.</figcaption></figure>
+<figure><canvas data-scene="krotki" width="560" height="760" role="img" aria-label="Ta sama sala, oświetlona o połowę bliżej."></canvas><figcaption>Skręcony knot. Widać o wiele bliżej, ale oliwy ubywa wolniej, a iskry są rzadsze.</figcaption></figure>
+<figure><canvas data-scene="grzyb" width="560" height="760" role="img" aria-label="Ta sama sala bez lampki, słaby blask wokół gracza."></canvas><figcaption>Świecący grzyb w plecaku. Sięga tylko najbliższych pól, za to nie kosztuje oliwy.</figcaption></figure>
+<figure><canvas data-scene="oczy" width="560" height="760" role="img" aria-label="Ta sama sala po ciemku, najbliższe pola widać szaro."></canvas><figcaption>Oczy przywykłe do ciemności. Najbliższe pola, szaro.</figcaption></figure>
 </div>
 <h3>Barwa zależy od światła</h3>
-<p>Skała i roślina oddają tylko te barwy, które do nich docierają. W płomieniu jest dużo czerwieni i mało błękitu, więc piaskowiec aż świeci, a łupek robi się bury. Przy grzybie jest odwrotnie: czerwone rzeczy niemal gasną. Dwie skały, których nie odróżnisz w jednym świetle, w innym mogą nie mieć ze sobą nic wspólnego.</p>
+<p>Skała i roślina oddają tylko te barwy, które do nich docierają. Każde światło ma własną barwę i każdemu czegoś brakuje. To, co przy lampce aż świeci, przy grzybie potrafi niemal zgasnąć. Dwie skały, których nie odróżnisz w jednym świetle, w innym mogą nie mieć ze sobą nic wspólnego.</p>
 <div class="four" style="grid-template-columns:repeat(3,minmax(0,1fr));margin:1.6em 0 2.6em">
-<figure><img src="@@IMG:barwa_lampka@@" width="560" height="760" loading="lazy" alt="Komora z kilku skał w ciepłym świetle lampki."><figcaption>Lampka</figcaption></figure>
-<figure><img src="@@IMG:barwa_grzyb@@" width="560" height="760" loading="lazy" alt="Ta sama komora w zielonym świetle grzybów, czerwone rzeczy są prawie czarne."><figcaption>Świecące grzyby</figcaption></figure>
-<figure><img src="@@IMG:barwa_krysztal@@" width="560" height="760" loading="lazy" alt="Ta sama komora w różowym świetle kryształów, zielone rzeczy są ciemne."><figcaption>Kryształy</figcaption></figure>
+<figure><canvas data-scene="barwa_lampka" width="560" height="760" role="img" aria-label="Komora z kilku skał w świetle lampki."></canvas><figcaption>Lampka</figcaption></figure>
+<figure><canvas data-scene="barwa_grzyb" width="560" height="760" role="img" aria-label="Ta sama komora w świetle grzybów, te same skały mają inne barwy."></canvas><figcaption>Świecące grzyby</figcaption></figure>
+<figure><canvas data-scene="barwa_krysztal" width="560" height="760" role="img" aria-label="Ta sama komora w świetle kryształów, te same skały mają jeszcze inne barwy."></canvas><figcaption>Kryształy</figcaption></figure>
 </div>
 <h3>Na ile starcza</h3>
 <div id="bars"></div>
 <div class="two" style="margin-top:3em"><div>
 <h3 style="margin-top:0">Snop światła</h3>
 <p>Lampkę można osłonić z trzech stron. Świeci wtedy wąsko, za to dużo dalej, w stronę ostatniego kroku. Z boku i za plecami zostaje ciemność, więc ogniki, na które nie pada światło, nie uciekają. Krok w ścianę też obraca snop i nie zabiera tury. Skręcenie knota, złożenie snopu i zasłonięcie lampki trwają po jednej turze.</p>
-<figure><img src="@@IMG:snop@@" width="900" height="648" loading="lazy" alt="Wąski snop światła biegnie w głąb długiej sali, za plecami gracza jest ciemno."></figure>
+<figure><canvas data-scene="snop" width="900" height="648" role="img" aria-label="Wąski snop światła biegnie w głąb długiej sali, za plecami gracza jest ciemno."></canvas></figure>
 <h3>Zasłonięta lampka</h3>
 <p>Płomień pali się pod osłoną i oszczędza oliwę, ale nie świeci i niczego nie podpali. Przydaje się przy gazie, a także, gdy chcesz zobaczyć to, czego płomień nie pokazuje.</p>
 <h3>Zimne światło</h3>
@@ -223,9 +235,9 @@ footer{color:var(--cichy);font-size:15px}
 </div></section>
 
 <section class="band water" id="groza"><div class="in"><h2>Co cię może zabić</h2><div class="danger">
-<div><figure style="margin-bottom:1.6em"><img src="@@IMG:woda@@" width="900" height="1028" loading="lazy" alt="Gracz stoi w wodzie; w głębi widać znaki zapytania na dnie."></figure>
+<div><figure style="margin-bottom:1.6em"><canvas data-scene="woda" width="900" height="1028" role="img" aria-label="Gracz stoi na brzegu wody; w głębi widać znaki zapytania na dnie."></canvas></figure>
 <h3>Woda</h3><p>Do kostek jest niegroźna. Po pas gasi lampkę. Tam, gdzie grunt ucieka spod nóg, wytrzymasz pod wodą tylko chwilę; ile zostało tchu, pokazują bąble wokół postaci. Na dnie leżą rzeczy, ale dopiero w ręku widać jakie.</p></div>
-<div><figure style="margin-bottom:1.6em"><img src="@@IMG:ogien@@" width="900" height="1028" loading="lazy" alt="Płonące porosty w sali jaskini."></figure>
+<div><figure style="margin-bottom:1.6em"><canvas data-scene="ogien" width="900" height="1028" role="img" aria-label="Płonące porosty w sali jaskini."></canvas></figure>
 <h3>Ogień</h3><p>Suche porosty, pnącza, korzenie i rozlany olej płoną, a ogień się rozchodzi. Lampka potrafi sama zaprószyć go pod nogami, najłatwiej na oleju. Poparzenia zostają do końca wyprawy i się sumują. Postać robi się coraz bardziej czerwona, aż któregoś już nie zniesie.</p><p>Ogień zabiera też rzeczy leżące na ziemi: grzyby i kości giną, pochodnie się zapalają, a flakonik pęka i bucha płomieniem. Tego, co leży w wodzie, nie rusza. Najprościej odejść i poczekać, aż się wypali.</p></div>
 <div><h3>Kamień w ciemności</h3><p>Kamień, na który trafiasz po ciemku pierwszy raz, grozi potknięciem. Zwykle kończy się na strachu, ale mniej więcej co dziesiąty raz jest ostatni. Przywykłe oczy albo choćby słabe światło usuwają to ryzyko.</p></div>
 <div><h3>Kruchy strop</h3><p>Gdzie z góry sypie się pył, strop zawali się chwilę po tym, jak pod niego wejdziesz. Od żaru też pęka. Przejdź szybko i nie zatrzymuj się. Zasypane przejście da się odgarnąć: idź prosto na głazy, a po chwili staniesz na ich miejscu.</p></div>
@@ -298,7 +310,7 @@ footer{color:var(--cichy);font-size:15px}
 <table class="keys"><tbody>
 <tr><td>Ziarno</td><td>do dwunastu małych liter i cyfr, wyznacza jaskinię; można wkleić ziarno razem z długością, na przykład <em>kaganek-200</em>, albo link do wyprawy</td></tr>
 <tr><td>Długość</td><td>od @@LEN_MIN@@ do @@LEN_MAX@@ kroków do Artefaktu</td></tr>
-<tr><td>Barwy</td><td>schemat kolorów; na komputerze można wkleić własny, zapisany jako base16</td></tr>
+<tr><td>Barwy</td><td>schemat kolorów, także dla tej instrukcji; na komputerze można wkleić własny, zapisany jako base16</td></tr>
 <tr><td>Pamięć mapy</td><td>„tak”: odwiedzone miejsca zostają na mapie jako szkic; „nie”: musisz pamiętać sam widok</td></tr>
 <tr><td>Pamięć znaków</td><td>„tak”: rozumiesz znaki z dawniejszych wypraw; „nie”: uczysz się ich od nowa</td></tr>
 <tr><td>Ruch</td><td>na telefonie: same gesty albo także strzałki</td></tr>
@@ -308,32 +320,85 @@ footer{color:var(--cichy);font-size:15px}
 </main>
 <footer class="band" style="padding-top:0"><div class="in">Kilka rzeczy ta instrukcja przemilcza. Jaskinia pokaże je sama.<br><a href="https://github.com/placek/kaganek">Kod gry na GitHubie</a><br>Wersja gry: @@VERSION@@</div></footer>
 
-<script>
-{const $=i=>document.getElementById(i),BR='#54452f',FL='#3a3022';
+<script type="module">
+const $=i=>document.getElementById(i),dec=new TextDecoder();
+const gz=new Blob([Uint8Array.from(atob("@@WASM@@"),c=>c.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream('gzip'));
+const X=(await WebAssembly.instantiate(await new Response(gz).arrayBuffer())).instance.exports,mem=X.memory,str=p=>{const b=new Uint8Array(mem.buffer,p);return dec.decode(b.subarray(0,b.indexOf(0)))};
+@@ZNAKI@@
+// Barwa z silnika, w świetle lampki: teren z core.c (0 skała, 1 dno, …), 100+ rodzaj skały, [a,b,procent] mieszanka dwóch barw palety.
+const css=c=>`rgb(${c&255},${c>>8&255},${c>>16&255})`,tint=(k,f)=>typeof k==='string'?k:css(Array.isArray(k)?X.t_mix(...k,f):X.t_col(k,f)),FL=1;
+function legend(){
 // znak, tło, barwa, opis; dwa znaki to dwa sąsiednie pola
 $('legend').innerHTML=[
-['@','#17130f','#fbf1c7','ty; szare <em>@</em> to ktoś, kto tu został'],['#═','#5a4a33','#a08a63','skała; każdy rodzaj ma własny rysunek i barwę'],['.`',FL,'#bdae93','dno i drobny rumosz, chodzi się po nich tak samo'],['&&','#5e4e39','#d5c4a1','zawał, do odgarnięcia'],
-['":','#33372b','#b3c1a0','suche porosty, kilka gatunków'],['§ʃ','#36402b','#a9bf5c','pnącza różnych gatunków, zasłaniają widok'],['╥╥','#4b3826','#e3a06a','stemple, trzymają strop'],['╨',FL,'#e3a06a','złamany stempel, warto obejrzeć'],['%ξ','#53331a','#e08a22','suche korzenie różnych drzew, zamykają przejście, dopóki ich nie spalisz'],['~~','#16120f','#c4621b','rozlany olej'],
-['~≈','#3f7f6a','#a8d8b8','woda do kostek; podwójna fala to woda po pas albo głębia'],['^‼','#5a1f10','#fabd2f','ogień'],[":'",'#443728','#ebdbb2','pył z kruchego stropu'],['┼',FL,'#fabd2f','szczelina, luźny kamień'],
-['<','#ebdbb2','#1d2021','wyjście, wpada przez nie dzień'],['x*',FL,'#fe8019','ognisko zgaszone i płonące'],['♦','#40303a','#d3869b','kryształ wrośnięty w skałę'],['▌','#5a4a33','#fbf1c7','tafla miki'],
-['Ψ△','#2b231a','#fe8019','znaki na skale'],['+*','#141f26','#a9c4c0','błędny ognik, unosi się nad dnem'],["''",FL,'#7c6f64','popiół, już się nie zapali'],['?',FL,'#a89984','coś tam jest, ale nie widać co']
-].map(([g,b,f,t])=>`<div><dt aria-hidden="true">${[...(g.length<2?g+' ':g)].map(c=>`<i style="${c==' '?'':`background:${b};color:${f}`}">${c=='▌'?'<span style="width:55%;height:100%;justify-self:start;background:#fbf1c7"></span>':c.replace('<','&lt;').replace('&&','&amp;')}</i>`).join('')}</dt><dd>${t}</dd></div>`).join('');
+['@','var(--pustka)','var(--c7)','ty; przygaszone <em>@</em> to ktoś, kto tu został'],['#═',0,0,'skała; każdy rodzaj ma własny rysunek i barwę'],['.`',FL,FL,'dno i drobny rumosz, chodzi się po nich tak samo'],['&&',14,14,'zawał, do odgarnięcia'],
+['":',2,2,'suche porosty, kilka gatunków'],['§ʃ',12,12,'pnącza różnych gatunków, zasłaniają widok'],['╥╥',15,15,'stemple, trzymają strop'],['╨',FL,15,'złamany stempel, warto obejrzeć'],['%ξ',6,6,'suche korzenie różnych drzew, zamykają przejście, dopóki ich nie spalisz'],['~~',7,7,'rozlany olej'],
+['~≈',3,3,'woda do kostek; podwójna fala to woda po pas albo głębia'],['^‼',[8,15,60],[9,10,60],'ogień'],[":'",5,5,'pył z kruchego stropu'],['┼',FL,[10,6,40],'szczelina, luźny kamień'],
+['<','var(--c6)','var(--c0)','wyjście, wpada przez nie dzień'],['x*',FL,'var(--c9)','ognisko zgaszone i płonące'],['♦',FL,'var(--ce)','kryształ wrośnięty w skałę'],['▌',0,'var(--c7)','tafla miki'],
+['Ψ△',0,'var(--c9)','znaki na skale'],['+*','var(--pustka)','var(--cd)','błędny ognik, unosi się nad dnem'],["''",8,8,'popiół, już się nie zapali'],['?',FL,'var(--c4)','coś tam jest, ale nie widać co']
+].map(([g,b,f,t])=>`<div><dt aria-hidden="true">${[...(g.length<2?g+' ':g)].map(c=>`<i style="${c==' '?'':`background:${tint(b,0)};color:${tint(f,1)}`}">${c=='▌'?'<span style="width:55%;height:100%;justify-self:start;background:var(--c7)"></span>':c.replace('<','&lt;').replace('&&','&amp;')}</i>`).join('')}</dt><dd>${t}</dd></div>`).join('');
 
-$('rocks').innerHTML=[['##','#5f5440','#c9b48a','wapień'],['▒░','#7a4526','#c8713a','piaskowiec'],['══','#4c5340','#b3b07a','łupek'],['║┃','#4a3a26','#b98d4d','bazalt'],['⁙∷','#5e4930','#c09a63','zlepieniec, pełen otoczaków'],['╲╳','#77643f','#dcbd7c','gips'],['≀∫','#67503a','#d0a274','żyłkowany marmur'],['▚▞','#515130','#8f8f48','łuskowaty serpentynit']
-].map(([g,b,f,t])=>`<div><dt aria-hidden="true">${[...g].map(c=>`<i style="background:${b};color:${f}">${c}</i>`).join('')}</dt><dd>${t}</dd></div>`).join('');
+$('rocks').innerHTML=[['##','wapień'],['▒░','piaskowiec'],['══','łupek'],['║┃','bazalt'],['⁙∷','zlepieniec, pełen otoczaków'],['╲╳','gips'],['≀∫','żyłkowany marmur'],['▚▞','łuskowaty serpentynit']
+].map(([g,t],r)=>`<div><dt aria-hidden="true">${[...g].map(c=>`<i style="background:${tint(100+r,0)};color:${tint(100+r,1)}">${c}</i>`).join('')}</dt><dd>${t}</dd></div>`).join('');
+document.documentElement.style.setProperty('--pole',css(X.t_col(FL,0)))}
+
 
 const top_=@@SHROOM_TURNS@@;
-$('bars').innerHTML=[['Świecący grzyb',@@SHROOM_TURNS@@,'#8ec07c','gaśnie powoli od zerwania; świeci, gdy nie masz ognia'],['Ognisko',@@PIT_TURNS@@,'#fe8019','stoi w miejscu, trzeba je podpalić'],['Pełna lampka',@@FUEL_MAX@@,'#fabd2f','przy zwykłym knocie'],['Pochodnia',@@TORCH_TURNS@@,'#fe8019','od podpalenia; płonącej nie zabierzesz'],['Flakonik oliwy',@@FUEL_FLASK@@,'#fabd2f','tyle dolewa do lampki'],['Płonąca mapa',@@MAP_TURNS@@,'#d65d0e',''],['Płonąca kartka',@@NOTE_TURNS@@,'#d65d0e','']]
+$('bars').innerHTML=[['Świecący grzyb',@@SHROOM_TURNS@@,'var(--cc)','gaśnie powoli od zerwania; świeci, gdy nie masz ognia'],['Ognisko',@@PIT_TURNS@@,'var(--c9)','stoi w miejscu, trzeba je podpalić'],['Pełna lampka',@@FUEL_MAX@@,'var(--ca)','przy zwykłym knocie'],['Pochodnia',@@TORCH_TURNS@@,'var(--c9)','od podpalenia; płonącej nie zabierzesz'],['Flakonik oliwy',@@FUEL_FLASK@@,'var(--ca)','tyle dolewa do lampki'],['Płonąca mapa',@@MAP_TURNS@@,'var(--cf)',''],['Płonąca kartka',@@NOTE_TURNS@@,'var(--cf)','']]
 .map(([n,v,k,t])=>`<div class="bar"><b>${n}</b><span style="--n:${v/top_};--k:${k}"></span>${t?`<small>${t}</small>`:''}</div>`).join('');
 
-const COL={'^':['#5b5038','#fbf1c7'],m:['#4c5a35','#a9dc8a'],'/':['#5d5038','#fff0b0'],l:['#5c3f26','#f0a05a'],i:['#574a35','#d5c4a1'],'?':['#2c2418','#8a7a5c'],'#':['#221c13','#5e5340']};
-const bag=(rows,label)=>{const g=rows.map(r=>[...r]);return`<div class="bag" role="img" aria-label="${label}">`+g.map((r,y)=>r.map((c,x)=>{if(c=='.')return`<i style="background:${(x+y)&1?'#2a2219':'#231c14'}"></i>`;const k=COL[c],e=`box-shadow:inset ${(r[x+1]||'')!=c?-1:0}px ${((g[y+1]||[])[x]||'')!=c?-1:0}px #15110c`;return`<i style="background:${k[0]};color:${k[1]};${e}">${c=='#'?'?':c}</i>`}).join('')).join('')+'</div>'};
+const COL={'^':['--c7',16],m:['--cc',22],'/':['--ca',24],l:['--c9',22],i:['--c5',20],'?':['--c4',6],'#':['--c3',2]},EVEN='color-mix(in srgb,var(--c0) 82%,#000)',ODD='var(--c0)';
+const bag=(rows,label)=>{const g=rows.map(r=>[...r]);return`<div class="bag" role="img" aria-label="${label}">`+g.map((r,y)=>r.map((c,x)=>{if(c=='.')return`<i style="background:${(x+y)&1?ODD:EVEN}"></i>`;const k=COL[c],e=`box-shadow:inset ${(r[x+1]||'')!=c?-1:0}px ${((g[y+1]||[])[x]||'')!=c?-1:0}px var(--noc)`;return`<i style="background:color-mix(in srgb,var(${k[0]}) ${k[1]}%,var(--c1));color:var(${k[0]});${e}">${c=='#'?'?':c}</i>`}).join('')).join('')+'</div>'};
 $('bags').innerHTML=[[['....','....','///.','mmm.','^m..'],'Dwa rzędy nad krzemieniem. Sięgniesz po niego bez kłopotu.'],[['....','lll.','///.','mmm.','?m..'],'Trzy rzędy. Nie sięgniesz, a w spisie jest już tylko domysł: „notatka?”.'],[['iii.','lll.','///.','mmm.','#m..'],'Cztery rzędy. Został sam kształt: „coś małego”.']].map(([r,t])=>`<figure>${bag(r,t)}<figcaption>${t}</figcaption></figure>`).join('');
 
 const sh=(s,c)=>{const r=s.split('/'),w=Math.max(...r.map(a=>a.length));return`<span class="sh" style="grid-template-columns:repeat(${w},15px)">${r.map(a=>[...a.padEnd(w,'.')].map(q=>`<i${q=='x'?` style="background:${c}"`:''}></i>`).join('')).join('')}</span>`};
-$('items').tBodies[0].innerHTML=[["!", "x./x./xx", "#fabd2f", "flakonik oliwy", "dolej do lampki; pełnej gra nie przeleje"], ["^", "x", "#fbf1c7", "krzemień", "skrzesze ogień, nawet gdy nic już nie płonie; nie jest wieczny i nie działa w wodzie po pas"], ["♠", "xxx/.x.", "#8ec07c", "świecący grzyb", "wystarczy go nieść"], ["ƒ", "x/x/x", "#d65d0e", "pochodnia", "użyj, a stanie na ziemi już zapalona; potrzebuje suchego miejsca"], ["≡", "x", "#fbf1c7", "notatka", "przeczytaj, potem możesz ją spalić"], ["■", "xx/xx", "#fbf1c7", "kawałek mapy", "rozrysuje okolicę"], ["o", "x", "#ebdbb2", "odblaskowy kamyk", "upuść jako znacznik drogi"], ["T", "xxxx/xxxx/.xx./.xx./.xx.", "#bdae93", "kilof", "leży przy geologu; użyj przy krysztale"], ["*", "x", "#d3869b", "odłamek kryształu", "świeci słabo, bez końca"], ["¤", "x", "#fbf1c7", "kompas", "znajdziesz go przy kimś; wystarczy go nieść, pokazuje północ"], ["Ω", "xx/xx/xx", "#fe8019", "Artefakt", "wynieś go na światło; bywa, że ma inny kształt"], ["/", "x/x/x", "#ebdbb2", "kość", "do niczego, ale po ciemku łatwo pomylić z pochodnią"], ["i", "x/x/x", "#a89984", "ogarek", "wypalona pochodnia, już się nie zapali"], ["•", "x./x./xx", "#a89984", "kamień", "do niczego, a kształt ma jak flakonik"], ["o", "x", "#a89984", "kamyk", "do niczego, udaje krzemień"]].map(([g,s,c,n,t])=>`<tr><td><i class="gl" style="color:${c}" aria-hidden="true">${g}</i></td><td>${sh(s,c)}</td><td><em>${n}</em></td><td>${t}</td></tr>`).join('');
+$('items').tBodies[0].innerHTML=[["!", "x./x./xx", "var(--ca)", "flakonik oliwy", "dolej do lampki; pełnej gra nie przeleje"], ["^", "x", "var(--c7)", "krzemień", "skrzesze ogień, nawet gdy nic już nie płonie; nie jest wieczny i nie działa w wodzie po pas"], ["♠", "xxx/.x.", "var(--cc)", "świecący grzyb", "wystarczy go nieść"], ["ƒ", "x/x/x", "var(--cf)", "pochodnia", "użyj, a stanie na ziemi już zapalona; potrzebuje suchego miejsca"], ["≡", "x", "var(--c7)", "notatka", "przeczytaj, potem możesz ją spalić"], ["■", "xx/xx", "var(--c7)", "kawałek mapy", "rozrysuje okolicę"], ["o", "x", "var(--c6)", "odblaskowy kamyk", "upuść jako znacznik drogi"], ["T", "xxxx/xxxx/.xx./.xx./.xx.", "var(--c4)", "kilof", "leży przy geologu; użyj przy krysztale"], ["*", "x", "var(--ce)", "odłamek kryształu", "świeci słabo, bez końca"], ["¤", "x", "var(--c7)", "kompas", "znajdziesz go przy kimś; wystarczy go nieść, pokazuje północ"], ["Ω", "xx/xx/xx", "var(--c9)", "Artefakt", "wynieś go na światło; bywa, że ma inny kształt"], ["/", "x/x/x", "var(--c6)", "kość", "do niczego, ale po ciemku łatwo pomylić z pochodnią"], ["i", "x/x/x", "var(--c4)", "ogarek", "wypalona pochodnia, już się nie zapali"], ["•", "x./x./xx", "var(--c4)", "kamień", "do niczego, a kształt ma jak flakonik"], ["o", "x", "var(--c4)", "kamyk", "do niczego, udaje krzemień"]].map(([g,s,c,n,t])=>`<tr><td><i class="gl" style="color:${c}" aria-hidden="true">${g}</i></td><td>${sh(s,c)}</td><td><em>${n}</em></td><td>${t}</td></tr>`).join('');
 
 const oil=$('oil'),links=[...document.querySelectorAll('nav a')],secs=links.map(a=>document.querySelector(a.getAttribute('href')));let cur=null;
 const burn=()=>{const d=document.documentElement,p=d.scrollTop/Math.max(1,d.scrollHeight-innerHeight);oil.style.transform=`scaleX(${1-p})`;let k=-1;secs.forEach((s,i)=>{if(s.getBoundingClientRect().top<140)k=i});if(links[k]!==cur){cur&&cur.removeAttribute('aria-current');cur=links[k];if(cur){cur.setAttribute('aria-current','true');const r=cur.parentNode;r.scrollTo({left:cur.offsetLeft-r.clientWidth/2+cur.clientWidth/2})}}};
-addEventListener('scroll',burn,{passive:true});addEventListener('resize',burn);burn()}
+addEventListener('scroll',burn,{passive:true});addEventListener('resize',burn);burn();
+
+// ── Obrazy: prawdziwa gra, ustawiona w danym miejscu danej jaskini. ──
+// <<sceny: manual-test.mjs uruchamia je bez rysowania
+// jaskinia, pole, długość; ile pól widać i o ile przesunięto wycinek względem gracza; co zrobić na miejscu; czy widać szkic
+const dark=X=>X.t_set(3,0),near=(X,at,layer,v)=>{const N=288*220,u=k=>new Uint8Array(X.memory.buffer,X.t_ptr(k),N),T=u(0);X.t_set(4,0);dark(X);for(const d of[1,-1,288,-288,290,-290,3,-3])if([1,2,3,5].includes(T[at+d]))u(layer)[at+d]=v;X.t_set(1,at)};
+const SCENES={
+  sala:{cave:['m12',56393,200],view:[31,14,0,0]},
+  knot:{cave:['m12',56393,200],view:[15,11,0,0]},
+  krotki:{cave:['m12',56393,200],view:[15,11,0,0],go:X=>X.act(10)},
+  grzyb:{cave:['m12',56393,200],view:[15,11,0,0],go:(X,at)=>{dark(X);X.t_set(2,2);X.t_set(1,at)}},
+  oczy:{cave:['m12',56393,200],view:[15,11,0,0],go:(X,at)=>{dark(X);X.t_set(8,15);X.t_set(1,at)}},
+  barwa_lampka:{cave:['zebro',30640,500],view:[15,11,-1,1]},
+  barwa_grzyb:{cave:['zebro',30640,500],view:[15,11,-1,1],go:(X,at)=>near(X,at,2,2)},
+  barwa_krysztal:{cave:['zebro',30640,500],view:[15,11,-1,1],go:(X,at)=>near(X,at,1,2)},
+  snop:{cave:['m23',20099,200],view:[27,11,6,0],go:X=>{X.act(55);X.act(3)}},
+  szkic:{cave:['m23',20099,300],view:[43,13,-9,4],mem:1,go:X=>{const r=new Int32Array(X.memory.buffer,X.t_ptr(5),X.t_n(0)).slice(),n=r.length;X.act(16);X.act(20);X.act(74);X.t_set(4,0);X.t_set(3,1);for(let k=n*.2|0;k<(n*.5|0);k++){X.t_set(0,300);X.t_set(1,r[k])}}},
+  ogien:{cave:['m57',36340,200],view:[21,13,0,0],go:X=>{for(const a of[8,4,4,4])X.act(a)}},
+  woda:{cave:['m48',20067,200],view:[21,13,0,0]},
+  telefon:{cave:['m8',19380,200],phone:1,go:X=>{X.t_set(5,1);X.act(4)}}};
+function stage(X,s){
+  const[seed,at,len]=s.cave;if(X.get(5)===1){X.act(16);X.act(20)}else if(X.get(5)>1)X.act(12);
+  X.set_mem(s.mem||0);const b=new Uint8Array(X.memory.buffer,X.seed_ptr(),16);b.fill(0);[...seed].forEach((c,i)=>b[i]=c.charCodeAt(0));X.set_len(len);X.act(74);
+  X.t_set(4,0);X.t_set(0,300);X.t_set(3,1);X.t_set(1,at);if(s.go)s.go(X,at)}
+// >>
+function draw(cv){
+  const s=SCENES[cv.dataset.scene],W=cv.width,H=cv.height;let w=W,h=H,x=0,y=0;
+  const fit=(uw,uh,cw,ch)=>{atlas(1,cw,ch);strokes(cw,ch);X.resize(w,h,uw,uh);X.zoom(cw,ch)};
+  X.set_touch(s.phone||0,0);
+  if(s.phone){const cw=Math.floor(W/40),ch=Math.round(W/390*17.7);atlas(0,cw,ch);fit(cw,ch,cw,ch);stage(X,s)}
+  else{                                       // gracz stoi pośrodku mapy; ekran rośnie, aż cały wycinek się w niej zmieści
+    const[c,r,dx,dy]=s.view,cw=Math.round(W/c),ch=Math.round(H/r),need=[W+2*Math.abs(dx)*cw,H+2*Math.abs(dy)*ch];stage(X,s);let big=[1.3,1.3];
+    for(let k=0;k<12;k++){w=Math.round(need[0]*big[0]);h=Math.min(X.fb_max()/w|0,Math.round(need[1]*big[1]));fit(Math.max(4,Math.ceil(w/230)),Math.max(8,Math.ceil(h/105)),cw,ch);
+      const on=(i,j)=>X.over_map(i,j),X0=w*.3|0,Y0=h*.3|0;let l=X0,q=X0,t=Y0,b=Y0;while(on(l-1,Y0))l--;while(on(q+1,Y0))q++;while(on(X0,t-1))t--;while(on(X0,b+1))b++;
+      x=Math.round((l+q+1)/2+dx*cw-W/2);y=Math.round((t+b+1)/2+dy*ch-H/2);const wide=q-l+1>=need[0],high=b-t+1>=need[1];if(wide&&high){delete cv.dataset.cut;break}
+      cv.dataset.cut=1;if(!wide)big[0]+=.15;if(!high)big[1]+=.15}}
+  for(let k=0;k<16;k++)X.frame(.1);
+  cv.getContext('2d',{alpha:false}).putImageData(new ImageData(new Uint8ClampedArray(mem.buffer,X.fb_ptr(),w*h*4),w,h),-x,-y)}
+let turn=0;
+async function paint(){                      // jeden obraz naraz, od góry strony, żeby przewijanie nie rwało
+  const me=++turn;new Uint32Array(mem.buffer,X.pal_ptr(),16).set(PAL.map(h=>parseInt(h,16)));X.recolor();legend();
+  for(const cv of document.querySelectorAll('canvas[data-scene]')){await new Promise(r=>setTimeout(r));if(me!==turn)return;draw(cv)}
+  document.documentElement.dataset.ready=turn}
+await document.fonts.load('20px Iosevka','aż⊙').catch(()=>{});
+X.charset();X.recolor();X.init(1,1);paint();
+addEventListener('storage',e=>{if(e.key==='kaganek.barwy'||e.key==='kaganek.wlasny'){fromUrl=[];dress();paint()}});
 </script></body></html>
