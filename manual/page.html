@@ -99,6 +99,9 @@ td:last-child,th:last-child{padding-right:0}
 .sheet{background:var(--skala2);padding:1.5em 1.7em;border:1px solid var(--c3)}
 .sheet dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:.35em 1.6em;margin:.9em 0 0}
 .sheet dt{color:var(--cichy)}.sheet dd{margin:0;color:var(--plomien)}
+h4{font-weight:400;font-size:1em;color:var(--plomien);margin:1.6em 0 .7em}h4:first-child{margin-top:0}
+.found,.cards{margin:0;padding:0 0 0 3ch}.found{list-style:none;padding:0}.found li{padding:.35em 0}
+.cards li{padding:.55em 0 .55em .4em}.cards li::marker{color:var(--plomien)}.cards small{display:block;font-size:15px;color:var(--cichy);margin-top:.2em}
 footer{color:var(--cichy);font-size:15px}
 @media(max-width:820px){
  .two,.danger{grid-template-columns:minmax(0,1fr)}
@@ -124,26 +127,27 @@ footer{color:var(--cichy);font-size:15px}
 </style></head><body>
 
 <header class="cover band"><canvas data-scene="sala" width="1400" height="1168" role="img" aria-label="Sala jaskini w świetle lampki: skały, kości, kryształy, grzyb, pochodnie i znaki na ścianie, a wokół ciemność."></canvas>
-<div class="in"><h1>Kaganek</h1><p>Schodzisz do jaskini z lampką, która zgaśnie. W głębi leży Artefakt. Trzeba go znaleźć i wynieść na światło dzienne.</p><p class="go"><a href="index.html">Wejdź do jaskini</a></p></div></header>
+<div class="in"><h1>Kaganek</h1><p>Schodzisz do jaskini z lampką oliwną. Gdzieś w głębi leży Artefakt. Znajdź go i wynieś na światło dzienne, najlepiej zanim skończy się oliwa.</p><p class="go"><a href="index.html">Wejdź do jaskini</a></p></div></header>
 
 <nav aria-label="Rozdziały"><div class="row"><a href="#start">Pierwsza wyprawa</a><a href="#ster">Sterowanie</a><a href="#mapa">Mapa</a><a href="#swiatlo">Światło</a><a href="#groza">Zagrożenia</a><a href="#plecak">Plecak</a><a href="#slady">Znaki i kartki</a><a href="#zagadka">Zagadka</a><a href="#odkrycia">Odkrycia</a><a href="#artefakt">Artefakt</a><a href="#koniec">Po wyprawie</a></div><div id="oil"></div></nav>
 
 <main>
 <section class="band" id="start"><div class="in two"><div>
 <h2>Pierwsza wyprawa</h2>
-<p>Gra toczy się w turach. Świat rusza się tylko wtedy, gdy ty coś zrobisz: zrobisz krok, podniesiesz rzecz, odczekasz. Nad każdym ruchem możesz myśleć, ile chcesz.</p>
-<p>Wygrywasz, gdy wyjdziesz z Artefaktem tym samym otworem, którym się wchodzi. Wyjście bez niego też kończy wyprawę, tyle że z pustymi rękami.</p>
-<p>Każdą jaskinię wyznaczają dwie rzeczy: <em>ziarno</em>, czyli dowolne słowo, i <em>długość</em>, czyli mniej więcej liczba kroków do Artefaktu. Ta sama para daje zawsze tę samą jaskinię, więc można ją komuś podać. Najprościej skopiować adres strony po wejściu do jaskini, bo zapisuje się w nim ziarno i długość. Na początek dobra jest długość 100.</p>
+<p>Gra toczy się w turach. Czas płynie tylko wtedy, gdy coś zrobisz, na przykład zrobisz krok, podniesiesz rzecz albo odczekasz turę. Nad każdym ruchem możesz się więc spokojnie zastanowić.</p>
+<p>Wygrywasz, gdy wyjdziesz z Artefaktem tym samym otworem, którym się wchodzi. Możesz też wyjść bez niego, ale wyprawa kończy się wtedy z pustymi rękami.</p>
+<p>Każda jaskinia ma <em>ziarno</em>, czyli dowolne słowo, i <em>długość</em>, czyli mniej więcej liczbę kroków do Artefaktu. Z tej samej pary zawsze powstaje ta sama jaskinia, więc możesz ją komuś polecić. Wystarczy wejść do środka i skopiować adres strony, bo ziarno i długość są w nim zapisane. Na początek wybierz długość 100.</p>
 </div><ol class="steps">
-<li><span>Przeczytaj kartkę przy wejściu. Mówi, po co ktoś tu przyszedł przed tobą.</span></li>
-<li><span>Podnoś flakoniki oliwy. Ile jej zostało, widać w naczyniu obok mapy. Pamiętaj, że droga prowadzi w obie strony.</span></li>
-<li><span>Patrz na wiersz pod dziennikiem. Strzałki pokazują w nim, z której strony grozi ogień, woda albo kruchy strop. Nikt cię nie zatrzyma: naciśnięty krok zawsze się wykona.</span></li>
-<li><span>Zapamiętuj drogę. Do Artefaktu prowadzi jedna, reszta to ślepe odnogi, w których leżą zapasy.</span></li>
-<li><span>Zostaw w plecaku miejsce na Artefakt. Zwykle zajmuje prostokąt dwa na trzy pola, ale trafiają się nieforemne.</span></li>
-<li><span>Zawróć, zanim skończy się oliwa. Po ciemku też da się wyjść, ale to inna wyprawa.</span></li>
+<li><span>Przeczytaj kartkę leżącą przy wejściu. Dowiesz się z niej, po co zeszli tu ludzie, którzy byli w jaskini przed tobą.</span></li>
+<li><span>Zbieraj flakoniki oliwy. Ile oliwy zostało w lampce, pokazuje naczynie obok mapy. Musi jej starczyć także na powrót.</span></li>
+<li><span>Zaglądaj do wiersza pod dziennikiem. Strzałki pokazują w nim, z której strony grozi ogień, woda albo kruchy strop. To tylko ostrzeżenie: gdy naciśniesz klawisz, krok i tak się wykona.</span></li>
+<li><span>Zapamiętuj drogę. Do Artefaktu prowadzi tylko jedna, a w ślepych odnogach leżą zapasy.</span></li>
+<li><span>Zostaw w plecaku miejsce na Artefakt. Zwykle zajmuje prostokąt dwa na trzy pola, choć czasem ma nieregularny kształt.</span></li>
+<li><span>Zawróć, zanim skończy się oliwa. Po ciemku też da się wyjść, ale jest dużo trudniej.</span></li>
 </ol></div></section>
 
-<section class="band rock" id="ster"><div class="in"><h2>Sterowanie</h2><div class="two"><div>
+<section class="band rock" id="ster"><div class="in"><h2>Sterowanie</h2>
+<p style="margin-bottom:2em">Nie musisz uczyć się klawiszy na pamięć. Przyciski pod mapą i obok plecaka zawsze pokazują, co da się zrobić w danym miejscu, a na komputerze podają też klawisz.</p><div class="two"><div>
 <h3 style="margin-top:0">Klawiatura i mysz</h3>
 <table class="keys"><tbody>
 <tr><td><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd></td><td>idź; działają też strzałki. Głazy i luźny kamień w szczelinie ustąpią same</td></tr>
@@ -165,50 +169,50 @@ footer{color:var(--cichy);font-size:15px}
 <tr><td><kbd>Esc</kbd></td><td>wróć; z rzeczą w ręku: zostaw ją tam, gdzie była</td></tr>
 <tr><td><kbd>?</kbd> <kbd>F1</kbd></td><td>krótka pomoc w grze, ta instrukcja; w pomocy <kbd>N</kbd> przerywa wyprawę i wraca na ekran początkowy</td></tr>
 </tbody></table>
-<p style="margin-top:1.4em">Nie musisz tego pamiętać: to, co da się zrobić w danym miejscu, czeka na przyciskach pod mapą i obok plecaka, razem z klawiszem.</p>
-<p>Najedź myszą na pole, a zobaczysz jego opis. Kliknij je, a tam pójdziesz. Marsz i przytrzymany klawisz same zatrzymają się przed groźnym polem. Klocki w plecaku można przeciągać, a prawy przycisk bierze je do ręki i obraca.</p>
+<p style="margin-top:1.4em">Myszą też można grać. Wskaż pole, żeby zobaczyć jego opis, a kliknij, żeby tam pójść. Klocki w plecaku da się przeciągać, a prawy przycisk bierze klocek do ręki i go obraca.</p>
+<p>Gdy idziesz do klikniętego miejsca albo trzymasz klawisz, postać sama zatrzyma się przed groźnym polem.</p>
 </div><div>
 <h3 style="margin-top:0">Dotyk</h3>
 <table class="keys"><tbody>
-<tr><td>przesuń palcem</td><td>krok; przytrzymaj po przesunięciu, by iść dalej</td></tr>
-<tr><td>stuknij pole</td><td>marsz w to miejsce albo najbliżej, jak się da; staje sam, gdy zdarzy się coś nowego</td></tr>
-<tr><td>stuknij siebie</td><td>podnieś to, co leży pod nogami; gdy nic tam nie ma, odczekaj turę</td></tr>
-<tr><td>przytrzymaj</td><td>opis pola pod palcem</td></tr>
+<tr><td>przesuń palcem</td><td>zrób krok; przytrzymaj palec po przesunięciu, żeby iść dalej</td></tr>
+<tr><td>stuknij pole</td><td>idź w to miejsce albo tak blisko, jak się da; postać stanie sama, gdy zdarzy się coś nowego</td></tr>
+<tr><td>stuknij siebie</td><td>podnieś to, co leży pod nogami, a gdy nic tam nie ma, odczekaj turę</td></tr>
+<tr><td>przytrzymaj</td><td>zobacz opis pola pod palcem</td></tr>
 <tr><td>dwa palce</td><td>powiększ i przesuń mapę</td></tr>
-<tr><td>górny rząd</td><td>to, co da się zrobić właśnie tutaj; każda czynność ma stałe miejsce</td></tr>
+<tr><td>górny rząd</td><td>przyciski do tego, co da się zrobić tutaj; każda czynność ma stałe miejsce</td></tr>
 <tr><td>dolny rząd</td><td>knot, snop światła, zasłona lampki, czekanie i plecak</td></tr>
 <tr><td>stuknij dziennik</td><td>rozwiń go; pod nim jest arkusz zagadki</td></tr>
 </tbody></table>
-<figure style="margin-top:2em"><canvas class="phone" data-scene="telefon" width="640" height="1247" role="img" aria-label="Gra na telefonie: mapa u góry, pod nią dziennik, naczynie z oliwą i przyciski."></canvas><figcaption style="margin-inline:auto;text-align:center">Świeży ruch zawsze się wykona, nawet w ogień. Marsz i przytrzymany palec same zatrzymają się przed groźnym polem.</figcaption></figure>
+<figure style="margin-top:2em"><canvas class="phone" data-scene="telefon" width="640" height="1247" role="img" aria-label="Gra na telefonie: mapa u góry, pod nią dziennik, naczynie z oliwą i przyciski."></canvas><figcaption style="margin-inline:auto;text-align:center">Pojedyncze przesunięcie palcem zawsze daje krok, nawet prosto w ogień. Przed groźnym polem zatrzyma cię tylko dłuższy marsz.</figcaption></figure>
 </div></div></div></section>
 
 <section class="band" id="mapa"><div class="in"><h2>Co widać na mapie</h2>
-<p>Jaskinię widzisz z góry. To, co dalekie albo słabo oświetlone, pokazuje się jako <em>?</em> i bywa mylone z czymś podobnym. Podejdź z lampką, żeby mieć pewność.</p>
+<p>Jaskinię widzisz z góry. Rzeczy dalekie albo słabo oświetlone gra pokazuje jako <em>?</em>, a czasem myli je z czymś podobnym. Pewność masz dopiero wtedy, gdy podejdziesz do nich z lampką.</p>
 <dl class="legend" id="legend"></dl>
-<p style="margin-top:1.4em">Znaki rzeczy, które można podnieść, są w rozdziale <a href="#plecak">Plecak</a>.</p>
+<p style="margin-top:1.4em">Znaki rzeczy, które można podnieść, znajdziesz w rozdziale <a href="#plecak">Plecak</a>.</p>
 <h3>Skały i rośliny</h3>
-<p>Skały leżą warstwami, a każda jaskinia ma ich kilka. Porosty są wybredne: jedne rosną tylko na wapieniu, gipsie i marmurze, inne tylko na skałach, w których wapnia brak. Pnącza i korzenie też mają swoje gatunki. Nazwę poznasz, gdy wskażesz pole w dobrym świetle. Każdy gatunek jest tak samo suchy i pali się tak samo.</p>
+<p>W każdej jaskini jest kilka rodzajów skał, ułożonych warstwami. Od skały zależy, jakie porosty na niej rosną: jedne lubią wapień, gips i marmur, inne tylko skały bez wapnia. Pnącza i korzenie też mają swoje gatunki. Wskaż pole w dobrym świetle, a zobaczysz nazwę. Na grę gatunek nie wpływa, bo wszystkie są tak samo suche i palą się tak samo.</p>
 <dl class="legend" id="rocks"></dl>
 <h3>Szkic z pamięci</h3>
-<p>Barwy ma tylko to, na co pada światło. Odwiedzone miejsca zostają w ciemności jako rysunek kredą: obrys, kreskowana skała i znaki rzeczy, które udało ci się rozpoznać. Gdzie linia się urywa, tam jeszcze nie było widać, co jest dalej. Pamięć mapy włącza się na ekranie początkowym, a <kbd>M</kbd> chowa szkic w czasie wyprawy.</p>
-<p>Szkic pamięta to, co widziałeś ostatnio. Jeśli coś spłonie albo zawali się za twoimi plecami, dowiesz się o tym dopiero, gdy tam wrócisz ze światłem.</p>
-<figure style="margin-top:2em"><canvas data-scene="szkic" width="1400" height="740" role="img" aria-label="Po prawej oświetlona sala w barwach, po lewej przebyta droga narysowana kredą: obrys ścian, kreskowana skała, kilka znaków."></canvas><figcaption>Po prawej to, co widać teraz. Po lewej to, co zostało w pamięci.</figcaption></figure>
+<p>W kolorze widać tylko to, na co pada światło. Odwiedzone miejsca, na które światło już nie pada, zostają na mapie jako rysunek kredą: obrys ścian, zakreskowana skała i znaki rozpoznanych rzeczy. Jeśli linia nagle się urywa, dalszej części jeszcze nie znasz. Szkic włącza się na ekranie początkowym (<em>Pamięć mapy</em>), a w czasie wyprawy <kbd>M</kbd> chowa go i pokazuje.</p>
+<p>Szkic pokazuje stan z ostatniej wizyty. Jeśli coś w tym czasie spłonie albo się zawali, zobaczysz to dopiero, gdy wrócisz tam ze światłem.</p>
+<figure style="margin-top:2em"><canvas data-scene="szkic" width="1400" height="740" role="img" aria-label="Po prawej oświetlona sala w barwach, po lewej przebyta droga narysowana kredą: obrys ścian, kreskowana skała, kilka znaków."></canvas><figcaption>Po prawej miejsce, które teraz oświetlasz. Po lewej droga zapamiętana jako szkic.</figcaption></figure>
 </div></section>
 
 <section class="band rock" id="swiatlo"><div class="in"><h2>Światło</h2>
 <div class="two"><div>
-<p>Lampka daje światło i zużywa oliwę. Jej poziom opada w naczyniu, a gdy zostaje samo dno, płomień wyraźnie słabnie. Gdy zgaśnie, sama oliwa nie wystarczy: trzeba ją jeszcze od czegoś odpalić. Nadaje się krzemień, płonąca pochodnia, ognisko albo kartka.</p>
+<p>Lampka spala oliwę, a jej poziom widać w naczyniu obok mapy. Gdy oliwa jest już na dnie, płomień wyraźnie słabnie. Jeśli lampka zgaśnie, samo dolanie oliwy nie wystarczy. Trzeba ją jeszcze zapalić krzemieniem, kartką albo od płonącej pochodni czy ogniska.</p>
 </div><div>
-<p>Pochodnia nie pali się w plecaku. Użyta, ląduje na ziemi już zapalona i tam zostaje: oświetli jedno miejsce, a przy niej odpalisz lampkę, gdy wrócisz. Podpalanie zabiera trochę oliwy.</p>
+<p>Pochodni nie da się palić w plecaku. Gdy jej użyjesz, stanie na ziemi już zapalona i tam zostanie. Oświetla jedno miejsce i możesz od niej odpalić lampkę, gdy będziesz wracać. Zapalanie pochodni zużywa trochę oliwy.</p>
 </div></div>
 <div class="four" style="margin:2.2em 0 3.4em">
-<figure><canvas data-scene="knot" width="560" height="760" role="img" aria-label="Sala jasno oświetlona pełnym płomieniem."></canvas><figcaption>Pełny płomień. Widać całą salę.</figcaption></figure>
-<figure><canvas data-scene="krotki" width="560" height="760" role="img" aria-label="Ta sama sala, oświetlona o połowę bliżej."></canvas><figcaption>Skręcony knot. Widać o wiele bliżej, ale oliwy ubywa wolniej, a iskry są rzadsze.</figcaption></figure>
-<figure><canvas data-scene="grzyb" width="560" height="760" role="img" aria-label="Ta sama sala bez lampki, słaby blask wokół gracza."></canvas><figcaption>Świecący grzyb w plecaku. Sięga tylko najbliższych pól, za to nie kosztuje oliwy.</figcaption></figure>
-<figure><canvas data-scene="oczy" width="560" height="760" role="img" aria-label="Ta sama sala po ciemku, najbliższe pola widać szaro."></canvas><figcaption>Oczy przywykłe do ciemności. Najbliższe pola, szaro.</figcaption></figure>
+<figure><canvas data-scene="knot" width="560" height="760" role="img" aria-label="Sala jasno oświetlona pełnym płomieniem."></canvas><figcaption>Pełny płomień oświetla całą salę.</figcaption></figure>
+<figure><canvas data-scene="krotki" width="560" height="760" role="img" aria-label="Ta sama sala, oświetlona o połowę bliżej."></canvas><figcaption>Ze skręconym knotem widać znacznie bliżej, ale oliwy ubywa wolniej i lampka rzadziej iskrzy.</figcaption></figure>
+<figure><canvas data-scene="grzyb" width="560" height="760" role="img" aria-label="Ta sama sala bez lampki, słaby blask wokół gracza."></canvas><figcaption>Świecący grzyb w plecaku oświetla tylko najbliższe pola, ale nie zużywa oliwy.</figcaption></figure>
+<figure><canvas data-scene="oczy" width="560" height="760" role="img" aria-label="Ta sama sala po ciemku, najbliższe pola widać szaro."></canvas><figcaption>Oczy przywykłe do ciemności rozróżniają najbliższe pola, w samych szarościach.</figcaption></figure>
 </div>
 <h3>Barwa zależy od światła</h3>
-<p>Skała i roślina oddają tylko te barwy, które do nich docierają. Każde światło ma własną barwę i każdemu czegoś brakuje. To, co przy lampce aż świeci, przy grzybie potrafi niemal zgasnąć. Dwie skały, których nie odróżnisz w jednym świetle, w innym mogą nie mieć ze sobą nic wspólnego.</p>
+<p>Lampka, grzyb i kryształ świecą w różnych barwach, a skały i rośliny odbijają tylko to światło, które do nich dociera. Dlatego coś, co przy lampce jest jaskrawe, przy grzybie może prawie zniknąć. Dwie skały, które w jednym świetle wyglądają identycznie, w innym łatwo odróżnić.</p>
 <div class="four" style="grid-template-columns:repeat(3,minmax(0,1fr));margin:1.6em 0 2.6em">
 <figure><canvas data-scene="barwa_lampka" width="560" height="760" role="img" aria-label="Komora z kilku skał w świetle lampki."></canvas><figcaption>Lampka</figcaption></figure>
 <figure><canvas data-scene="barwa_grzyb" width="560" height="760" role="img" aria-label="Ta sama komora w świetle grzybów, te same skały mają inne barwy."></canvas><figcaption>Świecące grzyby</figcaption></figure>
@@ -218,41 +222,41 @@ footer{color:var(--cichy);font-size:15px}
 <div id="bars"></div>
 <div class="two" style="margin-top:3em"><div>
 <h3 style="margin-top:0">Snop światła</h3>
-<p>Lampkę można osłonić z trzech stron. Świeci wtedy wąsko, za to dużo dalej, w stronę ostatniego kroku. Z boku i za plecami zostaje ciemność, więc ogniki, na które nie pada światło, nie uciekają. Krok w ścianę też obraca snop i nie zabiera tury. Skręcenie knota, złożenie snopu i zasłonięcie lampki trwają po jednej turze.</p>
+<p>Lampkę możesz osłonić z trzech stron. Świeci wtedy wąskim snopem w stronę ostatniego kroku i sięga dużo dalej. Z boków i za plecami robi się ciemno, więc ogniki, na które snop nie pada, nie uciekają. Snop możesz obrócić bez utraty tury, robiąc krok w ścianę. Skręcenie knota, ustawienie snopu i zasłonięcie lampki zajmują po jednej turze.</p>
 <figure><canvas data-scene="snop" width="900" height="648" role="img" aria-label="Wąski snop światła biegnie w głąb długiej sali, za plecami gracza jest ciemno."></canvas></figure>
 <h3>Zasłonięta lampka</h3>
-<p>Płomień pali się pod osłoną i oszczędza oliwę, ale nie świeci i niczego nie podpali. Przydaje się przy gazie, a także, gdy chcesz zobaczyć to, czego płomień nie pokazuje.</p>
+<p>Pod osłoną płomień dalej się pali i zużywa mniej oliwy, ale nie świeci i niczego nie podpali. Zasłaniaj lampkę, gdy trafisz na gaz albo gdy szukasz napisów, których przy płomieniu nie widać.</p>
 <h3>Zimne światło</h3>
-<p>Grzyby, kryształy i błędne ogniki świecą bez ognia. Część napisów na skale widać tylko przy nich, a przy płomieniu gasną.</p>
+<p>Grzyby, kryształy i błędne ogniki świecą bez ognia. Część napisów na skale widać tylko w takim świetle.</p>
 </div><div>
 <h3 style="margin-top:0">Przywykłe oczy</h3>
-<p>Po dłuższej chwili bez płomienia oczy same zaczynają widzieć najbliższe pola. Jeśli wtedy nagle zapalisz jasne światło, na moment cię oślepi: niczego nie rozpoznasz ani nie przeczytasz, a kamienie znów są groźne. Zimne światło oczom nie szkodzi.</p>
-<p>Razem z jaskinią zmienia się cały ekran. Po ciemku przygasa, a barwę bierze od światła, w którym stoisz: lampki, grzyba, kryształu albo ognika. Przy ogniu żarzy się jak węgle, a nagły blask zalewa go na chwilę bielą. Biel mija sama, nie musisz nic robić.</p>
+<p>Po dłuższej chwili bez płomienia zaczynasz widzieć najbliższe pola mimo ciemności. Jeśli wtedy zapalisz jasne światło, na moment cię oślepi. Nic wtedy nie rozpoznasz ani nie przeczytasz, a o kamienie znów można się potknąć. Zimne światło nie oślepia.</p>
+<p>Ekran zmienia się razem ze światłem w jaskini. W ciemności przygasa, a poza tym przybiera barwę lampki, grzyba, kryształu albo ognika. Przy ogniu się żarzy, a gdy coś cię oślepi, na chwilę robi się biały. To minie samo.</p>
 <h3>Płonąca kartka</h3>
-<p>Przeczytaną kartkę można spalić, żeby zyskać chwilę światła albo odpalić lampkę. Z mapą ginie też to, co na niej narysowano.</p>
-<p>Papier zajmuje się też sam. Kartka albo mapa, która leży tuż obok ognia, spłonie, zanim ją przeczytasz. Podnieś ją, zanim rozpalisz ognisko albo postawisz pochodnię.</p>
+<p>Przeczytaną kartkę możesz spalić, żeby mieć chwilę światła albo odpalić lampkę. Mapę też, ale stracisz to, co było na niej narysowane.</p>
+<p>Uważaj na papier leżący obok ognia. Kartka i mapa same się od niego zajmą i spłoną, nawet nieprzeczytane. Zabierz je, zanim rozpalisz obok ognisko albo postawisz pochodnię.</p>
 </div></div>
 </div></section>
 
 <section class="band water" id="groza"><div class="in"><h2>Co cię może zabić</h2><div class="danger">
 <div><figure style="margin-bottom:1.6em"><canvas data-scene="woda" width="900" height="1028" role="img" aria-label="Gracz stoi na brzegu wody; w głębi widać znaki zapytania na dnie."></canvas></figure>
-<h3>Woda</h3><p>Do kostek jest niegroźna. Po pas gasi lampkę. Tam, gdzie grunt ucieka spod nóg, wytrzymasz pod wodą tylko chwilę; ile zostało tchu, pokazują bąble wokół postaci. Na dnie leżą rzeczy, ale dopiero w ręku widać jakie.</p></div>
+<h3>Woda</h3><p>Woda do kostek jest niegroźna, a po pas gasi lampkę. Na głębi nie ma gruntu pod nogami i wytrzymasz tylko chwilę. Bąble wokół postaci pokazują, ile zostało ci powietrza. Na dnie leżą różne rzeczy, ale co to jest, zobaczysz dopiero po wyłowieniu.</p></div>
 <div><figure style="margin-bottom:1.6em"><canvas data-scene="ogien" width="900" height="1028" role="img" aria-label="Płonące porosty w sali jaskini."></canvas></figure>
-<h3>Ogień</h3><p>Suche porosty, pnącza, korzenie i rozlany olej płoną, a ogień się rozchodzi. Lampka potrafi sama zaprószyć go pod nogami, najłatwiej na oleju. Poparzenia zostają do końca wyprawy i się sumują. Postać robi się coraz bardziej czerwona, aż któregoś już nie zniesie.</p><p>Ogień zabiera też rzeczy leżące na ziemi: grzyby i kości giną, pochodnie się zapalają, a flakonik pęka i bucha płomieniem. Tego, co leży w wodzie, nie rusza. Najprościej odejść i poczekać, aż się wypali.</p></div>
-<div><h3>Kamień w ciemności</h3><p>Kamień, na który trafiasz po ciemku pierwszy raz, grozi potknięciem. Zwykle kończy się na strachu, ale mniej więcej co dziesiąty raz jest ostatni. Przywykłe oczy albo choćby słabe światło usuwają to ryzyko.</p></div>
-<div><h3>Kruchy strop</h3><p>Gdzie z góry sypie się pył, strop zawali się chwilę po tym, jak pod niego wejdziesz. Od żaru też pęka. Przejdź szybko i nie zatrzymuj się. Zasypane przejście da się odgarnąć: idź prosto na głazy, a po chwili staniesz na ich miejscu.</p></div>
-<div><h3>Stemple</h3><p>Niektóre stropy ktoś podparł drewnem. Pod nimi możesz stać, ile chcesz, dopóki drewno jest całe. Gdy stempel spłonie, strop runie.</p></div>
-<div><h3>Gaz</h3><p>Zalega w ślepych odnogach i nigdy go nie widać. Zdradza go płomień: sinieje i drży, zanim wejdziesz. Dalej zasłoń lampkę albo idź przy zimnym świetle. Skręcony knot zmniejsza ryzyko, ale go nie usuwa, a iskra z krzemienia podpala gaz zawsze. Gaz można też podpalić z brzegu, tylko że to, co w nim leżało, zwykle przepada.</p></div>
+<h3>Ogień</h3><p>Suche porosty, pnącza, korzenie i rozlany olej łatwo się zapalają, a ogień przenosi się dalej. Iskra z lampki też może je podpalić, gdy po nich idziesz. Najłatwiej zapala się olej. Oparzenia nie goją się do końca wyprawy. Z każdym kolejnym postać robi się bardziej czerwona, aż w końcu umiera.</p><p>Ogień niszczy też rzeczy leżące na ziemi. Grzyby i kości spłoną, pochodnie się zapalą, a flakonik pęknie i wybuchnie płomieniem. Bezpieczne jest tylko to, co leży w wodzie. Zwykle najlepiej odejść i poczekać, aż pożar się wypali.</p></div>
+<div><h3>Kamień w ciemności</h3><p>Jeśli po ciemku wejdziesz na kamień, o którym nie wiesz, możesz się potknąć. Przeważnie nic się nie stanie, ale mniej więcej raz na dziesięć takich kroków upadek jest śmiertelny. Wystarczy słabe światło albo przywykłe oczy, żeby tego uniknąć.</p></div>
+<div><h3>Kruchy strop</h3><p>Strop, z którego sypie się pył, zawali się chwilę po tym, jak pod niego wejdziesz. Pęka też od żaru. Przejdź pod nim szybko i się nie zatrzymuj. Jeśli zasypie przejście, da się je odgarnąć: idź prosto na głazy, a po chwili ustąpią.</p></div>
+<div><h3>Stemple</h3><p>Niektóre stropy ktoś podparł drewnem. Dopóki drewno jest całe, możesz pod nimi stać bez obaw. Gdy stempel spłonie, strop się zawali.</p></div>
+<div><h3>Gaz</h3><p>Gaz zbiera się w ślepych odnogach i nie widać go na mapie. Ostrzeże cię płomień lampki: zanim wejdziesz w gaz, zacznie sinieć i drżeć. Dalej idź z zasłoniętą lampką albo przy zimnym świetle. Skręcenie knota tylko zmniejsza ryzyko, a krzemień zapala gaz za każdym razem. Możesz też celowo podpalić gaz z bezpiecznej odległości, ale rzeczy, które w nim leżały, zwykle przepadną.</p></div>
 </div></div></section>
 
 <section class="band" id="plecak"><div class="in"><h2>Plecak</h2><div class="two"><div>
-<p>Plecak jest wąski i głęboki, a każda rzecz ma swój kształt. Podniesiona trafia najpierw do ręki. Możesz ją obracać i przesuwać na boki tak długo, jak chcesz, bo tury wtedy nie płyną. Potem wpada prosto na dno albo na to, co już tam leży.</p>
-<p>Po włożeniu plecak zostaje otwarty, więc od razu możesz użyć tego, co w nim leży. Na telefonie zamyka go przycisk albo pierwszy krok.</p>
-<p>Gdy wyjmiesz coś ze środka, reszta osiada. Przełożenie rzeczy na inne miejsce zabiera jedną turę.</p>
+<p>Plecak jest wąski i głęboki, a każda rzecz ma swój kształt. Podniesiona rzecz trafia najpierw do ręki. Możesz ją wtedy obracać i przesuwać na boki, ile chcesz, bo czas stoi. Potem spada na dno albo na to, co już leży w plecaku.</p>
+<p>Plecak zostaje po tym otwarty, więc możesz od razu czegoś z niego użyć. Na telefonie zamkniesz go przyciskiem albo po prostu idąc dalej.</p>
+<p>Gdy wyjmiesz coś ze środka, rzeczy z góry opadną. Przełożenie rzeczy w inne miejsce zajmuje jedną turę.</p>
 </div><div>
-<p>Na wierzchu trzymaj to, czego możesz nagle potrzebować. Liczy się każdy rząd powyżej rzeczy, w którym cokolwiek leży, nawet z boku. Przy trzech takich rzędach już do niej nie sięgniesz: nie użyjesz jej, nie upuścisz i nie przełożysz, dopóki nie zdejmiesz czegoś z góry.</p>
+<p>Na wierzchu trzymaj to, czego możesz nagle potrzebować. Jeśli nad jakąś rzeczą są co najmniej trzy zajęte rzędy, nie dosięgniesz jej. Nie da się jej wtedy użyć, upuścić ani przełożyć, dopóki nie zdejmiesz czegoś z góry. Rząd liczy się także wtedy, gdy coś leży w nim tylko z boku.</p>
 <p>Grzyb i odłamek kryształu przysypane tak głęboko przestają też świecić.</p>
-<p>Po ciemku podnosisz po omacku. Czujesz kształt, ale nazwa to już domysł, a przy słabym świetle dziennik dodaje „chyba”. Plecak też zgaduje, dopóki nie padnie na niego światło.</p>
+<p>W ciemności podnosisz rzeczy na oślep. Czujesz kształt, ale nazwa jest tylko domysłem. Przy słabym świetle dziennik dopisuje do niej „chyba”. W plecaku nazwa też pozostaje domysłem, dopóki nie padnie na niego światło.</p>
 </div></div>
 <div class="bags" id="bags"></div>
 <h3>Co można nieść</h3>
@@ -260,65 +264,94 @@ footer{color:var(--cichy);font-size:15px}
 </div></section>
 
 <section class="band rock" id="slady"><div class="in"><h2>Znaki i kartki</h2><div class="danger">
-<div><h3>Znaki na skale</h3><p>Ktoś zostawił na ścianach rysunki. Wejdź na taką ścianę albo najedź na nią kursorem, żeby je odczytać. Z początku nic nie znaczą. Ich sens poznajesz z notatek i zostaje on z tobą na następne wyprawy. Jeśli wolisz trudniejszą grę, wyłącz na ekranie początkowym pamięć znaków: każda wyprawa zacznie się wtedy od zera. Lista poznanych znaków i tak zostaje w Trofeach.</p><p>Znaki nigdy nie kłamią.</p></div>
-<div><h3>Strony świata</h3><p>Znaki mówią też o północy, południu, wschodzie i zachodzie, ale tylko je nazywają. Północ nie musi być u góry ekranu, każda jaskinia ma ją po swojemu. Pokaże ją dopiero kompas.</p></div>
-<div><h3>Notatki</h3><p>Czytasz je tylko w dobrym świetle. Jedne objaśniają znaki, inne mówią o przejściach, a jeszcze inne o ludziach z poprzedniej wyprawy. Zapiski bez imion niczego nie rozstrzygają, ale opowiadają, po co ci ludzie tu zeszli i co się między nimi popsuło. Przeczytane można spalić albo upuścić, bo ich treść zostaje w dzienniku.</p></div>
-<div><h3>Kawałki map</h3><p>Użyty kawałek mapy rysuje w ciemności okolicę cienkim ołówkiem, inną ręką niż twoja kreda. Im głębiej powstał, tym mniej warto mu ufać; czasem ostrzega o tym dopisek na marginesie. Porównuj go z tym, co widzisz.</p></div>
-<div><h3>Dziennik</h3><p>Zapisuje tylko to, co się dzieje i co widzisz. Niczego nie podpowiada. Wnioski należą do ciebie.</p></div>
+<div><h3>Znaki na skale</h3><p>Na ścianach są rysunki. Żeby je odczytać, wejdź na taką ścianę albo wskaż ją kursorem. Z początku nic ci nie powiedzą, bo ich znaczenie objaśniają dopiero notatki. Znaki, które już rozumiesz, pamiętasz też na następnych wyprawach. Jeśli wolisz trudniejszą grę, wyłącz na ekranie początkowym pamięć znaków, a na każdej wyprawie będziesz uczyć się ich od nowa. Lista poznanych znaków i tak zostanie w Trofeach.</p><p>Znaki nigdy nie kłamią.</p></div>
+<div><h3>Strony świata</h3><p>Niektóre znaki oznaczają północ, południe, wschód albo zachód. Sam znak nie powie ci jednak, w którą stronę to jest. Północ w każdej jaskini wypada gdzie indziej i nie musi być u góry ekranu. Żeby ją znaleźć, potrzebujesz kompasu.</p></div>
+<div><h3>Notatki</h3><p>Da się je czytać tylko w dobrym świetle. Jedne objaśniają znaki, inne opisują przejścia, a jeszcze inne mówią o ludziach z poprzedniej wyprawy. Z zapisków bez imion dowiesz się, po co ci ludzie tu zeszli i co się między nimi popsuło, ale do rozwiązania zagadki nie są potrzebne. Przeczytaną notatkę możesz spalić albo wyrzucić, bo jej treść zostaje w dzienniku.</p></div>
+<div><h3>Kawałki map</h3><p>Gdy użyjesz kawałka mapy, w ciemności pojawi się rysunek okolicy cienkim ołówkiem. Łatwo go odróżnić od twojego szkicu kredą. Mapy narysowane głębiej w jaskini są mniej dokładne, a czasem ostrzega o tym dopisek na marginesie. Porównuj je z tym, co widzisz.</p></div>
+<div><h3>Dziennik</h3><p>Dziennik zapisuje, co się dzieje i co widzisz. Podpowiedzi w nim nie znajdziesz.</p></div>
 </div></div></section>
 
 <section class="band" id="zagadka"><div class="in"><h2>Zagadka</h2><div class="two"><div>
-<p>Przed tobą zeszła tu czwórka ludzi. Jedna osoba zawróciła, trzy zostały w jaskini, a ktoś z całej czwórki zawalił przejście. Każdy nosił co innego: rylec, kompas, flakoniki albo młotek. Przy ciałach nie ma imion. Widać tylko, co kto miał przy sobie i gdzie leży.</p>
-<p>Imiona są w kartkach o ludziach. Za każdą z nich, choćby brzmiała jak zwykła skarga, stoi jeden fakt: kto co nosił, gdzie został, czy zawrócił, kto ruszył strop. Razem układają się w jedno rozwiązanie. Jest tylko jeden kłopot: <em>dokładnie jedna z tych kartek kłamie</em>.</p>
-<p>Przed zawałem na głównej drodze leży złamany stempel. Ślad na drewnie mówi, jakim przedmiotem posłużył się sprawca. Kartki zdradzą, kto ten przedmiot nosił. Bez śladu zagadka zostaje otwarta.</p>
-<p>Szukaj dwóch kartek, które nie mogą być prawdziwe naraz. Potem sprawdź, którą z nich trzeba odrzucić, żeby cała reszta się zgadzała. Żadna kartka o ludziach nie jest zbędna, a arkusz powie, czy znasz już wszystkie. Pomagają ciała i stempel: to, co na własne oczy widać w jaskini, jest pewne.</p>
-<p>Kłamca ma powód. To sam sprawca albo ktoś, kto go kryje, a kłamstwo zawsze odsuwa od sprawcy podejrzenie. Za zawałem ktoś trzeci zapisał, kto ma co ukrywać. Obejrzyj też papier: bywa na nim ślad po tym, co autor nosił. Ślad na papierze nigdy nie kłamie, ale nie każda kartka kłamcy jest kłamstwem. Kłamca uważa, żeby jego kartki sobie nie przeczyły.</p>
-<p>Podejrzaną kartkę oznacz zaraz po przeczytaniu. Odpowiedzi możesz zmieniać do samego wyjścia. Dopiero na świetle dziennym dowiesz się, czy były trafne. Trofea pokażą potem, które.</p>
-</div><figure><div class="sheet"><span style="color:var(--plomien)">Zagadka</span><dl><dt>Rylec nosi</dt><dd>…</dd><dt>Kompas nosi</dt><dd>…</dd><dt>Flakoniki nosi</dt><dd>…</dd><dt>Młotek nosi</dt><dd>…</dd><dt>Kto zawalił</dt><dd>…</dd></dl></div><figcaption>Arkusz otwiera <kbd>Z</kbd>, a na telefonie przycisk pod rozwiniętym dziennikiem. Do wyboru masz imiona, które padły w przeczytanych kartkach.</figcaption></figure></div></div></section>
+<p>Przed tobą zeszły tu cztery osoby. Jedna zawróciła, a trzy zginęły w jaskini. Ktoś z tej czwórki zawalił przejście. Masz ustalić, kto to zrobił i kto nosił który przedmiot: rylec, kompas, flakoniki i młotek.</p>
+<p>Przy ciałach nie ma imion. Widać tylko przedmiot i miejsce, w którym ktoś leży. Imiona są na kartkach o ludziach. Każda z nich, nawet jeśli wygląda na zwykłą skargę, podaje jeden fakt: co ktoś nosił, gdzie został, czy zawrócił albo kto zawalił przejście. <em>Dokładnie jedna z tych kartek kłamie</em>, a żadna nie jest zbędna.</p>
+<p>Przed zawałem na głównej drodze leży złamany stempel. Ślad na drewnie zdradza, jaki przedmiot nosił sprawca. Obejrzyj go, bo bez niego nie dojdziesz do jednej odpowiedzi.</p>
+<p>Ciała i stempel nigdy nie kłamią, więc zacznij od nich. Potem poszukaj kartek, które sobie przeczą, i sprawdź, bez której z nich cała reszta się zgadza. Arkusz powie ci, czy masz już wszystkie kartki o ludziach.</p>
+</div><figure><div class="sheet"><span style="color:var(--plomien)">Zagadka</span><dl><dt>Rylec nosi</dt><dd>…</dd><dt>Kompas nosi</dt><dd>…</dd><dt>Flakoniki nosi</dt><dd>…</dd><dt>Młotek nosi</dt><dd>…</dd><dt>Kto zawalił</dt><dd>…</dd></dl></div><figcaption>Arkusz otwiera <kbd>Z</kbd>, a na telefonie przycisk pod rozwiniętym dziennikiem. Do wyboru masz imiona z kartek, które już znasz.</figcaption></figure></div>
+<div class="danger" style="margin-top:3em">
+<div><h3>Kto kłamie</h3><p>Kłamie sam sprawca albo ktoś, kto go osłania, a kłamstwo zawsze odsuwa podejrzenie od sprawcy. Za zawałem leży też kartka, na której ktoś inny zapisał, kto ma coś do ukrycia.</p><p>Na papierze bywa ślad przedmiotu, który nosił autor, na przykład plama oliwy. Ten ślad jest zawsze prawdziwy. Pamiętaj jednak, że kłamca pisał też prawdziwe kartki i pilnował, żeby jedna nie przeczyła drugiej.</p></div>
+<div><h3>Odpowiedzi</h3><p>Podejrzaną kartkę możesz oznaczyć jako kłamstwo zaraz po przeczytaniu. Odpowiedzi w arkuszu wolno zmieniać aż do wyjścia z jaskini. Dopiero na zewnątrz dowiesz się, jak ci poszło, a przy trofeum zobaczysz, które odpowiedzi były trafne.</p></div>
+</div>
+<h3 id="przyklad" style="margin-top:3em">Przykładowe rozwiązanie</h3>
+<p>Te kartki i ślady pochodzą z jednej z jaskiń. W twojej będą inne imiona i inne zdania, ale rozumować można podobnie.</p>
+<div class="two" style="margin-top:1.8em"><div>
+<h4>Co leży w jaskini</h4>
+<ul class="found"><li>Leży tu ktoś z kompasem w dłoni, nad samą wodą.</li><li>Leży tu ktoś przy pustych flakonikach, tuż przy krysztale.</li><li>Leży tu ktoś z młotkiem w dłoni, obok wypalonego ogniska.</li><li>Złamany stempel. Pęknięcie jest nadpalone i czuć od niego oliwę.</li></ul>
+<h4>Co mówią kartki</h4>
+<ol class="cards">
+<li data-fakt="nie nosi/Oskar/flakoniki">„Flakoników Oskar nie nosi. Po tym, co się stało z kubkami, nikt nie nalegał.” <small>W rogu odcisnęła się okrągła koperta kompasu.</small></li>
+<li data-fakt="leży z/Agata/kompas">„Agata została nad wodą i dalej nie pójdzie. Idziemy wolniej, jakby to coś zmieniało.” <small>Litery są wydrapane rylcem i natarte sadzą.</small></li>
+<li data-fakt="zawalił/Stefan">„Stefan zawalił przejście. Powiedział tylko, że Artefakt ma zostać na dole.” <small>Litery są wydrapane rylcem i natarte sadzą.</small></li>
+<li data-fakt="nie zawalił/Stefan">„Pył na rękach mieli wszyscy, ale przejścia Stefan nie zawalił.” <small>Tłusta plama oliwy przeszła na drugą stronę kartki.</small></li>
+<li data-fakt="leży z/Tadeusz/młotek">„Tadeusz leży przy wypalonym ognisku. Nikt nie umiał powiedzieć nic mądrego, więc posiedzieliśmy w ciszy.” <small>Papier jest tłusty i pachnie oliwą.</small></li>
+</ol></div><div>
+<h4>Jak to rozwiązać</h4>
+<ol class="steps">
+<li><span>Przy ciałach są kompas, flakoniki i młotek. Brakuje rylca, więc miała go osoba, która zawróciła.</span></li>
+<li><span>Stempel pachnie oliwą. Przejście zawalił zatem ktoś, kto nosił flakoniki.</span></li>
+<li><span>Kartki 3 i 4 sobie przeczą: według jednej Stefan zawalił przejście, według drugiej nie. Jedna z nich musi kłamać. Kłamliwa kartka jest tylko jedna, więc kartki 1, 2 i 5 mówią prawdę.</span></li>
+<li><span>Agata została nad wodą (kartka 2), a nad wodą leży ktoś z kompasem. Kompas nosiła więc Agata.</span></li>
+<li><span>Tadeusz leży przy ognisku (kartka 5), a przy ognisku znaleziono młotek. Młotek był Tadeusza.</span></li>
+<li><span>Zostają Oskar i Stefan oraz rylec i flakoniki. Oskar flakoników nie nosił (kartka 1), więc miał rylec i to on zawrócił. Flakoniki nosił Stefan.</span></li>
+<li><span>Przejście zawalił ten, kto nosił flakoniki, czyli Stefan. Kartka 3 mówi prawdę, a kłamie kartka 4.</span></li>
+</ol>
 
-<section class="band rock" id="odkrycia"><div class="in"><h2>Odkrycia</h2><p>Bez tych rzeczy da się ukończyć wyprawę. Z nimi jest łatwiej, dziwniej albo jedno i drugie.</p><div class="danger" style="margin-top:2.4em">
-<div><h3>Tajne przejścia</h3><p>Bywa, że w skale obok widać szczelinę. Kamień siedzi tam luźno i ustąpi, gdy na niego wejdziesz. Za takimi przejściami są tylko odnogi, nigdy droga do Artefaktu.</p></div>
-<div><h3>Kilof i kryształ</h3><p>W każdej jaskini leży geolog, a przy nim kilof. Zajmuje prawie cały plecak i działa raz: przy krysztale odłupuje odłamek, który świeci słabo, ale bez końca. Kilof i Artefakt razem się nie zmieszczą.</p></div>
-<div><h3>Kompas</h3><p>Ma go przy sobie ktoś z tych, którzy tu zostali. Przeszukaj ciało i zabierz go. Dopóki leży w plecaku pod ręką i coś go oświetla, strzałka w rogu mapy pokazuje północ. Wtedy napisy i kartki, które mówią o stronach świata, zaczynają prowadzić.</p></div>
-<div><h3>Odblaskowe kamyki</h3><p>Oddają twoje światło i widać je z daleka, nawet gdy masz tylko grzyba. Upuszczaj je na rozstajach, a w drodze powrotnej same pokażą, gdzie skręcić.</p></div>
-<div><h3>Tafle miki</h3><p>Gładkie miejsca w skale, które działają jak lustra. Stań pod kątem, a zobaczysz w nich to, co jest za załomem. Światło odbija się od nich tak samo, a snop poniesie dalej.</p></div>
-<div><h3>Błędne ogniki</h3><p>Uciekają od płomienia, który na nie świeci. Gdy stoisz po ciemku, któryś może podpłynąć i zacząć cię prowadzić. Czeka, jeśli zostajesz w tyle. Czasem prowadzi tam, dokąd chcesz dojść, a czasem nad głęboką wodę. Gdy niesiesz Artefakt, nie poprowadzi cię już żaden.</p></div>
-<div><h3>Pnącza</h3><p>Zwisają ze stropu, zasłaniają widok i to, co za nimi leży. Wejdź w nie, a się osuną. Pamiętaj tylko, że są suche.</p></div>
+</div></div>
+<div class="two" style="margin-top:2.4em"><figure><div class="sheet" id="wynik"><span style="color:var(--plomien)">Zagadka</span><dl><dt>Rylec nosi</dt><dd>Oskar</dd><dt>Kompas nosi</dt><dd>Agata</dd><dt>Flakoniki nosi</dt><dd>Stefan</dd><dt>Młotek nosi</dt><dd>Tadeusz</dd><dt>Kto zawalił</dt><dd>Stefan</dd></dl></div><figcaption>Wypełniony arkusz. Kartkę 4 trzeba jeszcze oznaczyć jako kłamstwo.</figcaption></figure><div><p>Wynik pasuje też do śladów na papierze. Na kartce 4 jest plama oliwy, więc napisał ją sam Stefan, żeby się oczyścić. Kartka 5 też jest jego, a mówi prawdę, dlatego sam ślad autora nie wystarczy, żeby uznać kartkę za kłamstwo.</p></div></div>
+</div></section>
+
+<section class="band rock" id="odkrycia"><div class="in"><h2>Odkrycia</h2><p>Wyprawę da się ukończyć bez żadnej z tych rzeczy, ale warto ich szukać.</p><div class="danger" style="margin-top:2.4em">
+<div><h3>Tajne przejścia</h3><p>Czasem w skale tuż obok widać szczelinę. Kamień siedzi w niej luźno i ustąpi, gdy na niego wejdziesz. Za takim przejściem jest zawsze boczna odnoga, nigdy droga do Artefaktu.</p></div>
+<div><h3>Kilof i kryształ</h3><p>W każdej jaskini leży geolog, a przy nim kilof. Kilof zajmuje prawie cały plecak i można go użyć tylko raz. Odłupiesz nim kawałek kryształu, który świeci słabo, ale nigdy nie gaśnie. Kilof i Artefakt nie zmieszczą się w plecaku naraz.</p></div>
+<div><h3>Kompas</h3><p>Kompas ma przy sobie jedna z osób, które zginęły w jaskini. Przeszukaj ciało i go zabierz. Gdy leży w plecaku w zasięgu ręki i pada na niego światło, strzałka w rogu mapy pokazuje północ. Dopiero wtedy przydają się napisy i kartki, które mówią o stronach świata.</p></div>
+<div><h3>Odblaskowe kamyki</h3><p>Odbijają twoje światło i widać je z daleka, nawet gdy masz tylko grzyba. Upuszczaj je na rozstajach, a w drodze powrotnej będziesz wiedzieć, gdzie skręcić.</p></div>
+<div><h3>Tafle miki</h3><p>To gładkie miejsca w skale, które działają jak lustra. Jeśli staniesz pod odpowiednim kątem, zobaczysz w nich, co jest za zakrętem. Odbijają też światło lampki, a snop sięga dzięki nim dalej.</p></div>
+<div><h3>Błędne ogniki</h3><p>Uciekają, gdy pada na nie światło płomienia. Jeśli staniesz w ciemności, któryś może podpłynąć i zacząć cię prowadzić. Poczeka, gdy zostaniesz w tyle. Nie zawsze można mu ufać: czasem prowadzi tam, dokąd chcesz dojść, a czasem nad głęboką wodę. Gdy niesiesz Artefakt, ogniki już nie prowadzą.</p></div>
+<div><h3>Pnącza</h3><p>Zwisają ze stropu i zasłaniają to, co jest za nimi. Osuną się, gdy w nie wejdziesz. Są suche, więc łatwo je przypadkiem podpalić.</p></div>
 </div></div></section>
 
-<section class="band" id="artefakt"><div class="in"><h2>Droga z Artefaktem</h2><p>Każdy Artefakt ma jedną cechę, która zmienia drogę powrotną. Notatka przy wejściu wspomina o niej między wierszami i nigdy w tej sprawie nie kłamie. Artefakt zawsze możesz odłożyć i podnieść później.</p><div class="danger" style="margin-top:2.4em">
-<div><h3>Ciężki</h3><p>Ciągnie na dno, więc pod wodą szybciej brakuje tchu, a spękany strop daje mniej czasu. Miażdży flakonik i grzyb, na których leży. Zanim go włożysz, plecak pokaże je na czerwono. Najlepiej położyć go na samym dnie.</p></div>
-<div><h3>Magnetyczny</h3><p>Za każdym razem, gdy podnosisz go z ziemi i wkładasz do plecaka, cała mapa obraca się w przypadkową stronę. Jaskinia się nie zmienia, tylko droga, która wiodła w górę, może teraz wieść w bok. Klawisze i gesty działają tak, jak widać na ekranie. Układanie rzeczy w plecaku niczego nie obraca. Igła kompasu przy nim krąży. Żeby odczytać północ, odłóż go i odejdź kawałek.</p></div>
-<div><h3>Ciepły</h3><p>Podpala gaz, nawet gdy lampka jest zasłonięta. Spękany strop zaczyna trzeszczeć, zanim pod niego wejdziesz. Zdążysz przejść, jeśli się nie zatrzymasz.</p></div>
-<div><h3>Świecący</h3><p>Świeci bez oliwy i odsłania znaki, których nie widać przy ogniu. Nie da się go zgasić, a ogniki podpływają bliżej niż do innych Artefaktów.</p></div>
-<div><h3>Nieforemny</h3><p>Nie jest prostokątem i trudno znaleźć mu miejsce. Czasem trzeba przełożyć cały plecak, zanim się zmieści.</p></div>
-<div><h3>Jak go stłumić</h3><p>Ciepło i blask znikają, gdy nad Artefaktem leżą trzy rzędy rzeczy. Połóż go na płask na dnie i postaw na nim coś długiego. Wystarczy zwykła kość.</p></div>
+<section class="band" id="artefakt"><div class="in"><h2>Droga z Artefaktem</h2><p>Każdy Artefakt ma jedną cechę, która utrudnia albo zmienia powrót. Notatka przy wejściu daje wskazówkę, jaka to cecha, i w tej sprawie zawsze mówi prawdę. Artefakt możesz w każdej chwili odłożyć i podnieść później.</p><div class="danger" style="margin-top:2.4em">
+<div><h3>Ciężki</h3><p>Ciągnie cię na dno, więc pod wodą szybciej kończy się powietrze. Spękany strop zawala się pod nim szybciej. Miażdży też flakonik i grzyb, jeśli na nich leży. Zanim go włożysz, plecak zaznaczy zagrożone rzeczy na czerwono. Najlepiej położyć go na samym dnie.</p></div>
+<div><h3>Magnetyczny</h3><p>Za każdym razem, gdy podniesiesz go z ziemi i włożysz do plecaka, mapa obróci się w przypadkową stronę. Jaskinia się nie zmienia, ale droga, która prowadziła w górę ekranu, może teraz prowadzić w bok. Klawisze i gesty działają zgodnie z tym, co widać. Przekładanie rzeczy w plecaku mapy nie obraca. Igła kompasu kręci się przy takim Artefakcie w kółko, więc żeby sprawdzić północ, odłóż go i odejdź kawałek.</p></div>
+<div><h3>Ciepły</h3><p>Podpala gaz nawet przy zasłoniętej lampce. Spękany strop zaczyna trzeszczeć, jeszcze zanim pod niego wejdziesz, ale zdążysz przejść, jeśli się nie zatrzymasz.</p></div>
+<div><h3>Świecący</h3><p>Świeci bez oliwy i pokazuje napisy, których nie widać przy ogniu. Nie da się go zgasić, a ogniki podpływają do niego bliżej niż do innych Artefaktów.</p></div>
+<div><h3>Nieforemny</h3><p>Nie jest prostokątny, więc trudno znaleźć dla niego miejsce. Czasem trzeba przełożyć cały plecak.</p></div>
+<div><h3>Jak stłumić ciepło i blask</h3><p>Ciepły Artefakt przestaje grzać, a świecący świecić, gdy leżą nad nim trzy rzędy rzeczy. Połóż go na płask na dnie i ustaw na nim coś długiego, choćby zwykłą kość.</p></div>
 </div></div></section>
 
 <section class="band rock" id="koniec"><div class="in two"><div><h2>Po wyprawie</h2>
-<p>Gdy wyprawa się skończy, szkic pokazuje całą jaskinię: rzeczy, znaki, tajne przejścia, spękane stropy, nawet gaz. To, co udało ci się zobaczyć, narysowane jest mocno, a to, co umknęło, słabiej. Mapę możesz przesuwać i pytać o każde pole.</p>
-<p>Na tym szkicu <em>┼</em> to tajne przejście, które zostało zamknięte, <em>:</em> spękany strop, a małe bąble to gaz.</p>
-<p>Każdy wyniesiony Artefakt wygląda inaczej i trafia do <em>Trofeów</em>, razem ze swoją cechą. Pod nim widać zagadkę, pytanie po pytaniu: ✓ to trafna odpowiedź, ✗ chybiona, a kreska oznacza, że nie padła żadna. Trofea zostają w tej przeglądarce i gra nigdy ich nie usuwa.</p>
-<p>Kto zginie, zostaje w jaskini. Jeśli wejdziesz do tej samej jeszcze raz, możesz znaleźć poprzednika i część tego, co miał przy sobie.</p>
+<p>Gdy wyprawa się skończy, szkic pokaże całą jaskinię: rzeczy, znaki, tajne przejścia, spękane stropy, a nawet gaz. Mocniejszą kreską narysowane jest to, co udało ci się zobaczyć, a słabszą to, co umknęło. Mapę możesz przesuwać i sprawdzać opis każdego pola.</p>
+<p>Na tym szkicu <em>┼</em> oznacza tajne przejście, które zostało zamknięte, <em>:</em> spękany strop, a małe bąble to gaz.</p>
+<p>Każdy wyniesiony Artefakt wygląda inaczej i trafia razem ze swoją cechą do <em>Trofeów</em>. Pod nim widać, jak poszła ci zagadka: ✓ oznacza trafną odpowiedź, ✗ błędną, a kreska to brak odpowiedzi. Trofea są zapisane w tej przeglądarce i gra nigdy ich nie usuwa.</p>
+<p>Jeśli zginiesz, twoje ciało zostanie w jaskini. Gdy wrócisz do niej później, możesz je znaleźć razem z częścią rzeczy z plecaka.</p>
 <h3>Przerwa i przekazanie</h3>
-<p>Wyprawa zapisuje się sama. Możesz zamknąć kartę, a na ekranie początkowym wrócisz do miejsca, w którym stoisz. Zapis znika, gdy wyprawa się kończy albo gdy zaczniesz nową.</p>
-<p>Trwającą wyprawę możesz też przekazać: <kbd>L</kbd> albo <em>Przekaż</em> w pomocy tworzy link. Kto go otworzy, na innym urządzeniu lub u siebie, stanie dokładnie tam, gdzie ty, z tym samym plecakiem i dziennikiem. Od tej chwili obie wyprawy toczą się osobno. Twoja przerwana wyprawa nie przepadnie, gdy otworzysz cudzy link: na ekranie początkowym wybierzesz jedną albo drugą.</p>
-<p>Czasem nowa wersja gry zmienia jaskinie. Wyprawa i link z poprzedniej już się wtedy nie otworzą, a gra o tym powie. Trofea i poznane znaki zostają.</p>
-<p>Co się zmieniło w kolejnych wersjach, pokaże numer wersji: naciśnij go na ekranie początkowym albo w pomocy.</p>
+<p>Wyprawa zapisuje się sama. Możesz zamknąć kartę w dowolnej chwili, a potem wrócić z ekranu początkowego dokładnie w to samo miejsce. Zapis znika, gdy skończysz wyprawę albo zaczniesz nową.</p>
+<p>Trwającą wyprawę możesz też komuś przekazać. Naciśnij <kbd>L</kbd> albo wybierz <em>Przekaż</em> w pomocy, a gra utworzy link. Kto go otworzy, zacznie w tym samym miejscu, z tym samym plecakiem i dziennikiem. Dalej każda z tych wypraw toczy się osobno. Możesz tak też przenieść grę na inne urządzenie. Jeśli otworzysz cudzy link w trakcie swojej wyprawy, nic nie stracisz, bo na ekranie początkowym wybierzesz, którą z nich kontynuować.</p>
+<p>Czasem nowa wersja gry zmienia jaskinie. Zapisana wyprawa i link ze starszej wersji wtedy się nie otworzą i gra ci o tym powie. Trofea i poznane znaki zostają.</p>
+<p>Żeby zobaczyć, co się zmieniło w kolejnych wersjach, naciśnij numer wersji na ekranie początkowym albo w pomocy.</p>
 </div><div>
 <h3 style="margin-top:.6em">Ekran początkowy</h3>
 <table class="keys"><tbody>
-<tr><td>Ziarno</td><td>do dwunastu małych liter i cyfr, wyznacza jaskinię; można wkleić ziarno razem z długością, na przykład <em>kaganek-200</em>, albo link do wyprawy</td></tr>
+<tr><td>Ziarno</td><td>słowo, z którego powstaje jaskinia, do dwunastu małych liter i cyfr; możesz też wkleić ziarno razem z długością, na przykład <em>kaganek-200</em>, albo link do wyprawy</td></tr>
 <tr><td>Długość</td><td>od @@LEN_MIN@@ do @@LEN_MAX@@ kroków do Artefaktu</td></tr>
-<tr><td>Barwy</td><td>schemat kolorów, także dla tej instrukcji; na komputerze można wkleić własny, zapisany jako base16</td></tr>
-<tr><td>Pamięć mapy</td><td>„tak”: odwiedzone miejsca zostają na mapie jako szkic; „nie”: musisz pamiętać sam widok</td></tr>
-<tr><td>Pamięć znaków</td><td>„tak”: rozumiesz znaki z dawniejszych wypraw; „nie”: uczysz się ich od nowa</td></tr>
-<tr><td>Ruch</td><td>na telefonie: same gesty albo także strzałki</td></tr>
+<tr><td>Barwy</td><td>schemat kolorów gry i tej instrukcji; na komputerze możesz wkleić własny, w formacie base16</td></tr>
+<tr><td>Pamięć mapy</td><td>„tak”: odwiedzone miejsca zostają na mapie jako szkic; „nie”: drogę musisz zapamiętać</td></tr>
+<tr><td>Pamięć znaków</td><td>„tak”: rozumiesz znaki poznane na poprzednich wyprawach; „nie”: uczysz się ich od nowa</td></tr>
+<tr><td>Ruch</td><td>na telefonie: same gesty albo gesty i strzałki</td></tr>
 </tbody></table>
 <p class="go" style="margin-top:2.2em"><a href="index.html">Wejdź do jaskini</a></p>
 </div></div></section>
 </main>
-<footer class="band" style="padding-top:0"><div class="in">Kilka rzeczy ta instrukcja przemilcza. Jaskinia pokaże je sama.<br><a href="https://github.com/placek/kaganek">Kod gry na GitHubie</a><br>Wersja gry: @@VERSION@@</div></footer>
+<footer class="band" style="padding-top:0"><div class="in">Kilku rzeczy celowo tu nie opisujemy, żeby zostało coś do odkrycia.<br><a href="https://github.com/placek/kaganek">Kod gry na GitHubie</a><br>Wersja gry: @@VERSION@@</div></footer>
 
 <script type="module">
 const $=i=>document.getElementById(i),dec=new TextDecoder();
@@ -330,7 +363,7 @@ const css=c=>`rgb(${c&255},${c>>8&255},${c>>16&255})`,tint=(k,f)=>typeof k==='st
 function legend(){
 // znak, tło, barwa, opis; dwa znaki to dwa sąsiednie pola
 $('legend').innerHTML=[
-['@','var(--pustka)','var(--c7)','ty; przygaszone <em>@</em> to ktoś, kto tu został'],['#═',0,0,'skała; każdy rodzaj ma własny rysunek i barwę'],['.`',FL,FL,'dno i drobny rumosz, chodzi się po nich tak samo'],['&&',14,14,'zawał, do odgarnięcia'],
+['@','var(--pustka)','var(--c7)','ty; przygaszone <em>@</em> to ciało kogoś, kto tu został'],['#═',0,0,'skała; każdy rodzaj ma własny rysunek i barwę'],['.`',FL,FL,'dno i drobny rumosz, chodzi się po nich tak samo'],['&&',14,14,'zawał, do odgarnięcia'],
 ['":',2,2,'suche porosty, kilka gatunków'],['§ʃ',12,12,'pnącza różnych gatunków, zasłaniają widok'],['╥╥',15,15,'stemple, trzymają strop'],['╨',FL,15,'złamany stempel, warto obejrzeć'],['%ξ',6,6,'suche korzenie różnych drzew, zamykają przejście, dopóki ich nie spalisz'],['~~',7,7,'rozlany olej'],
 ['~≈',3,3,'woda do kostek; podwójna fala to woda po pas albo głębia'],['^‼',[8,15,60],[9,10,60],'ogień'],[":'",5,5,'pył z kruchego stropu'],['┼',FL,[10,6,40],'szczelina, luźny kamień'],
 ['<','var(--c6)','var(--c0)','wyjście, wpada przez nie dzień'],['x*',FL,'var(--c9)','ognisko zgaszone i płonące'],['♦',FL,'var(--ce)','kryształ wrośnięty w skałę'],['▌',0,'var(--c7)','tafla miki'],
@@ -343,15 +376,15 @@ document.documentElement.style.setProperty('--pole',css(X.t_col(FL,0)))}
 
 
 const top_=@@SHROOM_TURNS@@;
-$('bars').innerHTML=[['Świecący grzyb',@@SHROOM_TURNS@@,'var(--cc)','gaśnie powoli od zerwania; świeci, gdy nie masz ognia'],['Ognisko',@@PIT_TURNS@@,'var(--c9)','stoi w miejscu, trzeba je podpalić'],['Pełna lampka',@@FUEL_MAX@@,'var(--ca)','przy zwykłym knocie'],['Pochodnia',@@TORCH_TURNS@@,'var(--c9)','od podpalenia; płonącej nie zabierzesz'],['Flakonik oliwy',@@FUEL_FLASK@@,'var(--ca)','tyle dolewa do lampki'],['Płonąca mapa',@@MAP_TURNS@@,'var(--cf)',''],['Płonąca kartka',@@NOTE_TURNS@@,'var(--cf)','']]
+$('bars').innerHTML=[['Świecący grzyb',@@SHROOM_TURNS@@,'var(--cc)','od zerwania powoli gaśnie; świeci, gdy nie masz ognia'],['Ognisko',@@PIT_TURNS@@,'var(--c9)','nie da się go przenieść, trzeba je podpalić'],['Pełna lampka',@@FUEL_MAX@@,'var(--ca)','przy zwykłym knocie'],['Pochodnia',@@TORCH_TURNS@@,'var(--c9)','od zapalenia; płonącej nie da się zabrać'],['Flakonik oliwy',@@FUEL_FLASK@@,'var(--ca)','tyle przybywa w lampce'],['Płonąca mapa',@@MAP_TURNS@@,'var(--cf)',''],['Płonąca kartka',@@NOTE_TURNS@@,'var(--cf)','']]
 .map(([n,v,k,t])=>`<div class="bar"><b>${n}</b><span style="--n:${v/top_};--k:${k}"></span>${t?`<small>${t}</small>`:''}</div>`).join('');
 
 const COL={'^':['--c7',16],m:['--cc',22],'/':['--ca',24],l:['--c9',22],i:['--c5',20],'?':['--c4',6],'#':['--c3',2]},EVEN='color-mix(in srgb,var(--c0) 82%,#000)',ODD='var(--c0)';
 const bag=(rows,label)=>{const g=rows.map(r=>[...r]);return`<div class="bag" role="img" aria-label="${label}">`+g.map((r,y)=>r.map((c,x)=>{if(c=='.')return`<i style="background:${(x+y)&1?ODD:EVEN}"></i>`;const k=COL[c],e=`box-shadow:inset ${(r[x+1]||'')!=c?-1:0}px ${((g[y+1]||[])[x]||'')!=c?-1:0}px var(--noc)`;return`<i style="background:color-mix(in srgb,var(${k[0]}) ${k[1]}%,var(--c1));color:var(${k[0]});${e}">${c=='#'?'?':c}</i>`}).join('')).join('')+'</div>'};
-$('bags').innerHTML=[[['....','....','///.','mmm.','^m..'],'Dwa rzędy nad krzemieniem. Sięgniesz po niego bez kłopotu.'],[['....','lll.','///.','mmm.','?m..'],'Trzy rzędy. Nie sięgniesz, a w spisie jest już tylko domysł: „notatka?”.'],[['iii.','lll.','///.','mmm.','#m..'],'Cztery rzędy. Został sam kształt: „coś małego”.']].map(([r,t])=>`<figure>${bag(r,t)}<figcaption>${t}</figcaption></figure>`).join('');
+$('bags').innerHTML=[[['....','....','///.','mmm.','^m..'],'Nad krzemieniem są dwa rzędy, więc bez kłopotu po niego sięgniesz.'],[['....','lll.','///.','mmm.','?m..'],'Przy trzech rzędach już go nie dosięgniesz, a w spisie jest tylko domysł: „notatka?”.'],[['iii.','lll.','///.','mmm.','#m..'],'Przy czterech rzędach znasz już tylko kształt: „coś małego”.']].map(([r,t])=>`<figure>${bag(r,t)}<figcaption>${t}</figcaption></figure>`).join('');
 
 const sh=(s,c)=>{const r=s.split('/'),w=Math.max(...r.map(a=>a.length));return`<span class="sh" style="grid-template-columns:repeat(${w},15px)">${r.map(a=>[...a.padEnd(w,'.')].map(q=>`<i${q=='x'?` style="background:${c}"`:''}></i>`).join('')).join('')}</span>`};
-$('items').tBodies[0].innerHTML=[["!", "x./x./xx", "var(--ca)", "flakonik oliwy", "dolej do lampki; pełnej gra nie przeleje"], ["^", "x", "var(--c7)", "krzemień", "skrzesze ogień, nawet gdy nic już nie płonie; nie jest wieczny i nie działa w wodzie po pas"], ["♠", "xxx/.x.", "var(--cc)", "świecący grzyb", "wystarczy go nieść"], ["ƒ", "x/x/x", "var(--cf)", "pochodnia", "użyj, a stanie na ziemi już zapalona; potrzebuje suchego miejsca"], ["≡", "x", "var(--c7)", "notatka", "przeczytaj, potem możesz ją spalić"], ["■", "xx/xx", "var(--c7)", "kawałek mapy", "rozrysuje okolicę"], ["o", "x", "var(--c6)", "odblaskowy kamyk", "upuść jako znacznik drogi"], ["T", "xxxx/xxxx/.xx./.xx./.xx.", "var(--c4)", "kilof", "leży przy geologu; użyj przy krysztale"], ["*", "x", "var(--ce)", "odłamek kryształu", "świeci słabo, bez końca"], ["¤", "x", "var(--c7)", "kompas", "znajdziesz go przy kimś; wystarczy go nieść, pokazuje północ"], ["Ω", "xx/xx/xx", "var(--c9)", "Artefakt", "wynieś go na światło; bywa, że ma inny kształt"], ["/", "x/x/x", "var(--c6)", "kość", "do niczego, ale po ciemku łatwo pomylić z pochodnią"], ["i", "x/x/x", "var(--c4)", "ogarek", "wypalona pochodnia, już się nie zapali"], ["•", "x./x./xx", "var(--c4)", "kamień", "do niczego, a kształt ma jak flakonik"], ["o", "x", "var(--c4)", "kamyk", "do niczego, udaje krzemień"]].map(([g,s,c,n,t])=>`<tr><td><i class="gl" style="color:${c}" aria-hidden="true">${g}</i></td><td>${sh(s,c)}</td><td><em>${n}</em></td><td>${t}</td></tr>`).join('');
+$('items').tBodies[0].innerHTML=[["!", "x./x./xx", "var(--ca)", "flakonik oliwy", "dolej do lampki; do pełnej gra nie pozwoli nic wlać"], ["^", "x", "var(--c7)", "krzemień", "krzesze ogień, nawet gdy nic już nie płonie; z czasem się zużywa i nie działa w wodzie po pas"], ["♠", "xxx/.x.", "var(--cc)", "świecący grzyb", "świeci sam, gdy niesiesz go w plecaku"], ["ƒ", "x/x/x", "var(--cf)", "pochodnia", "użyta staje na ziemi już zapalona; miejsce musi być suche"], ["≡", "x", "var(--c7)", "notatka", "po przeczytaniu możesz ją spalić"], ["■", "xx/xx", "var(--c7)", "kawałek mapy", "pokazuje okolicę"], ["o", "x", "var(--c6)", "odblaskowy kamyk", "upuść go, żeby oznaczyć drogę"], ["T", "xxxx/xxxx/.xx./.xx./.xx.", "var(--c4)", "kilof", "leży przy geologu; odłupuje kawałek kryształu"], ["*", "x", "var(--ce)", "odłamek kryształu", "świeci słabo, bez końca"], ["¤", "x", "var(--c7)", "kompas", "leży przy jednym z ciał; pokazuje północ, gdy go niesiesz"], ["Ω", "xx/xx/xx", "var(--c9)", "Artefakt", "wynieś go na światło dzienne; może mieć inny kształt"], ["/", "x/x/x", "var(--c6)", "kość", "nieprzydatna, ale po ciemku łatwo pomylić ją z pochodnią"], ["i", "x/x/x", "var(--c4)", "ogarek", "wypalona pochodnia, nie da się jej zapalić"], ["•", "x./x./xx", "var(--c4)", "kamień", "nieprzydatny; ma taki sam kształt jak flakonik"], ["o", "x", "var(--c4)", "kamyk", "nieprzydatny; po ciemku łatwo wziąć go za krzemień"]].map(([g,s,c,n,t])=>`<tr><td><i class="gl" style="color:${c}" aria-hidden="true">${g}</i></td><td>${sh(s,c)}</td><td><em>${n}</em></td><td>${t}</td></tr>`).join('');
 
 const oil=$('oil'),links=[...document.querySelectorAll('nav a')],secs=links.map(a=>document.querySelector(a.getAttribute('href')));let cur=null;
 const burn=()=>{const d=document.documentElement,p=d.scrollTop/Math.max(1,d.scrollHeight-innerHeight);oil.style.transform=`scaleX(${1-p})`;let k=-1;secs.forEach((s,i)=>{if(s.getBoundingClientRect().top<140)k=i});if(links[k]!==cur){cur&&cur.removeAttribute('aria-current');cur=links[k];if(cur){cur.setAttribute('aria-current','true');const r=cur.parentNode;r.scrollTo({left:cur.offsetLeft-r.clientWidth/2+cur.clientWidth/2})}}};
